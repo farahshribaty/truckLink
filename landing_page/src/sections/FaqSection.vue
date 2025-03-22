@@ -1,34 +1,133 @@
-<script setup>
-import faqs from "../data/faqs.js";
-import { ref } from "vue";
-
-let isOpen = ref(1);
-</script>
-
 <template>
-    <!-- Questions Section Start -->
-    <div id="faq" class="container mx-auto px-5 md:w-4/5">
-        <section class="py-16 pt-18">
-            <div class="w-4/5 md:w-3/5 mx-auto">
-                <h2 class="text-3xl md:text-4xl font-theme-heading font-medium text-center">Frequently Asked Questions</h2>
-                <p class="text-theme-grayish-blue text-center mt-7 font-theme-content text-lg">Here are some of out FAQs. If you have any other quesitons you'd like answered please feel free to email us.</p>
+    <section :id="id" class="faq-section section bg-light">
+      <div class="container">
+        <h2 class="section-title">{{ $t('faq.title') }}</h2>
+        <p class="section-subtitle">{{ $t('faq.subtitle') }}</p>
+        
+        <div class="accordion">
+          <div 
+            v-for="(item, index) in $t('faq.questions')" 
+            :key="index" 
+            class="accordion-item"
+          >
+            <div 
+              class="accordion-header" 
+              :class="{ active: activeIndex === index }" 
+              @click="toggleAccordion(index)"
+            >
+              <h3 class="accordion-title">{{ item.question }}</h3>
+              <span class="accordion-icon">
+                <i class="fas" :class="activeIndex === index ? 'fa-minus' : 'fa-plus'"></i>
+              </span>
             </div>
-
-            <div class="mt-10 w-full lg:w-3/5 mx-auto">
-                <ul class="shadow-lg">
-                    <template v-for="(faq, index) in faqs" :key="faq.id">
-                        <li @click="isOpen = faq.id" :class="isOpen === faq.id ? 'text-theme-secondary' : ''" class="font-theme-content font-medium text-xl cursor-pointer hover:text-theme-secondary py-5 flex justify-between items-center transition duration-200 bg-slate-100 px-6">
-                            <a href="#">{{ faq.title }}</a>
-                            <svg :class="isOpen === faq.id ? 'rotate-180 text-theme-secondary' : 'rotate-0 text-theme-primary'" class="transform" xmlns="http://www.w3.org/2000/svg" width="18" height="12"><path fill="none" stroke="currentColor" stroke-width="3" d="M1 1l8 8 8-8" /></svg>
-                        </li>
-                        <p v-show="isOpen === faq.id" class="bg-slate-50 px-6 font-theme-content text-md lg:text-lg py-5 text-gray-500 text-justify">{{ faq.description }}</p>
-                    </template>
-                </ul>
-                <div class="flex justify-center mt-10">
-                    <LinkButton btn-type="primary" link="#" class="text-sm">More FAQs</LinkButton>
-                </div>
+            <div 
+              class="accordion-content" 
+              :class="{ active: activeIndex === index }"
+            >
+              <p>{{ item.answer }}</p>
             </div>
-        </section>
-    </div>
-    <!-- Questions Section End -->
-</template>
+          </div>
+        </div>
+      </div>
+    </section>
+  </template>
+  
+  <script>
+  import languageMixin from '@/mixins/languageMixin'
+  
+  export default {
+    name: 'FaqSection',
+    mixins: [languageMixin],
+    props: {
+      id: {
+        type: String,
+        default: 'faq'
+      }
+    },
+    data() {
+      return {
+        activeIndex: null
+      }
+    },
+    methods: {
+      toggleAccordion(index) {
+        this.activeIndex = this.activeIndex === index ? null : index
+      }
+    }
+  }
+  </script>
+  
+  <style scoped>
+  @import '@/assets/styles/colors.css';
+  
+  .accordion {
+    max-width: 800px;
+    margin: 3rem auto 0;
+  }
+  
+  .accordion-item {
+    background-color: var(--white);
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+  }
+  
+  .accordion-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+  
+  .accordion-header.active {
+    background-color: var(--primary);
+  }
+  
+  .accordion-title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    transition: color 0.3s ease;
+  }
+  
+  .accordion-header.active .accordion-title {
+    color: var(--white);
+  }
+  
+  .accordion-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    transition: transform 0.3s ease;
+  }
+  
+  .accordion-icon i {
+    color: var(--primary);
+    transition: color 0.3s ease;
+  }
+  
+  .accordion-header.active .accordion-icon i {
+    color: var(--white);
+  }
+  
+  .accordion-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+  }
+  
+  .accordion-content.active {
+    max-height: 200px; /* Adjust as needed */
+  }
+  
+  .accordion-content p {
+    padding: 0 1.5rem 1.5rem;
+    margin: 0;
+    color: var(--gray);
+  }
+  </style>

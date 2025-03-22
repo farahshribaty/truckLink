@@ -1,0 +1,36 @@
+:root {
+    --primary: #59a52c;
+    --primary-light: #6fca3a;
+    --primary-dark: #437d21;
+    --white: #ffffff;
+    --dark: #202020;
+    --gray-light: #ececec;
+    
+    /* Additional complementary colors */
+    --gray: #8a8a8a;
+    --gray-dark: #4a4a4a;
+    --secondary: #2c6aa5; /* A complementary blue */
+    --secondary-light: #4e8bc7;
+    --secondary-dark: #1a4c7e;
+    --danger: #e53935;
+    --success: #43a047;
+    --warning: #ffb300;
+    --info: #0288d1;
+    
+    /* Font sizes */
+    --font-size-xs: 0.75rem;
+    --font-size-sm: 0.875rem;
+    --font-size-md: 1rem;
+    --font-size-lg: 1.25rem;
+    --font-size-xl: 1.5rem;
+    --font-size-2xl: 2rem;
+    --font-size-3xl: 2.5rem;
+    
+    /* Spacing */
+    --spacing-xs: 0.25rem;
+    --spacing-sm: 0.5rem;
+    --spacing-md: 1rem;
+    --spacing-lg: 1.5rem;
+    --spacing-xl: 2rem;
+    --spacing-2xl: 3rem;
+  }

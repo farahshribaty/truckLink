@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <!-- Background -->
+  <rect x="0" y="0" width="400" height="300" fill="none" />
+  
+  <!-- Envelope Base -->
+  <rect x="50" y="70" width="300" height="180" rx="10" fill="#ffffff" stroke="#ececec" stroke-width="2" />
+  
+  <!-- Envelope Flap (Open) -->
+  <path d="M50,70 L200,150 L350,70" fill="none" stroke="#ececec" stroke-width="2" />
+  
+  <!-- Paper/Newsletter -->
+  <rect x="80" y="90" width="240" height="140" fill="#f9f9f9" />
+  
+  <!-- Newsletter Content (Lines) -->
+  <line x1="100" y1="120" x2="300" y2="120" stroke="#59a52c" stroke-width="3" />
+  <line x1="100" y1="140" x2="300" y2="140" stroke="#ececec" stroke-width="2" />
+  <line x1="100" y1="160" x2="300" y2="160" stroke="#ececec" stroke-width="2" />
+  <line x1="100" y1="180" x2="300" y2="180" stroke="#ececec" stroke-width="2" />
+  <line x1="100" y1="200" x2="250" y2="200" stroke="#ececec" stroke-width="2" />
+  
+  <!-- Mail Icon -->
+  <circle cx="300" cy="90" r="25" fill="#6fca3a" />
+  <path d="M285,90 L300,100 L315,90" fill="none" stroke="#ffffff" stroke-width="2" />
+  <path d="M285,90 L285,105 L315,105 L315,90" fill="none" stroke="#ffffff" stroke-width="2" />
+  
+  <!-- Magnifying Glass -->
+  <circle cx="70" cy="40" r="20" fill="none" stroke="#59a52c" stroke-width="3" />
+  <line x1="85" y1="55" x2="100" y2="70" stroke="#59a52c" stroke-width="3" stroke-linecap="round" />
+  
+  <!-- Flying Messages / Notifications -->
+  <g transform="translate(330, 40) rotate(10)">
+    <rect x="-20" y="-10" width="40" height="20" rx="5" fill="#59a52c" />
+    <text x="0" y="5" font-family="Arial" font-size="12" fill="white" text-anchor="middle">News</text>
+  </g>
+  
+  <g transform="translate(370, 80) rotate(-5)">
+    <rect x="-25" y="-10" width="50" height="20" rx="5" fill="#6fca3a" />
+    <text x="0" y="5" font-family="Arial" font-size="12" fill="white" text-anchor="middle">Updates</text>
+  </g>
+  
+  <g transform="translate(350, 120) rotate(8)">
+    <rect x="-25" y="-10" width="50" height="20" rx="5" fill="#437d21" />
+    <text x="0" y="5" font-family="Arial" font-size="12" fill="white" text-anchor="middle">Offers</text>
+  </g>
+</svg>

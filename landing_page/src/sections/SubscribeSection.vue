@@ -1,48 +1,136 @@
-<script setup>
-import { ref } from "vue";
-import Swal from "sweetalert2";
-
-let email = ref("");
-let emailError = ref(false);
-const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-
-let handleSubmit = () => {
-    if (!email.value || !emailRegex.test(email.value)) {
-        emailError.value = true;
-    } else {
-        console.log(emailRegex.test(email.value));
-        Swal.fire({
-            icon: "success",
-            title: "Thank You",
-            text: `${email.value} subscribed to our newsletter!`,
-        });
-    }
-};
-</script>
-
 <template>
-    <!-- Newsletter Section Start -->
-    <div id="subscribe" class="bg-theme-primary mt-10">
-        <div class="container w-full lg:w-2/5 mx-auto px-5">
-            <section class="py-16">
-                <h4 class="text-sm tracking-widest uppercase text-center text-white font-theme-heading">35,000+ Already Joined</h4>
-                <h2 class="text-3xl md:text-4xl font-medium text-center text-white mt-9 mb-10 font-theme-heading">Stay up-to-date with what we'r doing</h2>
-
-                <form @submit.prevent="handleSubmit()">
-                    <div class="relative flex flex-col items-center lg:flex-row justify-center lg:space-x-3">
-                        <div class="relative w-full lg:mb-0 font-theme-content">
-                            <input v-model="email" @input="emailError = false" class="w-full py-3 px-5 text-sm text-gray-600 border-0 shadow-md rounded focus:ring-4 focus:ring-blue-300" type="text" name="newsletter_email" placeholder="Enter your email address" />
-                            <div v-show="emailError">
-                                <img class="absolute right-3 top-3" src="/images/icon-error.svg" alt="Error Icon" />
-                                <div class="absolute w-full text-xs italic px-2 py-1 bg-theme-secondary text-white rounded">Whosps, make sure it's an email</div>
-                            </div>
-                        </div>
-
-                        <Button type="submit" btn-type="secondary">Subscribe</Button>
-                    </div>
-                </form>
-            </section>
+    <section :id="id" class="subscribe-section section">
+      <div class="container">
+        <div class="subscribe-card">
+          <div class="subscribe-content">
+            <h2 class="subscribe-title">{{ $t('subscribe.title') }}</h2>
+            <p class="subscribe-description">{{ $t('subscribe.subtitle') }}</p>
+            <form class="subscribe-form">
+              <input type="email" :placeholder="$t('subscribe.placeholder')" class="subscribe-input" />
+              <button type="submit" class="btn btn-primary">{{ $t('subscribe.button') }}</button>
+            </form>
+          </div>
+          <div class="subscribe-illustration">
+            <img src="../assets/images/newsletter-illustration.svg" alt="Stay Updated" />
+          </div>
         </div>
-    </div>
-    <!-- Newsletter Section End -->
-</template>
+      </div>
+    </section>
+  </template>
+  
+  <script>
+  export default {
+    name: 'SubscribeSection',
+    props: {
+      id: {
+        type: String,
+        default: 'subscribe'
+      }
+    }
+  }
+  </script>
+  
+  <style scoped>
+  @import '../assets/styles/colors.css';
+  
+  .subscribe-section {
+    padding-bottom: 3rem;
+  }
+  
+  .subscribe-card {
+    display: flex;
+    align-items: center;
+    background-color: var(--primary);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(89, 165, 44, 0.2);
+  }
+  
+  .subscribe-content {
+    flex: 1;
+    padding: 3rem;
+    color: var(--white);
+  }
+  
+  .subscribe-title {
+    font-size: var(--font-size-2xl);
+    margin-bottom: 1rem;
+  }
+  
+  .subscribe-description {
+    margin-bottom: 2rem;
+    opacity: 0.9;
+  }
+  
+  .subscribe-form {
+    display: flex;
+    max-width: 500px;
+  }
+  
+  .subscribe-input {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    border: none;
+    border-radius: 4px 0 0 4px;
+    font-size: var(--font-size-md);
+    outline: none;
+  }
+  
+  .subscribe-form .btn {
+    border-radius: 0 4px 4px 0;
+    background-color: var(--dark);
+  }
+  
+  .subscribe-form .btn:hover {
+    background-color: var(--gray-dark);
+  }
+  
+  .subscribe-illustration {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 2rem;
+  }
+  
+  .subscribe-illustration img {
+    max-width: 100%;
+    max-height: 300px;
+  }
+  
+  @media (max-width: 991px) {
+    .subscribe-card {
+      flex-direction: column-reverse;
+    }
+    
+    .subscribe-content {
+      padding: 2rem;
+      text-align: center;
+    }
+    
+    .subscribe-form {
+      margin: 0 auto;
+    }
+    
+    .subscribe-illustration {
+      padding: 2rem 2rem 0;
+    }
+  }
+  
+  @media (max-width: 576px) {
+    .subscribe-form {
+      flex-direction: column;
+      width: 100%;
+    }
+    
+    .subscribe-input {
+      border-radius: 4px;
+      margin-bottom: 1rem;
+    }
+    
+    .subscribe-form .btn {
+      border-radius: 4px;
+      width: 100%;
+    }
+  }
+  </style>

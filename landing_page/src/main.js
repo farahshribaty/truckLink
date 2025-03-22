@@ -1,16 +1,15 @@
-import { createApp } from "vue";
-import "./assets/style.css";
-import App from "./App.vue";
-import VueSmoothScroll from "vue3-smooth-scroll";
+import { createApp } from 'vue'
+import App from './App.vue'
+import i18n from './i18n' // Use the primary i18n implementation
+import { checkTranslations } from './i18n/checkTranslations'
 
-import Button from "./components/Button.vue";
-import LinkButton from "./components/LinkButton.vue";
+// Check if translations are loaded properly
+console.log('Available translations:', checkTranslations());
 
-let app = createApp(App);
+// Check i18n instance
+console.log('i18n global messages:', i18n.global?.messages);
+console.log('i18n available locales:', i18n.global?.availableLocales);
 
-app.use(VueSmoothScroll);
-
-app.component("Button", Button);
-app.component("LinkButton", LinkButton);
-
-app.mount("#app");
+const app = createApp(App)
+app.use(i18n)
+app.mount('#app')

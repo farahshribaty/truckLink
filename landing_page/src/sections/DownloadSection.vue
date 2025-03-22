@@ -1,31 +1,143 @@
-<script setup>
-import downloads from "../data/downloads";
-</script>
-
 <template>
-    <!-- Download Section Start -->
-    <div id="download-section" class="container mx-auto px-5 md:w-4/5">
-        <section class="py-16 pt-18">
-            <div class="w-4/5 md:w-3/5 mx-auto">
-                <h2 class="text-3xl md:text-4xl font-theme-heading font-medium text-center">Download the extension</h2>
-                <p class="text-theme-grayish-blue text-center text-lg font-theme-content mt-7">We've got more browsers in pipeline. Please do let us know if you've got a favourite you'd like us to prioritize.</p>
+    <section :id="id" class="download-section section bg-light">
+      <div class="container">
+        <div class="download-container">
+          <div class="download-content">
+            <h2 class="download-title">{{ $t('download.title') }}</h2>
+            <p class="download-description">{{ $t('download.subtitle') }}</p>
+            <div class="download-buttons">
+              <a href="#" class="download-button">
+                <i class="fab fa-google-play"></i>
+                <span class="button-text">
+                  <span class="small-text">{{ $t('download.android') }}</span>
+                </span>
+              </a>
+              <!-- <a href="#" class="download-button">
+                <i class="fab fa-apple"></i>
+                <span class="button-text">
+                  <span class="small-text">{{ $t('download.ios') }}</span>
+                </span>
+              </a> -->
             </div>
-            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mt-12">
-                <div v-for="(download, index) in downloads" :key="download.id" :class="[index === 0 ? 'lg:mb-10' : '', index === 1 ? 'lg:mt-10' : '', index === 2 ? 'lg:mt-20 lg:-mb-10' : '']" class="shadow-lg rounded-lg">
-                    <div class="flex justify-center mt-12">
-                        <img :src="download.icon" alt="Browser Logo" />
-                    </div>
-                    <h3 class="text-2xl font-theme-heading font-medium text-center mt-6">{{ download.title }}</h3>
-                    <p class="text-md font-theme-content text-theme-grayish-blue text-center mt-3">{{ download.subTitle }}</p>
-                    <div class="my-7">
-                        <img class="w-full" src="/images/bg-dots.svg" alt="Dot Backaground" />
-                    </div>
-                    <div class="flex justify-center mb-8">
-                        <LinkButton btn-type="primary" :link="download.link" class="text-sm">Add & Install Extension</LinkButton>
-                    </div>
-                </div>
-            </div>
-        </section>
-    </div>
-    <!-- Download Section End -->
-</template>
+          </div>
+          <div class="download-image">
+            <!-- <img src="@/assets/images/mobile-app.png" alt="Tradinos Mobile App" /> -->
+          </div>
+        </div>
+      </div>
+    </section>
+  </template>
+  
+  <script>
+  export default {
+    name: 'DownloadSection',
+    props: {
+      id: {
+        type: String,
+        default: 'download'
+      }
+    }
+  }
+  </script>
+  
+  <style scoped>
+  @import '../assets/styles/colors.css';
+  
+  .download-container {
+    display: flex;
+    align-items: center;
+    gap: 3rem;
+  }
+  
+  .download-content {
+    flex: 1;
+  }
+  
+  .download-title {
+    font-size: var(--font-size-2xl);
+    margin-bottom: 1rem;
+    color: var(--dark);
+  }
+  
+  .download-description {
+    margin-bottom: 2rem;
+    color: var(--gray);
+    max-width: 500px;
+  }
+  
+  .download-buttons {
+    display: flex;
+    gap: 1rem;
+  }
+  
+  .download-button {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1.5rem;
+    background-color: var(--dark);
+    color: var(--white);
+    border-radius: 8px;
+    text-decoration: none;
+    transition: background-color 0.3s ease;
+  }
+  
+  .download-button:hover {
+    background-color: var(--gray-dark);
+  }
+  
+  .download-button i {
+    font-size: 2rem;
+  }
+  
+  .button-text {
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .small-text {
+    font-size: var(--font-size-sm);
+    line-height: 1.2;
+  }
+  
+  .download-image {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  
+  .download-image img {
+    max-width: 100%;
+    max-height: 500px;
+    object-fit: contain;
+  }
+  
+  @media (max-width: 991px) {
+    .download-container {
+      flex-direction: column-reverse;
+      text-align: center;
+    }
+    
+    .download-description {
+      margin-left: auto;
+      margin-right: auto;
+    }
+    
+    .download-buttons {
+      justify-content: center;
+    }
+  }
+  
+  @media (max-width: 576px) {
+    .download-buttons {
+      flex-direction: column;
+      align-items: center;
+    }
+    
+    .download-button {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+  </style>
