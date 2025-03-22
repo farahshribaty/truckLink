@@ -4,7 +4,7 @@
       <FeaturesSection id="features" />
       <WhyUsSection id="why-us" />
       <FaqSection id="faq" />
-      <SubscribeSection id="subscribe" />
+      <!-- <SubscribeSection id="subscribe" /> -->
       <DownloadSection id="download" />
     </main>
   </template>

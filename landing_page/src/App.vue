@@ -14,7 +14,8 @@
   import Header from '@/layouts/Header.vue'
   import Main from '@/layouts/Main.vue'
   import Footer from '@/layouts/Footer.vue'
-  
+  import { initSmoothScrolling, initActiveNavigation } from '@/utils/scrollNavigation'
+
   export default {
     name: 'App',
     components: {
@@ -80,15 +81,27 @@
       }
     },
     created() {
-      // Load saved language preference or default to English
-      const savedLanguage = localStorage.getItem('userLanguage');
-      if (savedLanguage) {
-        this.changeLanguage(savedLanguage);
-      } else {
-        document.documentElement.lang = 'en';
-      }
+    // Load saved language preference or default to English
+    const savedLanguage = localStorage.getItem('userLanguage')
+    if (savedLanguage) {
+      this.$i18n.locale = savedLanguage
+      document.documentElement.lang = savedLanguage
+      document.documentElement.dir = savedLanguage === 'ar' ? 'rtl' : 'ltr'
+    } else {
+      // Default to English
+      document.documentElement.lang = 'en'
+      document.documentElement.dir = 'ltr'
     }
+  },
+  mounted() {
+    // Initialize smooth scrolling for navigation links
+    initSmoothScrolling()
+    
+    // Initialize active section tracking
+    initActiveNavigation()
   }
+}
+
   
   </script>
   
