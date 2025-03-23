@@ -90,9 +90,9 @@
           "answer": "Yes, you can track your shipment in real-time on the map from pickup to delivery."
         },
         {
-          "question": "How does payment work?",
-          "answer": "Payments are processed securely through the platform after the delivery is confirmed."
-        },
+            "question": "How does payment work?",
+            "answer": "Payments are processed securely after the delivery is confirmed as cash on delivery."
+          },
         {
           "question": "Can I choose a specific shipping company?",
           "answer": "Yes, you can select a specific shipping company or post your request to the marketplace for competitive offers."

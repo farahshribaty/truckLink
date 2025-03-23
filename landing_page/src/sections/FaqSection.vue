@@ -127,7 +127,7 @@
   
   .accordion-content p {
     padding: 0 1.5rem 1.5rem;
-    margin: 0;
+    margin-top: 10px;
     color: var(--gray);
   }
   </style>

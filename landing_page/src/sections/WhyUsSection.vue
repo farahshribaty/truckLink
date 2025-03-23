@@ -21,18 +21,18 @@
         <div class="stats-container">
           <div class="stats-card">
             <div class="stat-row">
-              <div class="stat-item">
-                <div class="stat-number">98%</div>
-                <div class="stat-label">{{ $i18n.locale === 'ar' ? 'رضا العملاء' : 'Customer Satisfaction' }}</div>
-              </div>
-              <div class="stat-item">
-                <div class="stat-number">30%</div>
-                <div class="stat-label">{{ $i18n.locale === 'ar' ? 'توفير التكاليف' : 'Cost Savings' }}</div>
-              </div>
-              <div class="stat-item">
-                <div class="stat-number">24/7</div>
-                <div class="stat-label">{{ $i18n.locale === 'ar' ? 'دعم العملاء' : 'Customer Support' }}</div>
-              </div>
+                <div class="stat-item">
+              <div class="stat-number"><AnimatedCounter :end="98" suffix="%" /></div>
+              <div class="stat-label">{{ $i18n.locale === 'ar' ? 'رضا العملاء' : 'Customer Satisfaction' }}</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-number"><AnimatedCounter :end="30" suffix="%" :delay="200" /></div>
+              <div class="stat-label">{{ $i18n.locale === 'ar' ? 'توفير التكاليف' : 'Cost Savings' }}</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-number">24/7</div>
+              <div class="stat-label">{{ $i18n.locale === 'ar' ? 'دعم العملاء' : 'Customer Support' }}</div>
+            </div>
             </div>
           </div>
         </div>
@@ -41,31 +41,35 @@
   </template>
   
   <script>
-  import languageMixin from '@/mixins/languageMixin'
-  
-  export default {
-    name: 'WhyUsSection',
-    mixins: [languageMixin],
-    props: {
-      id: {
-        type: String,
-        default: 'why-us'
-      }
-    },
-    methods: {
-      getIconClass(index) {
-        // Different icons for each reason
-        const icons = [
-          'fas fa-network-wired',
-          'fas fa-money-bill-wave',
-          'fas fa-microchip',
-          'fas fa-award'
-        ];
-        
-        return icons[index % icons.length];
-      }
+import languageMixin from '@/mixins/languageMixin'
+import AnimatedCounter from '@/components/AnimatedCounter.vue'
+
+export default {
+  name: 'WhyUsSection',
+  components: {
+    AnimatedCounter
+  },
+  mixins: [languageMixin],
+  props: {
+    id: {
+      type: String,
+      default: 'why-us'
+    }
+  },
+  methods: {
+    getIconClass(index) {
+      // Different icons for each reason
+      const icons = [
+        'fas fa-network-wired',
+        'fas fa-money-bill-wave',
+        'fas fa-microchip',
+        'fas fa-award'
+      ];
+      
+      return icons[index % icons.length];
     }
   }
+}
   </script>
   
   <style scoped>

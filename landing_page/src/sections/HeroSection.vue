@@ -25,20 +25,20 @@
           </div>
           <div class="floating-stats">
             <div class="stats-card">
-              <div class="hero-stats">
-                <div class="stat-item">
-                  <span class="stat-value">10,000+</span>
-                  <span class="stat-title">{{ $t('hero.stats.factories') || 'Factories' }}</span>
-                </div>
-                <div class="stat-item">
-                  <span class="stat-value">500+</span>
-                  <span class="stat-title">{{ $t('hero.stats.shippingCompanies') || 'Shipping Companies' }}</span>
-                </div>
-                <div class="stat-item">
-                  <span class="stat-value">50,000+</span>
-                  <span class="stat-title">{{ $t('hero.stats.monthlyShipments') || 'Monthly Shipments' }}</span>
-                </div>
+                <div class="hero-stats">
+                    <div class="stat-item">
+                <span class="stat-value"><AnimatedCounter :end="10000" suffix="+" /></span>
+                <span class="stat-title">{{ $t('hero.stats.factories') || 'Factories' }}</span>
               </div>
+              <div class="stat-item">
+                <span class="stat-value"><AnimatedCounter :end="500" suffix="+" :delay="200" /></span>
+                <span class="stat-title">{{ $t('hero.stats.shippingCompanies') || 'Shipping Companies' }}</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-value"><AnimatedCounter :end="50000" suffix="+" :delay="400" /></span>
+                <span class="stat-title">{{ $t('hero.stats.monthlyShipments') || 'Monthly Shipments' }}</span>
+              </div>
+          </div>
             </div>
           </div>
         </div>
@@ -60,9 +60,13 @@
   
   <script>
   import languageMixin from '@/mixins/languageMixin'
+  import AnimatedCounter from '@/components/AnimatedCounter.vue'
   
   export default {
     name: 'HeroSection',
+    components: {
+      AnimatedCounter
+    },
     mixins: [languageMixin],
     props: {
       id: {
