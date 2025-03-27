@@ -1,0 +1,126 @@
+{
+    "header": {
+      "home": "Home",
+      "features": "Features",
+      "whyUs": "Why Us",
+      "faq": "FAQ",
+      "contact": "Contact Us",
+      "login": "Login",
+      "register": "Register"
+    },
+    "hero": {
+      "title": "TruckLink Platform for Connecting Factories with Shipping Companies",
+      "subtitle": "An integrated solution that facilitates the process of transporting goods from factories to their final destination in a safe and efficient manner, with complete tracking of shipments and competitive offers from shipping companies.",
+      "createAccount": "Create Account",
+      "learnMore": "Learn More",
+      "stats": {
+        "factories": "Factories",
+        "shippingCompanies": "Shipping Companies",
+        "monthlyShipments": "Monthly Shipments"
+      }
+    },
+    "features": {
+      "title": "Our Features",
+      "subtitle": "Discover why factories and shipping companies trust TruckLink",
+      "tracking": {
+        "title": "Real-time Tracking",
+        "description": "Track your shipments in real-time on the map from pickup to delivery."
+      },
+      "competitive": {
+        "title": "Competitive Offers",
+        "description": "Receive multiple competitive offers from verified shipping companies."
+      },
+      "secure": {
+        "title": "Secure Platform",
+        "description": "All transactions and communications are encrypted and secure."
+      },
+      "efficient": {
+        "title": "Efficient Management",
+        "description": "Manage all your shipments, invoices, and documents in one place."
+      },
+      "rating": {
+        "title": "Rating System",
+        "description": "Rate shipping companies based on their performance and reliability."
+      },
+      "support": {
+        "title": "24/7 Support",
+        "description": "Our support team is always available to assist you."
+      }
+    },
+    "whyUs": {
+      "title": "Why Choose Us",
+      "subtitle": "Reasons to choose TruckLink for your shipping needs",
+      "reasons": [
+        {
+          "title": "Reliable Network",
+          "description": "We've built a network of trusted shipping partners throughout the region."
+        },
+        {
+          "title": "Cost Efficiency",
+          "description": "Save up to 30% on your shipping costs through our competitive marketplace."
+        },
+        {
+          "title": "Advanced Technology",
+          "description": "Our platform uses cutting-edge technology for seamless tracking and management."
+        },
+        {
+          "title": "Quality Service",
+          "description": "We maintain high standards through our rigorous partner verification process."
+        }
+      ]
+    },
+    "faq": {
+      "title": "Frequently Asked Questions",
+      "subtitle": "Find answers to common questions about TruckLink",
+      "questions": [
+        {
+          "question": "How do I register as a factory?",
+          "answer": "You can register by providing your factory details and industrial or commercial records for verification."
+        },
+        {
+          "question": "What information do I need to create a shipping request?",
+          "answer": "You need to specify shipment details (type, description, fragility), pickup location, delivery location, and recipient information."
+        },
+        {
+          "question": "How are shipping companies verified?",
+          "answer": "Shipping companies need to provide their commercial records and shipping licenses for verification."
+        },
+        {
+          "question": "Can I track my shipment in real-time?",
+          "answer": "Yes, you can track your shipment in real-time on the map from pickup to delivery."
+        },
+        {
+            "question": "How does payment work?",
+            "answer": "Payments are processed securely after the delivery is confirmed as cash on delivery."
+          },
+        {
+          "question": "Can I choose a specific shipping company?",
+          "answer": "Yes, you can select a specific shipping company or post your request to the marketplace for competitive offers."
+        }
+      ]
+    },
+    "subscribe": {
+      "title": "Stay Updated",
+      "subtitle": "Subscribe to our newsletter for the latest updates and offers",
+      "placeholder": "Your Email",
+      "button": "Subscribe"
+    },
+    "download": {
+      "title": "Download TruckLink App",
+      "subtitle": "Get our mobile app for convenient tracking and management on the go",
+      "android": "Download for Android",
+      "ios": "Download for iOS"
+    },
+    "footer": {
+      "about": "We are a leading platform connecting factories with shipping companies to facilitate the transportation of goods more effectively and reliably.",
+      "quickLinks": "Quick Links",
+      "contactUs": "Contact Us",
+      "newsletter": "Newsletter",
+      "subscribeMessage": "Subscribe to our newsletter for the latest updates and offers",
+      "subscribe": "Subscribe",
+      "address": "Syria, Damascus",
+      "rights": "All rights reserved.",
+      "privacy": "Privacy Policy",
+      "terms": "Terms & Conditions"
+    }
+  }
