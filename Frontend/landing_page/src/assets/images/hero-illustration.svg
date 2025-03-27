@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <!-- Background Elements -->
+  <rect x="0" y="0" width="800" height="600" fill="#f5f5f5" opacity="0" />
+  
+  <!-- Truck -->
+  <g transform="translate(400, 300) scale(0.8)">
+    <!-- Truck Body -->
+    <rect x="-200" y="-80" width="300" height="120" rx="20" fill="#59a52c" />
+    <rect x="-220" y="-50" width="50" height="90" rx="10" fill="#437d21" />
+    <rect x="100" y="-80" width="150" height="120" rx="10" fill="#6fca3a" />
+    
+    <!-- Windows -->
+    <rect x="-210" y="-40" width="30" height="40" rx="5" fill="#a0e4ff" />
+    
+    <!-- Wheels -->
+    <circle cx="-170" cy="70" r="30" fill="#333" />
+    <circle cx="-170" cy="70" r="15" fill="#666" />
+    <circle cx="50" cy="70" r="30" fill="#333" />
+    <circle cx="50" cy="70" r="15" fill="#666" />
+    <circle cx="180" cy="70" r="30" fill="#333" />
+    <circle cx="180" cy="70" r="15" fill="#666" />
+    
+    <!-- Details -->
+    <rect x="90" y="-40" width="170" height="5" fill="#fff" opacity="0.7" />
+    <rect x="-195" y="-10" width="20" height="5" fill="#fff" opacity="0.7" />
+  </g>
+  
+  <!-- Factory Building -->
+  <g transform="translate(150, 250)">
+    <!-- Main Building -->
+    <rect x="-100" y="-150" width="200" height="200" fill="#e0e0e0" />
+    <rect x="-80" y="-180" width="160" height="30" fill="#cccccc" />
+    
+    <!-- Chimney -->
+    <rect x="50" y="-220" width="30" height="70" fill="#cccccc" />
+    <path d="M50,-220 Q65,-240 80,-220" fill="#cccccc" />
+    
+    <!-- Windows and Door -->
+    <rect x="-70" y="-130" width="40" height="40" fill="#a0e4ff" />
+    <rect x="30" y="-130" width="40" height="40" fill="#a0e4ff" />
+    <rect x="-70" y="-70" width="40" height="40" fill="#a0e4ff" />
+    <rect x="30" y="-70" width="40" height="40" fill="#a0e4ff" />
+    <rect x="-20" y="-50" width="40" height="100" fill="#6fca3a" />
+  </g>
+  
+  <!-- Destination Building -->
+  <g transform="translate(650, 280)">
+    <!-- Main Building -->
+    <rect x="-80" y="-120" width="160" height="170" fill="#f0f0f0" />
+    <path d="M-80,-120 L0,-180 L80,-120" fill="#dddddd" />
+    
+    <!-- Windows and Door -->
+    <rect x="-60" y="-100" width="30" height="30" fill="#a0e4ff" />
+    <rect x="30" y="-100" width="30" height="30" fill="#a0e4ff" />
+    <rect x="-60" y="-50" width="30" height="30" fill="#a0e4ff" />
+    <rect x="30" y="-50" width="30" height="30" fill="#a0e4ff" />
+    <rect x="-15" y="0" width="30" height="50" fill="#6fca3a" />
+  </g>
+  
+  <!-- Route/Road -->
+  <path d="M150,300 Q400,350 650,300" stroke="#aaaaaa" stroke-width="20" fill="none" stroke-dasharray="20,10" />
+  
+  <!-- Small Package Box -->
+  <g transform="translate(400, 280)">
+    <!-- Package -->
+    <rect x="-15" y="-15" width="30" height="30" fill="#f5a742" />
+    <path d="M-15,-15 L0,-25 L15,-15" fill="#e09235" />
+    <path d="M15,-15 L15,15 L0,25 L0,-25" fill="#d17f28" />
+    <path d="M-15,15 L0,25 L15,15" fill="#e09235" />
+    
+    <!-- Label -->
+    <rect x="-10" y="-5" width="20" height="10" fill="#ffffff" />
+  </g>
+  
+  <!-- Navigation Pin at Destination -->
+  <g transform="translate(650, 220)">
+    <path d="M0,0 Q-15,0 -15,-15 Q-15,-30 0,-30 Q15,-30 15,-15 Q15,0 0,0 L0,30" fill="#59a52c" />
+    <circle cx="0" cy="-15" r="8" fill="#ffffff" />
+  </g>
+  
+  <!-- Mobile Tracking Device -->
+  <g transform="translate(270, 430) rotate(-10)">
+    <rect x="-30" y="-50" width="60" height="100" rx="10" fill="#333333" />
+    <rect x="-25" y="-45" width="50" height="80" rx="5" fill="#a0e4ff" />
+    <circle cx="0" cy="45" r="5" fill="#ffffff" />
+    
+    <!-- Map on Screen -->
+    <rect x="-20" y="-40" width="40" height="70" fill="#f5f5f5" />
+    <path d="M-15,-35 L-5,-25 L5,-35 L15,-25 L15,20 L5,10 L-5,20 L-15,10 Z" fill="#e0e0e0" stroke="#aaaaaa" stroke-width="1" />
+    <circle cx="5" cy="-15" r="3" fill="#59a52c" />
+    <circle cx="-10" cy="5" r="3" fill="#59a52c" opacity="0.5" />
+  </g>
+</svg>
