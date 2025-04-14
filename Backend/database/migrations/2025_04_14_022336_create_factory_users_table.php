@@ -13,7 +13,23 @@ return new class extends Migration
     {
         Schema::create('factory_users', function (Blueprint $table) {
             $table->id();
+            $table->string('first_name', 45);
+            $table->string('last_name', 45);
+            $table->string('phone', 45);
+            $table->string('location', 45);
+            $table->string('user_name', 45)->unique();
+            $table->string('password');
+            $table->boolean('is_active')->default(true);
+            $table->boolean('is_verified')->default(false);
+            $table->string('is_blocked', 45)->nullable();
+            $table->boolean('is_factory')->default(true);
+            $table->rememberToken();
             $table->timestamps();
+            
+            // Indexing for improved performance
+            $table->index('user_name');
+            $table->index('is_active');
+            $table->index('is_verified');
         });
     }
 

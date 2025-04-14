@@ -2,9 +2,148 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Passport\HasApiTokens;
+use Laravel\Sanctum\PersonalAccessToken;
 
-class FactoryUser extends Model
+class FactoryUser extends Authenticatable
 {
-    //
+    use HasApiTokens, HasFactory, Notifiable;
+
+    /**
+     * The table associated with the model.
+     */
+    protected $table = 'factory_users';
+    
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'first_name',
+        'last_name',
+        'phone',
+        'location',
+        'user_name',
+        'password',
+        'is_active',
+        'is_verified',
+        'is_blocked',
+        'is_factory',
+    ];
+
+    /**
+     * The attributes that should be hidden for serialization.
+     *
+     * @var array<int, string>
+     */
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    /**
+     * The accessors to append to the model's array form.
+     *
+     * @var array<int, string>
+     */
+    protected $appends = [
+        'full_name',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'is_active' => 'boolean',
+        'is_verified' => 'boolean',
+        'is_factory' => 'boolean',
+        'password' => 'hashed',
+    ];
+
+    /**
+     * Get the factory associated with the user.
+     */
+    public function factory(): HasOne
+    {
+        return $this->hasOne(Factory::class, 'user_id');
+    }
+
+    /**
+     * Get the files for the factory user.
+     */
+    public function files(): HasMany
+    {
+        return $this->hasMany(FactoryFile::class, 'factory_user_id');
+    }
+
+    /**
+     * Get the user's full name.
+     */
+    public function getFullNameAttribute(): string
+    {
+        return "{$this->first_name} {$this->last_name}";
+    }
+
+    /**
+     * Scope a query to only include active users.
+     */
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
+    /**
+     * Scope a query to only include verified users.
+     */
+    public function scopeVerified($query)
+    {
+        return $query->where('is_verified', true);
+    }
+
+    /**
+     * Scope a query to only include non-blocked users.
+     */
+    public function scopeNotBlocked($query)
+    {
+        return $query->where(function ($query) {
+            $query->whereNull('is_blocked')
+                ->orWhere('is_blocked', '!=', 'true');
+        });
+    }
+
+    /**
+     * Scope a query to only include factory users.
+     */
+    public function scopeFactoryType($query)
+    {
+        return $query->where('is_factory', true);
+    }
+
+    /**
+     * Find user by username
+     */
+    public static function findByUsername(string $username): ?self
+    {
+        return static::where('user_name', $username)->first();
+    }
+
+    /**
+     * Customize the token model
+     */
+    public function createToken(string $name, array $abilities = ['*'])
+    {
+        if (app()->bound(PersonalAccessToken::class)) {
+            return $this->createTokenUsingPersonalAccessToken($name, $abilities);
+        }
+
+        return $this->createTokenUsingPassport($name, $abilities);
+    }
 }

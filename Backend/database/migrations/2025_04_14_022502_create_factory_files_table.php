@@ -13,7 +13,15 @@ return new class extends Migration
     {
         Schema::create('factory_files', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('factory_user_id')->constrained('factory_users')->onDelete('cascade');
+            $table->string('file_type', 45);
+            $table->string('file_path', 255);
+            $table->timestamp('uploaded_at')->useCurrent();
             $table->timestamps();
+            
+            // Indexing for improved performance
+            $table->index('file_type');
+            $table->index('uploaded_at');
         });
     }
 

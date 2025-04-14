@@ -13,7 +13,14 @@ return new class extends Migration
     {
         Schema::create('factories', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('user_id')->constrained('factory_users')->onDelete('cascade');
+            $table->string('factory_name', 45);
+            $table->string('contact_person', 45);
+            $table->string('address', 45);
             $table->timestamps();
+            
+            // Indexing for improved performance
+            $table->index('factory_name');
         });
     }
 

@@ -40,6 +40,21 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        
+        'factory' => [
+            'driver' => 'passport',
+            'provider' => 'factory_users',
+        ],
+        
+        'shipping' => [
+            'driver' => 'passport',
+            'provider' => 'shipping_company_users',
+        ],
+        
+        'api' => [
+            'driver' => 'passport',
+            'provider' => 'users',
+        ],
     ],
 
     /*
@@ -64,11 +79,16 @@ return [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', App\Models\User::class),
         ],
-
-        // 'users' => [
-        //     'driver' => 'database',
-        //     'table' => 'users',
-        // ],
+        
+        'factory_users' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\FactoryUser::class,
+        ],
+        
+        'shipping_company_users' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\ShippingCompanyUser::class,
+        ],
     ],
 
     /*
@@ -94,6 +114,20 @@ return [
         'users' => [
             'provider' => 'users',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
+            'expire' => 60,
+            'throttle' => 60,
+        ],
+        
+        'factory_users' => [
+            'provider' => 'factory_users',
+            'table' => 'password_reset_tokens',
+            'expire' => 60,
+            'throttle' => 60,
+        ],
+        
+        'shipping_company_users' => [
+            'provider' => 'shipping_company_users',
+            'table' => 'password_reset_tokens',
             'expire' => 60,
             'throttle' => 60,
         ],
