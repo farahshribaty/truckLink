@@ -40,7 +40,10 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
-        
+        'user' => [
+            'driver' => 'session',
+            'provider' => 'users',  
+        ],
         'factory' => [
             'driver' => 'passport',
             'provider' => 'factory_users',

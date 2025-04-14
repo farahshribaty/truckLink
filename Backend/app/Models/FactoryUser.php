@@ -8,8 +8,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Passport\HasApiTokens;
-use Laravel\Sanctum\PersonalAccessToken;
-
 class FactoryUser extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
@@ -30,6 +28,7 @@ class FactoryUser extends Authenticatable
         'phone',
         'location',
         'user_name',
+        'email',
         'password',
         'is_active',
         'is_verified',
@@ -138,12 +137,21 @@ class FactoryUser extends Authenticatable
     /**
      * Customize the token model
      */
-    public function createToken(string $name, array $abilities = ['*'])
+    protected function createTokenUsingPassport(string $name, array $abilities = ['*'])
     {
-        if (app()->bound(PersonalAccessToken::class)) {
-            return $this->createTokenUsingPersonalAccessToken($name, $abilities);
-        }
-
-        return $this->createTokenUsingPassport($name, $abilities);
+        $token = $this->tokens()->create([
+            'name' => $name,
+            'token' => Str::random(40),
+            'abilities' => $abilities,
+        ]);
+    
+        return new \Laravel\Passport\Token([
+            'id' => $token->id,
+            'user_id' => $this->id,
+            'client_id' => $token->client_id,
+            'name' => $token->name,
+            'scopes' => $token->abilities,
+            'revoked' => false,
+        ]);
     }
 }

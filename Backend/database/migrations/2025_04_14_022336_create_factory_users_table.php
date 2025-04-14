@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('phone', 45);
             $table->string('location', 45);
             $table->string('user_name', 45)->unique();
+            $table->string('email')->unique();
             $table->string('password');
             $table->boolean('is_active')->default(true);
             $table->boolean('is_verified')->default(false);
