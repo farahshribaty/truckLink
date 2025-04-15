@@ -53,11 +53,3 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
     });
 });
 
-// Admin Routes for Factory Management (Protected by admin guard - to be implemented separately)
-Route::prefix('admin/factories')->middleware(['auth:admin'])->group(function () {
-    // These routes would be implemented in a separate admin controller
-    // Route::get('/', [AdminController::class, 'getAllFactories']);
-    // Route::post('/{factoryId}/verify', [AdminController::class, 'verifyFactory']);
-    // Route::post('/users/{userId}/block', [AdminController::class, 'blockFactoryUser']);
-    // Route::post('/users/{userId}/unblock', [AdminController::class, 'unblockFactoryUser']);
-});

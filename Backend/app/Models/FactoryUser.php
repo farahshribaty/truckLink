@@ -23,6 +23,7 @@ class FactoryUser extends Authenticatable
      * @var array<int, string>
      */
     protected $fillable = [
+        'factory_id',
         'first_name',
         'last_name',
         'phone',
@@ -67,14 +68,41 @@ class FactoryUser extends Authenticatable
         'password' => 'hashed',
     ];
 
+      /**
+     * Get the factory this user belongs to (if they're an employee)
+     */
+    public function employeeOf()    
+    {
+        return $this->belongsTo(Factory::class, 'factory_id');
+    }
+    
     /**
-     * Get the factory associated with the user.
+     * Get the factory this user owns (if they're an admin)
      */
     public function factory(): HasOne
     {
         return $this->hasOne(Factory::class, 'user_id');
     }
-
+ /**
+     * Determine if this user is an employee of a specific factory
+     */
+    public function belongsToFactory(int $factoryId): bool
+    {
+        return $this->factory_id === $factoryId;
+    }
+      /**
+     * Determine if this user is associated with a factory (either as admin or employee)
+     */
+    public function isAssociatedWithFactory(int $factoryId): bool
+    {
+        // Check if user is an admin of this factory
+        if ($this->is_admin && $this->factory && $this->factory->id === $factoryId) {
+            return true;
+        }
+        
+        // Check if user is an employee of this factory
+        return $this->factory_id === $factoryId;
+    }
     /**
      * Get the files for the factory user.
      */

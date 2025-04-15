@@ -33,10 +33,6 @@ class RegisterRequest extends FormRequest
             'email' => ['required', 'string', 'email', 'max:255', 'unique:factory_users,email'],
             'factory_name' => ['required', 'string', 'max:255'],
             'contact_person' => ['required', 'string', 'max:255'],
-            'address' => ['required', 'string', 'max:255'],
-            'city_id' => ['sometimes', 'numeric', 'exists:cities,id'],
-            'latitude' => ['sometimes', 'numeric'],
-            'longitude' => ['sometimes', 'numeric'],
             'commercial_record' => ['sometimes', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'lang' => ['sometimes', 'string', 'in:en,ar'],
         ];
@@ -68,8 +64,7 @@ class RegisterRequest extends FormRequest
                 'email.unique' => 'البريد الإلكتروني مستخدم بالفعل',
                 'factory_name.required' => 'اسم المصنع مطلوب',
                 'contact_person.required' => 'اسم الشخص المسؤول مطلوب',
-                'address.required' => 'العنوان مطلوب',
-                'city_id.exists' => 'المدينة المحددة غير موجودة',
+           
                 'commercial_record.mimes' => 'يجب أن يكون السجل التجاري بصيغة jpg أو jpeg أو png أو pdf',
                 'commercial_record.max' => 'يجب ألا يتجاوز حجم السجل التجاري 5 ميجابايت',
             ];
@@ -91,8 +86,6 @@ class RegisterRequest extends FormRequest
             'email.unique' => 'Email is already in use',
             'factory_name.required' => 'Factory name is required',
             'contact_person.required' => 'Contact person is required',
-            'address.required' => 'Address is required',
-            'city_id.exists' => 'Selected city does not exist',
             'commercial_record.mimes' => 'Commercial record must be a jpg, jpeg, png, or pdf file',
             'commercial_record.max' => 'Commercial record must not exceed 5MB',
         ];

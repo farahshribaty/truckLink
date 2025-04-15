@@ -13,15 +13,16 @@ return new class extends Migration
     {
         Schema::create('factory_users', function (Blueprint $table) {
             $table->id();
+            // $table->foreignId('factory_id')->nullable()->constrained('factories')->onDelete('set null');
             $table->string('first_name', 45);
             $table->string('last_name', 45);
             $table->string('phone', 45);
-            $table->string('location', 45);
             $table->string('user_name', 45)->unique();
             $table->string('email')->unique();
             $table->string('password');
             $table->boolean('is_active')->default(true);
             $table->boolean('is_verified')->default(false);
+            $table->boolean('is_admin')->default(false);
             $table->string('is_blocked', 45)->nullable();
             $table->boolean('is_factory')->default(true);
             $table->rememberToken();
@@ -32,6 +33,8 @@ return new class extends Migration
             $table->index('is_active');
             $table->index('is_verified');
         });
+     
+        
     }
 
     /**

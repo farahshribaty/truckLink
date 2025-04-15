@@ -56,26 +56,14 @@ class FactoryAuthController extends Controller
             $factoryData = [
                 'factory_name' => $request->factory_name,
                 'contact_person' => $request->contact_person,
-                'address' => $request->address,
             ];
             
-            // Prepare address data if provided
-            $addressData = null;
-            if ($request->has('city_id') && $request->has('latitude') && $request->has('longitude')) {
-                $addressData = [
-                    'city_id' => $request->city_id,
-                    'latitude' => $request->latitude,
-                    'longitude' => $request->longitude,
-                    'address' => $request->address,
-                    'is_main' => true,
-                ];
-            }
+        
             
             // Register the factory
             $result = $this->factoryAuthService->register(
                 $userData,
                 $factoryData,
-                $addressData,
                 $request->hasFile('commercial_record') ? $request->file('commercial_record') : null,
                 $lang
             );
@@ -509,32 +497,12 @@ class FactoryAuthController extends Controller
         public function registerEmployee(EmployeeRequest $request)
         {
             try {
-                $lang = $request->input('lang', 'en');
                 $admin = Auth::guard('factory')->user();
-                
-                // Check if user is admin
-                if (!$admin->is_admin) {
-                    $message = $lang === 'ar'
-                        ? 'ليس لديك صلاحية لإنشاء موظفين'
-                        : 'You do not have permission to create employees';
-                    return ResponseHelper::error($message, null, [], 403);
-                }
-                
-                $result = $this->factoryAuthService->registerEmployee(
-                    $admin,
-                    $request->only([
-                        'user_name',
-                        'password',
-                        'first_name',
-                        'last_name',
-                        'phone',
-                        'email',
-                    ]),
-                    $lang
-                );
+                $result = $this->factoryAuthService->registerEmployee($admin, $request);
                 
                 return ResponseHelper::success($result['message'], ['user' => $result['user']]);
             } catch (Exception $e) {
+                $lang = $request->input('lang', 'en');
                 return ResponseHelper::error(
                     $lang === 'ar' ? 'فشل في إنشاء حساب الموظف' : 'Failed to create employee account', 
                     null, 

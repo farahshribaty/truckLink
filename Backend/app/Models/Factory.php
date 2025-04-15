@@ -79,7 +79,13 @@ class Factory extends Model
      */
     public function employees(): HasMany
     {
-        return $this->hasMany(FactoryUser::class, 'factory_id');
+        return $this->hasMany(FactoryUser::class, 'factory_id')
+                    ->where('is_admin', false);
+    }
+    public function admin(): BelongsTo
+    {
+        return $this->belongsTo(FactoryUser::class, 'user_id')
+                    ->where('is_admin', true);
     }
 
 
