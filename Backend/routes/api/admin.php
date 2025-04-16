@@ -3,13 +3,71 @@
 namespace api;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\AdminFactoryManagementController;
+use App\Http\Controllers\Admin\AdminAuthController;
 
 
-Route::prefix('admin/factories')->middleware(['auth:admin'])->group(function () {
+Route::prefix('admin/factories')->middleware(['auth:api'])->group(function () {
+    // Get all factories with filtering
     Route::get('/', [AdminFactoryManagementController::class, 'getAllFactories']);
+    
+    // Get pending verification requests
     Route::get('/pending-verification', [AdminFactoryManagementController::class, 'getPendingVerifications']);
+    
+    // Get factory details
     Route::get('/{factoryId}', [AdminFactoryManagementController::class, 'getFactoryDetails']);
+    
+    // Verify factory
     Route::post('/{factoryId}/verify', [AdminFactoryManagementController::class, 'verifyFactory']);
+    
+    // Block/unblock users
     Route::post('/users/{userId}/block', [AdminFactoryManagementController::class, 'blockUser']);
     Route::post('/users/{userId}/unblock', [AdminFactoryManagementController::class, 'unblockUser']);
+
+    Route::post('/{factoryId}/status', [AdminFactoryManagementController::class, 'updateFactoryStatus']);
+    Route::get('/{factoryId}/rejections', [AdminFactoryManagementController::class, 'getRejectionHistory']);
+    Route::get('/export/csv', [AdminFactoryManagementController::class, 'exportFactoriesData']);
+    Route::get('/statistics', [AdminFactoryManagementController::class, 'getFactoryStatistics']);
+    
+    // Factory documents
+    Route::get('/{factoryId}/commercial-records', [AdminFactoryManagementController::class, 'getFactoryCommercialRecords']);
+    Route::get('/documents/{fileId}/view', [AdminFactoryManagementController::class, 'viewFactoryDocument']);
+    Route::get('/documents/{fileId}/download', [AdminFactoryManagementController::class, 'downloadFactoryDocument']);
+    
+    // Factory users
+    Route::get('/users', [AdminFactoryManagementController::class, 'getAllFactoryUsers']);
+    Route::get('/users/{userId}', [AdminFactoryManagementController::class, 'getFactoryUserDetails']);
+    
+    // Factory employees
+    Route::get('/{factoryId}/employees', [AdminFactoryManagementController::class, 'getFactoryEmployees']);
+    
+    // Factory notifications
+    Route::get('/{factoryId}/notifications', [AdminFactoryManagementController::class, 'getFactoryNotifications']);
+    Route::post('/{factoryId}/notifications', [AdminFactoryManagementController::class, 'sendFactoryNotification']);
+    Route::post('/users/{userId}/notifications', [AdminFactoryManagementController::class, 'sendEmployeeNotification']);
+    
+    // Factory addresses
+    Route::get('/{factoryId}/addresses', [AdminFactoryManagementController::class, 'getFactoryAddresses']);
+});
+
+
+Route::prefix('admin/auth')->group(function () {
+    Route::post('/login', [AdminAuthController::class, 'login']);
+    Route::post('/forgot-password', [AdminAuthController::class, 'forgotPassword']);
+    Route::post('/reset-password', [AdminAuthController::class, 'resetPassword']);
+    
+    Route::middleware('auth:api')->group(function () {
+        Route::get('/profile', [AdminAuthController::class, 'getProfile']);
+        Route::put('/profile', [AdminAuthController::class, 'updateProfile']);
+        Route::post('/change-password', [AdminAuthController::class, 'changePassword']);
+        Route::post('/logout', [AdminAuthController::class, 'logout']);
+        Route::get('/check', [AdminAuthController::class, 'checkAuth']);
+        
+        // Super admin management (only for super admins) --//impotent maybe I will delete this section
+        Route::middleware('super.admin')->group(function () {
+            Route::post('/create', [AdminAuthController::class, 'createSuperAdmin']);
+            Route::get('/admins', [AdminAuthController::class, 'getAllAdmins']);
+            Route::post('/admins/{adminId}/status', [AdminAuthController::class, 'toggleAdminStatus']);
+            Route::delete('/admins/{adminId}', [AdminAuthController::class, 'deleteAdmin']);
+        });
+    });
 });
