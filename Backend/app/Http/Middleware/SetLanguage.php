@@ -15,16 +15,20 @@ class SetLanguage
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // Set language from "lang" parameter (defaults to 'en')
-        $lang = $request->input('lang', 'en');
+        $lang = $request->header('Accept-Language');
         
-        // Ensure valid language (only support 'en' and 'ar')
-        if (!in_array($lang, ['en', 'ar'])) {
+        if (!$lang) {
+            $lang = $request->input('lang');
+        }
+        
+        if (!$lang || !in_array($lang, ['en', 'ar'])) {
             $lang = 'en';
         }
         
-        // Set application locale
         app()->setLocale($lang);
+        
+        // Store the language in a request attribute for easy access
+        $request->attributes->set('app_language', $lang);
         
         return $next($request);
     }

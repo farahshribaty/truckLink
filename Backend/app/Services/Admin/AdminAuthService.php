@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Models\User;
+use App\Helpers\LanguageHelper;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
@@ -15,28 +16,14 @@ use Illuminate\Support\Facades\Log;
 class AdminAuthService
 {
     /**
-     * Get message based on language.
-     *
-     * @param string $lang Language code (ar/en)
-     * @param string $arMessage Arabic message
-     * @param string $enMessage English message
-     * @return string
-     */
-    private function getMessage(string $lang, string $arMessage, string $enMessage): string
-    {
-        return $lang === 'ar' ? $arMessage : $enMessage;
-    }
-
-    /**
      * Login a super admin.
      *
      * @param string $email
      * @param string $password
-     * @param string $lang
      * @return array
      * @throws ValidationException
      */
-    public function login(string $email, string $password, string $lang = 'en'): array
+    public function login(string $email, string $password): array
     {
         // Find the user by email
         $user = User::where('email', $email)
@@ -47,7 +34,7 @@ class AdminAuthService
         if (!$user || !Hash::check($password, $user->password)) {
             throw ValidationException::withMessages([
                 'credentials' => [
-                    $this->getMessage($lang,
+                    LanguageHelper::getMessage(
                         'بيانات الاعتماد المقدمة غير صحيحة.',
                         'The provided credentials are incorrect.'
                     )
@@ -59,7 +46,7 @@ class AdminAuthService
         if (!$user->is_active) {
             throw ValidationException::withMessages([
                 'user' => [
-                    $this->getMessage($lang,
+                    LanguageHelper::getMessage(
                         'الحساب غير نشط. يرجى التواصل مع الإدارة.',
                         'Account is inactive. Please contact admin.'
                     )
@@ -79,7 +66,7 @@ class AdminAuthService
         return [
             'user' => $user,
             'token' => $token,
-            'message' => $this->getMessage($lang,
+            'message' => LanguageHelper::getMessage(
                 'تم تسجيل الدخول بنجاح.',
                 'Logged in successfully.'
             )
@@ -90,16 +77,15 @@ class AdminAuthService
      * Logout the current admin.
      *
      * @param User $user
-     * @param string $lang
      * @return array
      */
-    public function logout(User $user, string $lang = 'en'): array
+    public function logout(User $user): array
     {
         // Revoke all tokens
         $user->tokens()->delete();
         
         return [
-            'message' => $this->getMessage($lang,
+            'message' => LanguageHelper::getMessage(
                 'تم تسجيل الخروج بنجاح.',
                 'Logged out successfully.'
             )
@@ -110,11 +96,10 @@ class AdminAuthService
      * Create a new super admin.
      *
      * @param array $userData
-     * @param string $lang
      * @return array
      * @throws Exception
      */
-    public function createSuperAdmin(array $userData, string $lang = 'en'): array
+    public function createSuperAdmin(array $userData): array
     {
         try {
             DB::beginTransaction();
@@ -123,7 +108,7 @@ class AdminAuthService
             if (User::where('email', $userData['email'])->exists()) {
                 throw ValidationException::withMessages([
                     'email' => [
-                        $this->getMessage($lang, 
+                        LanguageHelper::getMessage(
                             'البريد الإلكتروني مستخدم بالفعل.',
                             'Email is already in use.'
                         )
@@ -145,7 +130,7 @@ class AdminAuthService
             
             return [
                 'user' => $user,
-                'message' => $this->getMessage($lang, 
+                'message' => LanguageHelper::getMessage(
                     'تم إنشاء المشرف بنجاح.',
                     'Super admin created successfully.'
                 ),
@@ -161,11 +146,10 @@ class AdminAuthService
      *
      * @param User $user
      * @param array $userData
-     * @param string $lang
      * @return array
      * @throws Exception
      */
-    public function updateProfile(User $user, array $userData, string $lang = 'en'): array
+    public function updateProfile(User $user, array $userData): array
     {
         try {
             DB::beginTransaction();
@@ -175,7 +159,7 @@ class AdminAuthService
                 if (User::where('email', $userData['email'])->exists()) {
                     throw ValidationException::withMessages([
                         'email' => [
-                            $this->getMessage($lang, 
+                            LanguageHelper::getMessage(
                                 'البريد الإلكتروني مستخدم بالفعل.',
                                 'Email is already in use.'
                             )
@@ -196,7 +180,7 @@ class AdminAuthService
             
             return [
                 'user' => $user,
-                'message' => $this->getMessage($lang, 
+                'message' => LanguageHelper::getMessage(
                     'تم تحديث الملف الشخصي بنجاح.',
                     'Profile updated successfully.'
                 ),
@@ -213,17 +197,16 @@ class AdminAuthService
      * @param User $user
      * @param string $currentPassword
      * @param string $newPassword
-     * @param string $lang
      * @return array
      * @throws ValidationException
      */
-    public function changePassword(User $user, string $currentPassword, string $newPassword, string $lang = 'en'): array
+    public function changePassword(User $user, string $currentPassword, string $newPassword): array
     {
         // Verify current password
         if (!Hash::check($currentPassword, $user->password)) {
             throw ValidationException::withMessages([
                 'current_password' => [
-                    $this->getMessage($lang, 
+                    LanguageHelper::getMessage(
                         'كلمة المرور الحالية غير صحيحة.',
                         'Current password is incorrect.'
                     )
@@ -240,22 +223,21 @@ class AdminAuthService
         $user->tokens()->where('id', '!=', $currentTokenId)->delete();
         
         return [
-            'message' => $this->getMessage($lang, 
+            'message' => LanguageHelper::getMessage(
                 'تم تغيير كلمة المرور بنجاح.',
                 'Password changed successfully.'
             ),
         ];
     }
-    //maybe  delete this
+    
     /**
      * Request password reset for an admin.
      *
      * @param string $email
-     * @param string $lang
      * @return array
      * @throws ValidationException
      */
-    public function forgotPassword(string $email, string $lang = 'en'): array
+    public function forgotPassword(string $email): array
     {
         $user = User::where('email', $email)
             ->where('is_super_admin', true)
@@ -264,7 +246,7 @@ class AdminAuthService
         if (!$user) {
             throw ValidationException::withMessages([
                 'email' => [
-                    $this->getMessage($lang, 
+                    LanguageHelper::getMessage(
                         'لا يمكننا العثور على مستخدم بهذا البريد الإلكتروني.',
                         'We cannot find a user with that email address.'
                     )
@@ -282,10 +264,10 @@ class AdminAuthService
             ]
         );
         
-       //here but the fucking logic about email but maybe we delete all about forget and reset password
+        // Email sending logic would go here
         
         return [
-            'message' => $this->getMessage($lang, 
+            'message' => LanguageHelper::getMessage(
                 'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.',
                 'Password reset link has been sent to your email.'
             ),
@@ -300,11 +282,10 @@ class AdminAuthService
      * @param string $email
      * @param string $token
      * @param string $password
-     * @param string $lang
      * @return array
      * @throws ValidationException
      */
-    public function resetPassword(string $email, string $token, string $password, string $lang = 'en'): array
+    public function resetPassword(string $email, string $token, string $password): array
     {
         // Find token record
         $tokenRecord = DB::table('password_reset_tokens')
@@ -314,7 +295,7 @@ class AdminAuthService
         if (!$tokenRecord) {
             throw ValidationException::withMessages([
                 'token' => [
-                    $this->getMessage($lang, 
+                    LanguageHelper::getMessage(
                         'رمز إعادة التعيين غير صالح أو منتهي الصلاحية.',
                         'This password reset token is invalid or has expired.'
                     )
@@ -326,7 +307,7 @@ class AdminAuthService
         if (!Hash::check($token, $tokenRecord->token)) {
             throw ValidationException::withMessages([
                 'token' => [
-                    $this->getMessage($lang, 
+                    LanguageHelper::getMessage(
                         'رمز إعادة التعيين غير صالح.',
                         'This password reset token is invalid.'
                     )
@@ -340,7 +321,7 @@ class AdminAuthService
             
             throw ValidationException::withMessages([
                 'token' => [
-                    $this->getMessage($lang, 
+                    LanguageHelper::getMessage(
                         'رمز إعادة التعيين منتهي الصلاحية.',
                         'This password reset token has expired.'
                     )
@@ -356,7 +337,7 @@ class AdminAuthService
         if (!$user) {
             throw ValidationException::withMessages([
                 'email' => [
-                    $this->getMessage($lang, 
+                    LanguageHelper::getMessage(
                         'لا يمكننا العثور على مستخدم بهذا البريد الإلكتروني.',
                         'We cannot find a user with that email address.'
                     )
@@ -375,7 +356,7 @@ class AdminAuthService
         $user->tokens()->delete();
         
         return [
-            'message' => $this->getMessage($lang, 
+            'message' => LanguageHelper::getMessage(
                 'تم إعادة تعيين كلمة المرور بنجاح.',
                 'Password has been reset successfully.'
             ),
@@ -385,16 +366,15 @@ class AdminAuthService
     /**
      * Get all super admins.
      *
-     * @param string $lang
      * @return array
      */
-    public function getAllAdmins(string $lang = 'en'): array
+    public function getAllAdmins(): array
     {
         $admins = User::where('is_super_admin', true)->get();
         
         return [
             'admins' => $admins,
-            'message' => $this->getMessage($lang, 
+            'message' => LanguageHelper::getMessage(
                 'تم جلب جميع المشرفين بنجاح.',
                 'All admins fetched successfully.'
             ),
@@ -406,11 +386,10 @@ class AdminAuthService
      *
      * @param int $adminId
      * @param bool $isActive
-     * @param string $lang
      * @return array
      * @throws ValidationException
      */
-    public function toggleAdminStatus(int $adminId, bool $isActive, string $lang = 'en'): array
+    public function toggleAdminStatus(int $adminId, bool $isActive): array
     {
         // Find the admin
         $admin = User::where('id', $adminId)
@@ -420,7 +399,7 @@ class AdminAuthService
         if (!$admin) {
             throw ValidationException::withMessages([
                 'admin' => [
-                    $this->getMessage($lang, 
+                    LanguageHelper::getMessage(
                         'المشرف غير موجود.',
                         'Admin not found.'
                     )
@@ -439,7 +418,7 @@ class AdminAuthService
         
         return [
             'admin' => $admin,
-            'message' => $this->getMessage($lang, 
+            'message' => LanguageHelper::getMessage(
                 $isActive ? 'تم تفعيل المشرف بنجاح.' : 'تم تعطيل المشرف بنجاح.',
                 $isActive ? 'Admin activated successfully.' : 'Admin deactivated successfully.'
             ),
@@ -450,17 +429,16 @@ class AdminAuthService
      * Delete an admin.
      *
      * @param int $adminId
-     * @param string $lang
      * @return array
      * @throws ValidationException
      */
-    public function deleteAdmin(int $adminId, string $lang = 'en'): array
+    public function deleteAdmin(int $adminId): array
     {
         // Ensure we're not deleting ourselves
         if (auth()->id() === $adminId) {
             throw ValidationException::withMessages([
                 'admin' => [
-                    $this->getMessage($lang, 
+                    LanguageHelper::getMessage(
                         'لا يمكنك حذف حسابك الخاص.',
                         'You cannot delete your own account.'
                     )
@@ -476,7 +454,7 @@ class AdminAuthService
         if (!$admin) {
             throw ValidationException::withMessages([
                 'admin' => [
-                    $this->getMessage($lang, 
+                    LanguageHelper::getMessage(
                         'المشرف غير موجود.',
                         'Admin not found.'
                     )
@@ -491,7 +469,7 @@ class AdminAuthService
         $admin->delete();
         
         return [
-            'message' => $this->getMessage($lang, 
+            'message' => LanguageHelper::getMessage(
                 'تم حذف المشرف بنجاح.',
                 'Admin deleted successfully.'
             ),

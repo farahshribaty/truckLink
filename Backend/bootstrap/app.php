@@ -12,9 +12,9 @@ return Application::configure()
     health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // Aquí puedes agregar tus middlewares
+        $middleware->append(\App\Http\Middleware\SetLanguage::class);
+
         $middleware->alias([
-            // Otros middlewares existentes...
             'super.admin' => \App\Http\Middleware\SuperAdmin::class,
         ]);
     })

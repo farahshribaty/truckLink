@@ -6,6 +6,7 @@ use App\Models\FactoryUser;
 use App\Models\FactoryFile;
 use App\Models\FactoryAddress;
 use App\Services\Factory\FactoryAuthService;
+use App\Helpers\LanguageHelper;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -29,26 +30,12 @@ class FactoriesManagementService
     }
 
     /**
-     * Get message based on language.
-     *
-     * @param string $lang Language code (ar/en)
-     * @param string $arMessage Arabic message
-     * @param string $enMessage English message
-     * @return string
-     */
-    private function getMessage(string $lang, string $arMessage, string $enMessage): string
-    {
-        return $lang === 'ar' ? $arMessage : $enMessage;
-    }
-
-    /**
      * Get all factories pending verification.
      *
      * @param array $options Pagination and filtering options
-     * @param string $lang Language code (ar/en)
      * @return array
      */
-    public function getPendingVerifications(array $options = [], string $lang = 'en'): array
+    public function getPendingVerifications(array $options = []): array
     {
         $perPage = $options['per_page'] ?? 10;
         $page = $options['page'] ?? 1;
@@ -67,7 +54,7 @@ class FactoriesManagementService
             'per_page' => $factories->perPage(),
             'current_page' => $factories->currentPage(),
             'last_page' => $factories->lastPage(),
-            'message' => $this->getMessage($lang,
+            'message' => LanguageHelper::getMessage(
                 'تم جلب طلبات التحقق بنجاح',
                 'Verification requests fetched successfully'
             )
@@ -78,10 +65,9 @@ class FactoriesManagementService
      * Get all factories with filtering.
      *
      * @param array $filters Filter parameters
-     * @param string $lang Language code (ar/en)
      * @return array
      */
-    public function getAllFactories(array $filters = [], string $lang = 'en'): array
+    public function getAllFactories(array $filters = []): array
     {
         $query = Factory::with(['user', 'addresses']);
         
@@ -132,7 +118,7 @@ class FactoriesManagementService
             'per_page' => $factories->perPage(),
             'current_page' => $factories->currentPage(),
             'last_page' => $factories->lastPage(),
-            'message' => $this->getMessage($lang,
+            'message' => LanguageHelper::getMessage(
                 'تم جلب المصانع بنجاح',
                 'Factories fetched successfully'
             )
@@ -143,10 +129,9 @@ class FactoriesManagementService
      * Get factory details with all related data.
      *
      * @param int $factoryId
-     * @param string $lang Language code (ar/en)
      * @return array
      */
-    public function getFactoryDetails(int $factoryId, string $lang = 'en'): array
+    public function getFactoryDetails(int $factoryId): array
     {
         $factory = Factory::with([
             'user', 
@@ -173,7 +158,7 @@ class FactoriesManagementService
                 'is_verified' => $isVerified,
                 'has_commercial_records' => $commercialRecords->isNotEmpty(),
             ],
-            'message' => $this->getMessage($lang,
+            'message' => LanguageHelper::getMessage(
                 'تم جلب تفاصيل المصنع بنجاح',
                 'Factory details fetched successfully'
             )
@@ -186,10 +171,9 @@ class FactoriesManagementService
      * @param int $factoryId
      * @param bool $approved
      * @param string|null $notes
-     * @param string $lang
      * @return array
      */
-    public function verifyFactory(int $factoryId, bool $approved, ?string $notes = null, string $lang = 'en'): array
+    public function verifyFactory(int $factoryId, bool $approved, ?string $notes = null): array
     {
         try {
             DB::beginTransaction();
@@ -205,7 +189,7 @@ class FactoriesManagementService
                 $admin->is_verified = true;
                 $admin->save();
                 
-                $message = $this->getMessage($lang,
+                $message = LanguageHelper::getMessage(
                     'تم تأكيد المصنع بنجاح.',
                     'Factory verified successfully.'
                 );
@@ -223,7 +207,7 @@ class FactoriesManagementService
                 // Store rejection in database
                 DB::table('factory_rejections')->insert($rejectionData);
                 
-                $message = $this->getMessage($lang,
+                $message = LanguageHelper::getMessage(
                     'تم رفض تأكيد المصنع.',
                     'Factory verification was rejected.'
                 );
@@ -260,10 +244,9 @@ class FactoriesManagementService
      *
      * @param int $userId
      * @param string|null $reason
-     * @param string $lang
      * @return array
      */
-    public function blockFactoryUser(int $userId, ?string $reason = null, string $lang = 'en'): array
+    public function blockFactoryUser(int $userId, ?string $reason = null): array
     {
         try {
             DB::beginTransaction();
@@ -284,7 +267,7 @@ class FactoriesManagementService
             
             DB::commit();
             
-            $message = $this->getMessage($lang,
+            $message = LanguageHelper::getMessage(
                 'تم حظر المستخدم بنجاح.',
                 'User blocked successfully.'
             );
@@ -303,10 +286,9 @@ class FactoriesManagementService
      * Unblock a factory user.
      *
      * @param int $userId
-     * @param string $lang
      * @return array
      */
-    public function unblockFactoryUser(int $userId, string $lang = 'en'): array
+    public function unblockFactoryUser(int $userId): array
     {
         try {
             DB::beginTransaction();
@@ -324,7 +306,7 @@ class FactoriesManagementService
             
             DB::commit();
             
-            $message = $this->getMessage($lang,
+            $message = LanguageHelper::getMessage(
                 'تم إلغاء حظر المستخدم بنجاح.',
                 'User unblocked successfully.'
             );
@@ -414,14 +396,14 @@ class FactoriesManagementService
             Log::error("Failed to send rejection notification to factory admin {$admin->id}: " . $e->getMessage());
         }
     }
-/**
+
+    /**
      * Get factory rejection history.
      *
      * @param int $factoryId
-     * @param string $lang
      * @return array
      */
-    public function getFactoryRejectionHistory(int $factoryId, string $lang = 'en'): array
+    public function getFactoryRejectionHistory(int $factoryId): array
     {
         // Find factory
         $factory = Factory::with(['user'])->findOrFail($factoryId);
@@ -435,7 +417,7 @@ class FactoriesManagementService
         return [
             'factory' => $factory,
             'rejections' => $rejections,
-            'message' => $this->getMessage($lang,
+            'message' => LanguageHelper::getMessage(
                 'تم جلب سجل الرفض بنجاح',
                 'Rejection history fetched successfully'
             )
@@ -446,10 +428,9 @@ class FactoriesManagementService
      * Export factories data to CSV.
      *
      * @param array $filters
-     * @param string $lang
      * @return array
      */
-    public function exportFactoriesData(array $filters = [], string $lang = 'en'): array
+    public function exportFactoriesData(array $filters = []): array
     {
         // Build query with filters
         $query = Factory::with(['user', 'addresses.city']);
@@ -541,7 +522,7 @@ class FactoriesManagementService
         return [
             'file_path' => $filePath,
             'file_name' => $fileName,
-            'message' => $this->getMessage($lang,
+            'message' => LanguageHelper::getMessage(
                 'تم تصدير بيانات المصانع بنجاح',
                 'Factories data exported successfully'
             )
@@ -552,10 +533,9 @@ class FactoriesManagementService
      * Get factory statistics.
      *
      * @param string $period
-     * @param string $lang
      * @return array
      */
-    public function getFactoryStatistics(string $period = 'month', string $lang = 'en'): array
+    public function getFactoryStatistics(string $period = 'month'): array
     {
         $now = Carbon::now();
         
@@ -638,7 +618,7 @@ class FactoriesManagementService
                     'end_date' => $now->format('Y-m-d')
                 ]
             ],
-            'message' => $this->getMessage($lang,
+            'message' => LanguageHelper::getMessage(
                 'تم جلب إحصائيات المصانع بنجاح',
                 'Factory statistics fetched successfully'
             )
@@ -649,10 +629,9 @@ class FactoriesManagementService
      * Get factory commercial records.
      *
      * @param int $factoryId
-     * @param string $lang
      * @return array
      */
-    public function getFactoryCommercialRecords(int $factoryId, string $lang = 'en'): array
+    public function getFactoryCommercialRecords(int $factoryId): array
     {
         // Find factory
         $factory = Factory::with(['user'])->findOrFail($factoryId);
@@ -666,7 +645,7 @@ class FactoriesManagementService
         return [
             'factory' => $factory,
             'commercial_records' => $commercialRecords,
-            'message' => $this->getMessage($lang,
+            'message' => LanguageHelper::getMessage(
                 'تم جلب السجلات التجارية بنجاح',
                 'Commercial records fetched successfully'
             )
@@ -677,10 +656,9 @@ class FactoriesManagementService
      * Get factory notifications.
      *
      * @param int $factoryId
-     * @param string $lang
      * @return array
      */
-    public function getFactoryNotifications(int $factoryId, string $lang = 'en'): array
+    public function getFactoryNotifications(int $factoryId): array
     {
         // Find factory
         $factory = Factory::with(['user'])->findOrFail($factoryId);
@@ -694,7 +672,7 @@ class FactoriesManagementService
         return [
             'factory' => $factory,
             'notifications' => $notifications,
-            'message' => $this->getMessage($lang,
+            'message' => LanguageHelper::getMessage(
                 'تم جلب الإشعارات بنجاح',
                 'Notifications fetched successfully'
             )
@@ -708,10 +686,9 @@ class FactoriesManagementService
      * @param string $title
      * @param string $message
      * @param string $type
-     * @param string $lang
      * @return array
      */
-    public function sendFactoryNotification(int $factoryId, string $title, string $message, string $type = 'admin_message', string $lang = 'en'): array
+    public function sendFactoryNotification(int $factoryId, string $title, string $message, string $type = 'admin_message'): array
     {
         try {
             DB::beginTransaction();
@@ -737,7 +714,7 @@ class FactoriesManagementService
             return [
                 'factory' => $factory,
                 'notification' => $notification,
-                'message' => $this->getMessage($lang,
+                'message' => LanguageHelper::getMessage(
                     'تم إرسال الإشعار بنجاح',
                     'Notification sent successfully'
                 )
@@ -753,10 +730,9 @@ class FactoriesManagementService
      *
      * @param int $factoryId
      * @param array $filters
-     * @param string $lang
      * @return array
      */
-    public function getFactoryEmployees(int $factoryId, array $filters = [], string $lang = 'en'): array
+    public function getFactoryEmployees(int $factoryId, array $filters = []): array
     {
         // Find factory
         $factory = Factory::findOrFail($factoryId);
@@ -808,7 +784,7 @@ class FactoriesManagementService
             'per_page' => $employees->perPage(),
             'current_page' => $employees->currentPage(),
             'last_page' => $employees->lastPage(),
-            'message' => $this->getMessage($lang,
+            'message' => LanguageHelper::getMessage(
                 'تم جلب موظفي المصنع بنجاح',
                 'Factory employees fetched successfully'
             )
@@ -822,10 +798,9 @@ class FactoriesManagementService
      * @param string $title
      * @param string $message
      * @param string $type
-     * @param string $lang
      * @return array
      */
-    public function sendEmployeeNotification(int $userId, string $title, string $message, string $type = 'admin_message', string $lang = 'en'): array
+    public function sendEmployeeNotification(int $userId, string $title, string $message, string $type = 'admin_message'): array
     {
         try {
             DB::beginTransaction();
@@ -851,7 +826,7 @@ class FactoriesManagementService
             return [
                 'user' => $user,
                 'notification' => $notification,
-                'message' => $this->getMessage($lang,
+                'message' => LanguageHelper::getMessage(
                     'تم إرسال الإشعار بنجاح',
                     'Notification sent successfully'
                 )
@@ -866,10 +841,9 @@ class FactoriesManagementService
      * Get factory addresses.
      *
      * @param int $factoryId
-     * @param string $lang
      * @return array
      */
-    public function getFactoryAddresses(int $factoryId, string $lang = 'en'): array
+    public function getFactoryAddresses(int $factoryId): array
     {
         // Find factory
         $factory = Factory::findOrFail($factoryId);
@@ -882,7 +856,7 @@ class FactoriesManagementService
         return [
             'factory' => $factory,
             'addresses' => $addresses,
-            'message' => $this->getMessage($lang,
+            'message' => LanguageHelper::getMessage(
                 'تم جلب عناوين المصنع بنجاح',
                 'Factory addresses fetched successfully'
             )
@@ -893,10 +867,9 @@ class FactoriesManagementService
      * Get all factory users.
      *
      * @param array $filters
-     * @param string $lang
      * @return array
      */
-    public function getAllFactoryUsers(array $filters = [], string $lang = 'en'): array
+    public function getAllFactoryUsers(array $filters = []): array
     {
         // Build query
         $query = FactoryUser::with(['factory']);
@@ -933,146 +906,150 @@ class FactoriesManagementService
             $search = $filters['search'];
             $query->where(function($q) use ($search) {
                 $q->where('first_name', 'LIKE', "%{$search}%")
-                  ->orWhere('last_name', 'LIKE', "%{$search}%")
-                  ->orWhere('user_name', 'LIKE', "%{$search}%")
-                  ->orWhere('email', 'LIKE', "%{$search}%")
-                  ->orWhere('phone', 'LIKE', "%{$search}%");
-            });
-        }
-        
-        // Sort options
-        $sortBy = $filters['sort_by'] ?? 'created_at';
-        $sortDir = $filters['sort_dir'] ?? 'desc';
-        $query->orderBy($sortBy, $sortDir);
-        
-        // Paginate
-        $perPage = $filters['per_page'] ?? 10;
-        $users = $query->paginate($perPage);
-        
-        return [
-            'users' => $users,
-            'total' => $users->total(),
-            'per_page' => $users->perPage(),
-            'current_page' => $users->currentPage(),
-            'last_page' => $users->lastPage(),
-            'message' => $this->getMessage($lang,
-                'تم جلب مستخدمي المصانع بنجاح',
-                'Factory users fetched successfully'
-            )
-        ];
-    }
-    
-    /**
-     * Get factory user details.
-     *
-     * @param int $userId
-     * @param string $lang
-     * @return array
-     */
-    public function getFactoryUserDetails(int $userId, string $lang = 'en'): array
-    {
-        // Find user
-        $user = FactoryUser::with(['factory'])->findOrFail($userId);
-        
-        // Get user files
-        $files = FactoryFile::where('factory_user_id', $userId)->get();
-        
-        // Get activity logs if available
-        $activityLogs = DB::table('activity_logs')
-            ->where('user_id', $userId)
-            ->where('user_type', 'factory')
-            ->orderBy('created_at', 'desc')
-            ->limit(50)
-            ->get();
-            
-        return [
-            'user' => $user,
-            'files' => $files,
-            'activity_logs' => $activityLogs,
-            'message' => $this->getMessage($lang,
-                'تم جلب تفاصيل المستخدم بنجاح',
-                'User details fetched successfully'
-            )
-        ];
-    }
-    
-    /**
-     * Update factory status.
-     *
-     * @param int $factoryId
-     * @param bool $activeStatus
-     * @param string|null $notes
-     * @param string $lang
-     * @return array
-     */
-    public function updateFactoryStatus(int $factoryId, bool $activeStatus, ?string $notes = null, string $lang = 'en'): array
-    {
-        try {
-            DB::beginTransaction();
-            
-            // Find factory
-            $factory = Factory::with(['user'])->findOrFail($factoryId);
-            
-            // Update status
-            $factory->active_status = $activeStatus;
-            $factory->save();
-            
-            // Log status change
-            DB::table('factory_status_logs')->insert([
-                'factory_id' => $factoryId,
-                'status' => $activeStatus ? 'activated' : 'deactivated',
-                'notes' => $notes,
-                'admin_id' => auth()->id(), 
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-            
-            // If deactivating, block all factory users
-            if (!$activeStatus) {
-                // Block factory admin
-                $factory->user->is_blocked = 'true';
-                $factory->user->block_reason = $notes ?? ($lang === 'ar' ? 'تم تعطيل المصنع' : 'Factory has been deactivated');
-                $factory->user->save();
-                
-                // Revoke tokens
-                $factory->user->tokens()->delete();
-            } else {
-                // Unblock factory admin if factory was previously deactivated
-                $factory->user->is_blocked = null;
-                $factory->user->block_reason = null;
-                $factory->user->save();
-            }
-            
-            // Create notification
-            $notificationTitle = $activeStatus ? 
-                ($lang === 'ar' ? 'تم تفعيل المصنع' : 'Factory Activated') : 
-                ($lang === 'ar' ? 'تم تعطيل المصنع' : 'Factory Deactivated');
-                
-            $notificationBody = $activeStatus ? 
-                ($lang === 'ar' ? 'تم تفعيل مصنعك بنجاح.' : 'Your factory has been activated successfully.') : 
-                ($lang === 'ar' ? 'تم تعطيل مصنعك.' . ($notes ? " السبب: {$notes}" : '') : 'Your factory has been deactivated.' . ($notes ? " Reason: {$notes}" : ''));
-                
-            DB::table('notifications')->insert([
-                'user_id' => $factory->user->id,
-                'title' => $notificationTitle,
-                'body' => $notificationBody,
-                'type' => $activeStatus ? 'factory_activated' : 'factory_deactivated',
-                'read' => false,
-                'created_at' => now(),
-            ]);
-            
-            DB::commit();
-            
-            return [
-                'factory' => $factory,
-                'message' => $this->getMessage($lang,
-                    $activeStatus ? 'تم تفعيل المصنع بنجاح' : 'تم تعطيل المصنع بنجاح',
-                    $activeStatus ? 'Factory activated successfully' : 'Factory deactivated successfully'
-                )
-            ];
-        } catch (Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
-    }
+                ->orWhere('last_name', 'LIKE', "%{$search}%")
+                ->orWhere('user_name', 'LIKE', "%{$search}%")
+                ->orWhere('email', 'LIKE', "%{$search}%")
+                ->orWhere('phone', 'LIKE', "%{$search}%");
+          });
+      }
+      
+      // Sort options
+      $sortBy = $filters['sort_by'] ?? 'created_at';
+      $sortDir = $filters['sort_dir'] ?? 'desc';
+      $query->orderBy($sortBy, $sortDir);
+      
+      // Paginate
+      $perPage = $filters['per_page'] ?? 10;
+      $users = $query->paginate($perPage);
+      
+      return [
+          'users' => $users,
+          'total' => $users->total(),
+          'per_page' => $users->perPage(),
+          'current_page' => $users->currentPage(),
+          'last_page' => $users->lastPage(),
+          'message' => LanguageHelper::getMessage(
+              'تم جلب مستخدمي المصانع بنجاح',
+              'Factory users fetched successfully'
+          )
+      ];
+  }
+  
+  /**
+   * Get factory user details.
+   *
+   * @param int $userId
+   * @return array
+   */
+  public function getFactoryUserDetails(int $userId): array
+  {
+      // Find user
+      $user = FactoryUser::with(['factory'])->findOrFail($userId);
+      
+      // Get user files
+      $files = FactoryFile::where('factory_user_id', $userId)->get();
+      
+      // Get activity logs if available
+      $activityLogs = DB::table('activity_logs')
+          ->where('user_id', $userId)
+          ->where('user_type', 'factory')
+          ->orderBy('created_at', 'desc')
+          ->limit(50)
+          ->get();
+          
+      return [
+          'user' => $user,
+          'files' => $files,
+          'activity_logs' => $activityLogs,
+          'message' => LanguageHelper::getMessage(
+              'تم جلب تفاصيل المستخدم بنجاح',
+              'User details fetched successfully'
+          )
+      ];
+  }
+  
+  /**
+   * Update factory status.
+   *
+   * @param int $factoryId
+   * @param bool $activeStatus
+   * @param string|null $notes
+   * @return array
+   */
+  public function updateFactoryStatus(int $factoryId, bool $activeStatus, ?string $notes = null): array
+  {
+      try {
+          DB::beginTransaction();
+          
+          // Find factory
+          $factory = Factory::with(['user'])->findOrFail($factoryId);
+          
+          // Update status
+          $factory->active_status = $activeStatus;
+          $factory->save();
+          
+          // Log status change
+          DB::table('factory_status_logs')->insert([
+              'factory_id' => $factoryId,
+              'status' => $activeStatus ? 'activated' : 'deactivated',
+              'notes' => $notes,
+              'admin_id' => auth()->id(), 
+              'created_at' => now(),
+              'updated_at' => now(),
+          ]);
+          
+          // If deactivating, block all factory users
+          if (!$activeStatus) {
+              // Block factory admin
+              $factory->user->is_blocked = 'true';
+              $factory->user->block_reason = $notes ?? LanguageHelper::getMessage(
+                  'تم تعطيل المصنع', 
+                  'Factory has been deactivated'
+              );
+              $factory->user->save();
+              
+              // Revoke tokens
+              $factory->user->tokens()->delete();
+          } else {
+              // Unblock factory admin if factory was previously deactivated
+              $factory->user->is_blocked = null;
+              $factory->user->block_reason = null;
+              $factory->user->save();
+          }
+          
+          // Create notification
+          $notificationTitle = $activeStatus ? 
+              LanguageHelper::getMessage('تم تفعيل المصنع', 'Factory Activated') : 
+              LanguageHelper::getMessage('تم تعطيل المصنع', 'Factory Deactivated');
+              
+          $notificationBody = $activeStatus ? 
+              LanguageHelper::getMessage('تم تفعيل مصنعك بنجاح.', 'Your factory has been activated successfully.') : 
+              LanguageHelper::getMessage(
+                  'تم تعطيل مصنعك.' . ($notes ? " السبب: {$notes}" : ''),
+                  'Your factory has been deactivated.' . ($notes ? " Reason: {$notes}" : '')
+              );
+              
+          DB::table('notifications')->insert([
+              'user_id' => $factory->user->id,
+              'title' => $notificationTitle,
+              'body' => $notificationBody,
+              'type' => $activeStatus ? 'factory_activated' : 'factory_deactivated',
+              'read' => false,
+              'created_at' => now(),
+          ]);
+          
+          DB::commit();
+          
+          return [
+              'factory' => $factory,
+              'message' => LanguageHelper::getMessage(
+                  $activeStatus ? 'تم تفعيل المصنع بنجاح' : 'تم تعطيل المصنع بنجاح',
+                  $activeStatus ? 'Factory activated successfully' : 'Factory deactivated successfully'
+              )
+          ];
+      } catch (Exception $e) {
+          DB::rollBack();
+          throw $e;
+      }
+  }
 }

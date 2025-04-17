@@ -6,6 +6,7 @@ use App\Models\Factory;
 use App\Models\FactoryUser;
 use App\Models\FactoryFile;
 use App\Models\FactoryAddress;
+use App\Helpers\LanguageHelper;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -18,33 +19,19 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\Authentication\Factory\EmployeeRequest;
+
 class FactoryAuthService
 {
-    /**
-     * Get message based on language.
-     *
-     * @param string $lang Language code (ar/en)
-     * @param string $arMessage Arabic message
-     * @param string $enMessage English message
-     * @return string
-     */
-    private function getMessage(string $lang, string $arMessage, string $enMessage): string
-    {
-        return $lang === 'ar' ? $arMessage : $enMessage;
-    }
-
     /**
      * Register a new factory account with its admin user.
      *
      * @param array $userData User data
      * @param array $factoryData Factory data
-     * @param array|null $addressData Factory address data
      * @param UploadedFile|null $commercialRecord Commercial record document
-     * @param string $lang Language code (ar/en)
      * @return array
      * @throws \Exception
      */
-    public function register(array $userData, array $factoryData, ?UploadedFile $commercialRecord = null, string $lang = 'en'): array
+    public function register(array $userData, array $factoryData, ?UploadedFile $commercialRecord = null): array
     {
         try {
             DB::beginTransaction();
@@ -53,7 +40,7 @@ class FactoryAuthService
             if (FactoryUser::where('user_name', $userData['user_name'])->exists()) {
                 throw ValidationException::withMessages([
                     'user_name' => [
-                        $this->getMessage($lang, 
+                        LanguageHelper::getMessage(
                             'اسم المستخدم مستخدم بالفعل.', 
                             'Username is already taken.'
                         )
@@ -65,7 +52,7 @@ class FactoryAuthService
             if (FactoryUser::where('email', $userData['email'])->exists()) {
                 throw ValidationException::withMessages([
                     'email' => [
-                        $this->getMessage($lang, 
+                        LanguageHelper::getMessage(
                             'البريد الإلكتروني مستخدم بالفعل.', 
                             'Email is already in use.'
                         )
@@ -77,7 +64,7 @@ class FactoryAuthService
             if (FactoryUser::where('phone', $userData['phone'])->exists()) {
                 throw ValidationException::withMessages([
                     'phone' => [
-                        $this->getMessage($lang, 
+                        LanguageHelper::getMessage(
                             'رقم الهاتف مستخدم بالفعل.', 
                             'Phone number is already in use.'
                         )
@@ -100,7 +87,7 @@ class FactoryAuthService
                 if (!isset($userData[$field])) {
                     throw ValidationException::withMessages([
                         $field => [
-                            $this->getMessage($lang, 
+                            LanguageHelper::getMessage(
                                 "حقل {$field} مطلوب.", 
                                 "The {$field} field is required."
                             )
@@ -133,16 +120,14 @@ class FactoryAuthService
             
             DB::commit();
             
-            $message = $this->getMessage($lang, 
-                'تم تسجيل المصنع بنجاح. يرجى تفعيل الحساب عن طريق إضافة المستندات المطلوبة.',
-                'Factory registered successfully. Please activate your account by adding the required documents.'
-            );
-            
             return [
                 'user' => $user,
                 'factory' => $factory,
                 'token' => $token,
-                'message' => $message,
+                'message' => LanguageHelper::getMessage(
+                    'تم تسجيل المصنع بنجاح. يرجى تفعيل الحساب عن طريق إضافة المستندات المطلوبة.',
+                    'Factory registered successfully. Please activate your account by adding the required documents.'
+                ),
             ];
         } catch (Exception $e) {
             DB::rollBack();
@@ -150,17 +135,15 @@ class FactoryAuthService
         }
     }
     
-    
     /**
      * Login a factory user.
      *
      * @param string $username Username or email
      * @param string $password Password
-     * @param string $lang Language code (ar/en)
      * @return array
      * @throws ValidationException
      */
-    public function login(string $username, string $password, string $lang = 'en'): array
+    public function login(string $username, string $password): array
     {
         // Find the user by username or email
         $user = FactoryUser::where('user_name', $username)
@@ -171,7 +154,7 @@ class FactoryAuthService
         if (!$user || !Hash::check($password, $user->password)) {
             throw ValidationException::withMessages([
                 'credentials' => [
-                    $this->getMessage($lang,
+                    LanguageHelper::getMessage(
                         'بيانات الاعتماد المقدمة غير صحيحة.',
                         'The provided credentials are incorrect.'
                     )
@@ -183,7 +166,7 @@ class FactoryAuthService
         if (!$user->is_active) {
             throw ValidationException::withMessages([
                 'user' => [
-                    $this->getMessage($lang,
+                    LanguageHelper::getMessage(
                         'الحساب غير نشط. يرجى التواصل مع الإدارة.',
                         'Account is inactive. Please contact admin.'
                     )
@@ -193,10 +176,10 @@ class FactoryAuthService
         
         // Check if user is blocked
         if ($user->is_blocked === 'true') {
-            $blockReason = $user->block_reason ?? $this->getMessage($lang, 'حسابك محظور.', 'Your account is blocked.');
+            $blockReason = $user->block_reason ?? LanguageHelper::getMessage('حسابك محظور.', 'Your account is blocked.');
             throw ValidationException::withMessages([
                 'user' => [
-                    $blockReason . ' ' . $this->getMessage($lang,
+                    $blockReason . ' ' . LanguageHelper::getMessage(
                         'يرجى التواصل مع الإدارة.',
                         'Please contact admin.'
                     )
@@ -240,21 +223,18 @@ class FactoryAuthService
      * Logout the current user.
      *
      * @param FactoryUser $user
-     * @param string $lang Language code (ar/en)
      * @return array
      */
-    public function logout(FactoryUser $user, string $lang = 'en'): array
+    public function logout(FactoryUser $user): array
     {
         // Revoke all tokens
         $user->tokens()->delete();
         
-        $message = $this->getMessage($lang,
-            'تم تسجيل الخروج بنجاح.',
-            'Logged out successfully.'
-        );
-        
         return [
-            'message' => $message
+            'message' => LanguageHelper::getMessage(
+                'تم تسجيل الخروج بنجاح.',
+                'Logged out successfully.'
+            )
         ];
     }
     
@@ -263,10 +243,9 @@ class FactoryAuthService
      *
      * @param int $userId
      * @param UploadedFile $file
-     * @param string $lang Language code (ar/en)
-     * @return FactoryFile
+     * @return array
      */
-    public function uploadCommercialRecord(int $userId, UploadedFile $file, string $lang = 'en'): array
+    public function uploadCommercialRecord(int $userId, UploadedFile $file): array
     {
         try {
             DB::beginTransaction();
@@ -275,7 +254,7 @@ class FactoryAuthService
             if (!in_array($file->getClientOriginalExtension(), ['jpg', 'jpeg', 'png', 'pdf'])) {
                 throw ValidationException::withMessages([
                     'commercial_record' => [
-                        $this->getMessage($lang,
+                        LanguageHelper::getMessage(
                             'يجب أن يكون الملف بصيغة jpg أو jpeg أو png أو pdf.',
                             'The file must be a jpg, jpeg, png, or pdf file.'
                         )
@@ -311,14 +290,12 @@ class FactoryAuthService
             
             DB::commit();
             
-            $message = $this->getMessage($lang,
-                'تم رفع السجل التجاري بنجاح وتفعيل الحساب. انتظر مراجعة الإدارة للتحقق من الحساب.',
-                'Commercial record uploaded successfully and account activated. Wait for admin review to verify the account.'
-            );
-            
             return [
                 'file' => $fileRecord,
-                'message' => $message,
+                'message' => LanguageHelper::getMessage(
+                    'تم رفع السجل التجاري بنجاح وتفعيل الحساب. انتظر مراجعة الإدارة للتحقق من الحساب.',
+                    'Commercial record uploaded successfully and account activated. Wait for admin review to verify the account.'
+                ),
             ];
         } catch (Exception $e) {
             DB::rollBack();
@@ -327,92 +304,92 @@ class FactoryAuthService
     }
     
     /**
- * Create verification request for admin
- *
- * @param int $factoryId Factory ID to be verified
- * @return void
- */
-private function createVerificationRequest(int $factoryId): void
-{
-    try {
-        // Get factory information
-        $factory = Factory::with('user')->findOrFail($factoryId);
-        
-        // Create a record in verification_requests table
-        $verificationRequest = DB::table('verification_requests')->insertGetId([
-            'factory_id' => $factoryId,
-            'status' => 'pending',
-            'submitted_at' => now(),
-            'updated_at' => now(),
-            'created_at' => now(),
-        ]);
-        
-        // Log the request creation
-        Log::info("Verification request created for factory ID {$factoryId}");
-        
-        // Notify admin about new verification request (if notification system exists)
-        $this->notifyAdminAboutVerificationRequest($factory);
-        
-    } catch (\Exception $e) {
-        // Log the error but don't throw it - verification request creation failure
-        // shouldn't break the document upload process
-        Log::error("Failed to create verification request for factory ID {$factoryId}: " . $e->getMessage());
-    }
-}
-
-/**
- * Notify admin about new factory verification request
- *
- * @param Factory $factory Factory requesting verification
- * @return void
- */
-private function notifyAdminAboutVerificationRequest(Factory $factory): void
-{
-    try {
-        // Get admin users (you might need to adjust this query based on your system)
-        $adminEmails = DB::table('admins')
-            ->where('role', 'super-admin')
-            ->orWhere('permissions', 'like', '%factory_verification%')
-            ->pluck('email')
-            ->toArray();
+     * Create verification request for admin
+     *
+     * @param int $factoryId Factory ID to be verified
+     * @return void
+     */
+    private function createVerificationRequest(int $factoryId): void
+    {
+        try {
+            // Get factory information
+            $factory = Factory::with('user')->findOrFail($factoryId);
             
-        if (empty($adminEmails)) {
-            Log::warning("No admin users found to notify about factory verification request");
-            return;
-        }
-        
-        // If you have notification system
-        if (class_exists('Notification')) {
-            // Create notification data
-            $notificationData = [
-                'type' => 'factory_verification_request',
-                'factory_id' => $factory->id,
-                'factory_name' => $factory->factory_name,
-                'factory_admin' => $factory->user->full_name,
-                'factory_contact' => $factory->user->phone,
-                'submitted_at' => now()->toDateTimeString(),
+            // Create a record in verification_requests table
+            $verificationRequest = DB::table('verification_requests')->insertGetId([
+                'factory_id' => $factoryId,
                 'status' => 'pending',
-            ];
+                'submitted_at' => now(),
+                'updated_at' => now(),
+                'created_at' => now(),
+            ]);
             
-            // Store notification for each admin
-            foreach ($adminEmails as $email) {
-                DB::table('admin_notifications')->insert([
-                    'email' => $email,
-                    'data' => json_encode($notificationData),
-                    'read' => false,
-                    'created_at' => now(),
-                ]);
-            }
+            // Log the request creation
+            Log::info("Verification request created for factory ID {$factoryId}");
+            
+            // Notify admin about new verification request (if notification system exists)
+            $this->notifyAdminAboutVerificationRequest($factory);
+            
+        } catch (\Exception $e) {
+            // Log the error but don't throw it - verification request creation failure
+            // shouldn't break the document upload process
+            Log::error("Failed to create verification request for factory ID {$factoryId}: " . $e->getMessage());
         }
-        
-        // If you have an email notification system
-        // Mail::to($adminEmails)->send(new FactoryVerificationRequestMail($factory));
-        
-        Log::info("Notification sent to admins about verification request for factory ID {$factory->id}");
-    } catch (\Exception $e) {
-        Log::error("Failed to notify admin about verification request: " . $e->getMessage());
     }
-}
+
+    /**
+     * Notify admin about new factory verification request
+     *
+     * @param Factory $factory Factory requesting verification
+     * @return void
+     */
+    private function notifyAdminAboutVerificationRequest(Factory $factory): void
+    {
+        try {
+            // Get admin users (you might need to adjust this query based on your system)
+            $adminEmails = DB::table('admins')
+                ->where('role', 'super-admin')
+                ->orWhere('permissions', 'like', '%factory_verification%')
+                ->pluck('email')
+                ->toArray();
+                
+            if (empty($adminEmails)) {
+                Log::warning("No admin users found to notify about factory verification request");
+                return;
+            }
+            
+            // If you have notification system
+            if (class_exists('Notification')) {
+                // Create notification data
+                $notificationData = [
+                    'type' => 'factory_verification_request',
+                    'factory_id' => $factory->id,
+                    'factory_name' => $factory->factory_name,
+                    'factory_admin' => $factory->user->full_name,
+                    'factory_contact' => $factory->user->phone,
+                    'submitted_at' => now()->toDateTimeString(),
+                    'status' => 'pending',
+                ];
+                
+                // Store notification for each admin
+                foreach ($adminEmails as $email) {
+                    DB::table('admin_notifications')->insert([
+                        'email' => $email,
+                        'data' => json_encode($notificationData),
+                        'read' => false,
+                        'created_at' => now(),
+                    ]);
+                }
+            }
+            
+            // If you have an email notification system
+            // Mail::to($adminEmails)->send(new FactoryVerificationRequestMail($factory));
+            
+            Log::info("Notification sent to admins about verification request for factory ID {$factory->id}");
+        } catch (\Exception $e) {
+            Log::error("Failed to notify admin about verification request: " . $e->getMessage());
+        }
+    }
     
     /**
      * Generate verification token for user.
@@ -467,11 +444,10 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
      *
      * @param FactoryUser $user
      * @param string $code
-     * @param string $lang Language code (ar/en)
      * @return bool
      * @throws ValidationException
      */
-    protected function verifyResetCode(FactoryUser $user, string $code, string $lang = 'en'): bool
+    protected function verifyResetCode(FactoryUser $user, string $code): bool
     {
         // Get code record
         $codeRecord = DB::table('verification_codes')
@@ -483,7 +459,7 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
         if (!$codeRecord || now()->isAfter(Carbon::parse($codeRecord->expires_at))) {
             throw ValidationException::withMessages([
                 'verification_code' => [
-                    $this->getMessage($lang,
+                    LanguageHelper::getMessage(
                         'الرمز غير صالح أو منتهي الصلاحية.',
                         'The code is invalid or has expired.'
                     )
@@ -495,7 +471,7 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
         if (!Hash::check($code, $codeRecord->code)) {
             throw ValidationException::withMessages([
                 'verification_code' => [
-                    $this->getMessage($lang,
+                    LanguageHelper::getMessage(
                         'الرمز غير صحيح.',
                         'The code is incorrect.'
                     )
@@ -516,10 +492,9 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
      * Request password reset for user.
      *
      * @param array $credentials
-     * @param string $lang Language code (ar/en)
      * @return array
      */
-    public function forgotPassword(array $credentials, string $lang = 'en'): array
+    public function forgotPassword(array $credentials): array
     {
         $user = FactoryUser::where('email', $credentials['email'])
             ->where('user_name', $credentials['user_name'])
@@ -528,7 +503,7 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
         if (!$user) {
             throw ValidationException::withMessages([
                 'credentials' => [
-                    $this->getMessage($lang,
+                    LanguageHelper::getMessage(
                         'لا يمكننا العثور على مستخدم بهذه البيانات.',
                         'We cannot find a user with these credentials.'
                     )
@@ -539,13 +514,11 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
         // Generate and send reset code to user's phone
         $this->sendResetCodeToPhone($user);
         
-        $message = $this->getMessage($lang,
-            'تم إرسال رمز إعادة التعيين إلى رقم الهاتف المسجل.',
-            'Reset code has been sent to your registered phone number.'
-        );
-        
         return [
-            'message' => $message,
+            'message' => LanguageHelper::getMessage(
+                'تم إرسال رمز إعادة التعيين إلى رقم الهاتف المسجل.',
+                'Reset code has been sent to your registered phone number.'
+            ),
             'email' => $user->email
         ];
     }
@@ -554,17 +527,16 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
      * Reset user password.
      *
      * @param array $data
-     * @param string $lang Language code (ar/en)
      * @return array
      */
-    public function resetPassword(array $data, string $lang = 'en'): array
+    public function resetPassword(array $data): array
     {
         $user = FactoryUser::where('email', $data['email'])->first();
         
         if (!$user) {
             throw ValidationException::withMessages([
                 'email' => [
-                    $this->getMessage($lang,
+                    LanguageHelper::getMessage(
                         'البريد الإلكتروني غير صحيح.',
                         'The email is invalid.'
                     )
@@ -573,7 +545,7 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
         }
         
         // Verify code
-        $this->verifyResetCode($user, $data['verification_code'], $lang);
+        $this->verifyResetCode($user, $data['verification_code']);
         
         // Update password
         $user->password = Hash::make($data['new_password']);
@@ -583,13 +555,11 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
         DB::table('password_reset_tokens')->where('email', $user->email)->delete();
         $user->tokens()->delete();
         
-        $message = $this->getMessage($lang,
-            'تم تغيير كلمة المرور بنجاح. يمكنك الآن تسجيل الدخول باستخدام كلمة المرور الجديدة.',
-            'Password changed successfully. You can now login with your new password.'
-        );
-        
         return [
-            'message' => $message,
+            'message' => LanguageHelper::getMessage(
+                'تم تغيير كلمة المرور بنجاح. يمكنك الآن تسجيل الدخول باستخدام كلمة المرور الجديدة.',
+                'Password changed successfully. You can now login with your new password.'
+            ),
         ];
     }
     
@@ -598,16 +568,15 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
      *
      * @param FactoryUser $user
      * @param array $data
-     * @param string $lang Language code (ar/en)
      * @return array
      */
-    public function changePassword(FactoryUser $user, array $data, string $lang = 'en'): array
+    public function changePassword(FactoryUser $user, array $data): array
     {
         // Verify old password
         if (!Hash::check($data['old_password'], $user->password)) {
             throw ValidationException::withMessages([
                 'old_password' => [
-                    $this->getMessage($lang,
+                    LanguageHelper::getMessage(
                         'كلمة المرور الحالية غير صحيحة.',
                         'Current password is incorrect.'
                     )
@@ -619,13 +588,11 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
         $user->password = Hash::make($data['new_password']);
         $user->save();
         
-        $message = $this->getMessage($lang,
-            'تم تغيير كلمة المرور بنجاح.',
-            'Password changed successfully.'
-        );
-        
         return [
-            'message' => $message,
+            'message' => LanguageHelper::getMessage(
+                'تم تغيير كلمة المرور بنجاح.',
+                'Password changed successfully.'
+            ),
         ];
     }
     
@@ -635,10 +602,9 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
      * @param FactoryUser $user
      * @param array $userData
      * @param array|null $factoryData
-     * @param string $lang Language code (ar/en)
      * @return array
      */
-    public function updateProfile(FactoryUser $user, array $userData, ?array $factoryData = null, string $lang = 'en'): array
+    public function updateProfile(FactoryUser $user, array $userData, ?array $factoryData = null): array
     {
         try {
             DB::beginTransaction();
@@ -648,7 +614,7 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
                 if (FactoryUser::where('user_name', $userData['user_name'])->exists()) {
                     throw ValidationException::withMessages([
                         'user_name' => [
-                            $this->getMessage($lang,
+                            LanguageHelper::getMessage(
                                 'اسم المستخدم مستخدم بالفعل.',
                                 'Username is already taken.'
                             )
@@ -662,7 +628,7 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
                 if (FactoryUser::where('email', $userData['email'])->exists()) {
                     throw ValidationException::withMessages([
                         'email' => [
-                            $this->getMessage($lang,
+                            LanguageHelper::getMessage(
                                 'البريد الإلكتروني مستخدم بالفعل.',
                                 'Email is already in use.'
                             )
@@ -676,7 +642,7 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
                 if (FactoryUser::where('phone', $userData['phone'])->exists()) {
                     throw ValidationException::withMessages([
                         'phone' => [
-                            $this->getMessage($lang,
+                            LanguageHelper::getMessage(
                                 'رقم الهاتف مستخدم بالفعل.',
                                 'Phone number is already in use.'
                             )
@@ -698,15 +664,13 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
             // Reload user with factory
             $user->load('factory');
             
-            $message = $this->getMessage($lang,
-                'تم تحديث الملف الشخصي بنجاح.',
-                'Profile updated successfully.'
-            );
-            
             return [
                 'user' => $user,
                 'factory' => $user->factory,
-                'message' => $message,
+                'message' => LanguageHelper::getMessage(
+                    'تم تحديث الملف الشخصي بنجاح.',
+                    'Profile updated successfully.'
+                ),
             ];
         } catch (Exception $e) {
             DB::rollBack();
@@ -718,10 +682,9 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
      * Delete user account.
      *
      * @param FactoryUser $user
-     * @param string $lang Language code (ar/en)
      * @return array
      */
-    public function deleteAccount(FactoryUser $user, string $lang = 'en'): array
+    public function deleteAccount(FactoryUser $user): array
     {
         try {
             DB::beginTransaction();
@@ -736,7 +699,7 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
                 $hasActiveShipments = $user->factory->hasActiveShipments();
                 
                 if ($hasActiveShipments) {
-                    $errorMessage = $this->getMessage($lang,
+                    $errorMessage = LanguageHelper::getMessage(
                         'لا يمكن حذف الحساب بينما توجد شحنات نشطة.',
                         'Cannot delete account while there are active shipments.'
                     );
@@ -754,13 +717,11 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
             
             DB::commit();
             
-            $message = $this->getMessage($lang,
-                'تم حذف الحساب بنجاح.',
-                'Account deleted successfully.'
-            );
-            
             return [
-                'message' => $message,
+                'message' => LanguageHelper::getMessage(
+                    'تم حذف الحساب بنجاح.',
+                    'Account deleted successfully.'
+                ),
             ];
         } catch (Exception $e) {
             DB::rollBack();
@@ -773,10 +734,9 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
      *
      * @param Factory $factory
      * @param array $addressData
-     * @param string $lang Language code (ar/en)
      * @return array
      */
-    public function addFactoryAddress(Factory $factory, array $addressData, string $lang = 'en'): array
+    public function addFactoryAddress(Factory $factory, array $addressData): array
     {
         try {
             DB::beginTransaction();
@@ -799,14 +759,12 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
             
             DB::commit();
             
-            $message = $this->getMessage($lang,
-                'تم إضافة العنوان بنجاح.',
-                'Address added successfully.'
-            );
-            
             return [
                 'address' => $address,
-                'message' => $message,
+                'message' => LanguageHelper::getMessage(
+                    'تم إضافة العنوان بنجاح.',
+                    'Address added successfully.'
+                ),
             ];
         } catch (Exception $e) {
             DB::rollBack();
@@ -820,10 +778,9 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
      * @param Factory $factory
      * @param int $addressId
      * @param array $addressData
-     * @param string $lang Language code (ar/en)
      * @return array
      */
-    public function updateFactoryAddress(Factory $factory, int $addressId, array $addressData, string $lang = 'en'): array
+    public function updateFactoryAddress(Factory $factory, int $addressId, array $addressData): array
     {
         try {
             DB::beginTransaction();
@@ -844,14 +801,12 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
             
             DB::commit();
             
-            $message = $this->getMessage($lang,
-                'تم تحديث العنوان بنجاح.',
-                'Address updated successfully.'
-            );
-            
             return [
                 'address' => $address,
-                'message' => $message,
+                'message' => LanguageHelper::getMessage(
+                    'تم تحديث العنوان بنجاح.',
+                    'Address updated successfully.'
+                ),
             ];
         } catch (Exception $e) {
             DB::rollBack();
@@ -864,10 +819,9 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
      *
      * @param Factory $factory
      * @param int $addressId
-     * @param string $lang Language code (ar/en)
      * @return array
      */
-    public function deleteFactoryAddress(Factory $factory, int $addressId, string $lang = 'en'): array
+    public function deleteFactoryAddress(Factory $factory, int $addressId): array
     {
         try {
             DB::beginTransaction();
@@ -893,13 +847,11 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
             
             DB::commit();
             
-            $message = $this->getMessage($lang,
-                'تم حذف العنوان بنجاح.',
-                'Address deleted successfully.'
-            );
-            
             return [
-                'message' => $message,
+                'message' => LanguageHelper::getMessage(
+                    'تم حذف العنوان بنجاح.',
+                    'Address deleted successfully.'
+                ),
                 'new_main_address_id' => $wasMain && isset($newMainAddress) ? $newMainAddress->id : null,
             ];
         } catch (Exception $e) {
@@ -908,86 +860,14 @@ private function notifyAdminAboutVerificationRequest(Factory $factory): void
         }
     }
     
-
-  /**
- * Register a new employee for a factory.
- *
- * @param FactoryUser $admin Admin user creating the employee
- * @param EmployeeRequest $request The validated request
- * @return array
- */
-public function registerEmployee(FactoryUser $admin, EmployeeRequest $request): array
-{
-    try {
-        $lang = $request->input('lang', 'en');
-        DB::beginTransaction();
-        
-        // Verify admin is a factory admin
-        if (!$admin->is_admin || !$admin->factory) {
-            throw ValidationException::withMessages([
-                'user' => [
-                    $this->getMessage($lang,
-                        'ليس لديك صلاحية لإنشاء موظفين.',
-                        'You do not have permission to create employees.'
-                    )
-                ],
-            ]);
-        }
-        
-        // Check if factory is active
-        if (!$admin->factory->active_status) {
-            throw ValidationException::withMessages([
-                'factory' => [
-                    $this->getMessage($lang,
-                        'المصنع غير مفعل. يرجى تفعيل المصنع أولاً.',
-                        'Factory is not active. Please activate the factory first.'
-                    )
-                ],
-            ]);
-        }
-        
-        // Extract validated data from request
-        $userData = $request->validated();
-        
-        // Hash password
-        $userData['password'] = Hash::make($userData['password']);
-        
-        // Set employee role and other flags
-        $userData['is_admin'] = false;
-        $userData['is_active'] = true;
-        $userData['is_factory'] = true;
-        $userData['is_verified'] = true;
-        $userData['factory_id'] = $admin->factory->id;
-        
-        // Create the employee
-        $employee = FactoryUser::create($userData);
-        
-        DB::commit();
-        
-        $message = $this->getMessage($lang,
-            'تم إنشاء حساب الموظف بنجاح.',
-            'Employee account created successfully.'
-        );
-        
-        return [
-            'user' => $employee,
-            'message' => $message,
-        ];
-    } catch (Exception $e) {
-        DB::rollBack();
-        throw $e;
-    }
-}
-    
     /**
-     * Delete an employee account.
+     * Register a new employee for a factory.
      *
-     * @param FactoryUser $admin Admin user deleting the employee
-     * @param int $employeeId Employee ID to delete
-     * @param string $lang Language code (ar/en)
+     * @param FactoryUser $admin Admin user creating the employee
+     * @param EmployeeRequest $request The validated request
      * @return array
      */
-    public function deleteEmployee(FactoryUser $admin, int $employeeId, string $lang = 'en'): array
+    public function registerEmployee(FactoryUser $admin, EmployeeRequest $request): array
     {
         try {
             DB::beginTransaction();
@@ -996,32 +876,50 @@ public function registerEmployee(FactoryUser $admin, EmployeeRequest $request): 
             if (!$admin->is_admin || !$admin->factory) {
                 throw ValidationException::withMessages([
                     'user' => [
-                        $this->getMessage($lang,
-                            'ليس لديك صلاحية لحذف موظفين.',
-                            'You do not have permission to delete employees.'
+                        LanguageHelper::getMessage(
+                            'ليس لديك صلاحية لإنشاء موظفين.',
+                            'You do not have permission to create employees.'
                         )
                     ],
                 ]);
             }
             
-            // Find employee
-            $employee = FactoryUser::where('id', $employeeId)
-                ->where('factory_id', $admin->factory->id)
-                ->where('is_admin', false)
-                ->firstOrFail();
-                
-            // Delete employee
-            $employee->delete();
+            // Check if factory is active
+            if (!$admin->factory->active_status) {
+                throw ValidationException::withMessages([
+                    'factory' => [
+                        LanguageHelper::getMessage(
+                            'المصنع غير مفعل. يرجى تفعيل المصنع أولاً.',
+                            'Factory is not active. Please activate the factory first.'
+                        )
+                    ],
+                ]);
+            }
+            
+            // Extract validated data from request
+            $userData = $request->validated();
+            
+            // Hash password
+            $userData['password'] = Hash::make($userData['password']);
+            
+            // Set employee role and other flags
+            $userData['is_admin'] = false;
+            $userData['is_active'] = true;
+            $userData['is_factory'] = true;
+            $userData['is_verified'] = true;
+            $userData['factory_id'] = $admin->factory->id;
+            
+            // Create the employee
+            $employee = FactoryUser::create($userData);
             
             DB::commit();
             
-            $message = $this->getMessage($lang,
-                'تم حذف حساب الموظف بنجاح.',
-                'Employee account deleted successfully.'
-            );
-            
             return [
-                'message' => $message,
+                'user' => $employee,
+                'message' => LanguageHelper::getMessage(
+                    'تم إنشاء حساب الموظف بنجاح.',
+                    'Employee account created successfully.'
+                ),
             ];
         } catch (Exception $e) {
             DB::rollBack();
@@ -1030,460 +928,847 @@ public function registerEmployee(FactoryUser $admin, EmployeeRequest $request): 
     }
     
 /**
-     * Get employee list for a factory.
-     *
-     * @param FactoryUser $admin Admin user
-     * @param string $lang Language code (ar/en)
-     * @return array
-     */
-    public function getEmployees(FactoryUser $admin, string $lang = 'en'): array
-    {
+ * Delete an employee account.
+ *
+ * @param FactoryUser $admin Admin user deleting the employee
+ * @param int $employeeId Employee ID to delete
+ * @return array
+ */
+public function deleteEmployee(FactoryUser $admin, int $employeeId): array
+{
+    try {
+        DB::beginTransaction();
+        
         // Verify admin is a factory admin
         if (!$admin->is_admin || !$admin->factory) {
             throw ValidationException::withMessages([
                 'user' => [
-                    $this->getMessage($lang,
-                        'ليس لديك صلاحية لعرض الموظفين.',
-                        'You do not have permission to view employees.'
+                    LanguageHelper::getMessage(
+                        'ليس لديك صلاحية لحذف موظفين.',
+                        'You do not have permission to delete employees.'
                     )
                 ],
             ]);
         }
         
-        $employees = FactoryUser::where('factory_id', $admin->factory->id)
+        // Find employee
+        $employee = FactoryUser::where('id', $employeeId)
+            ->where('factory_id', $admin->factory->id)
             ->where('is_admin', false)
-            ->get();
+            ->firstOrFail();
             
+        // Delete employee
+        $employee->delete();
+        
+        DB::commit();
+        
         return [
-            'employees' => $employees,
+            'message' => LanguageHelper::getMessage(
+                'تم حذف حساب الموظف بنجاح.',
+                'Employee account deleted successfully.'
+            ),
         ];
+    } catch (Exception $e) {
+        DB::rollBack();
+        throw $e;
+    }
+}
+
+/**
+ * Get employee list for a factory.
+ *
+ * @param FactoryUser $admin Admin user
+ * @return array
+ */
+public function getEmployees(FactoryUser $admin): array
+{
+    // Verify admin is a factory admin
+    if (!$admin->is_admin || !$admin->factory) {
+        throw ValidationException::withMessages([
+            'user' => [
+                LanguageHelper::getMessage(
+                    'ليس لديك صلاحية لعرض الموظفين.',
+                    'You do not have permission to view employees.'
+                )
+            ],
+        ]);
     }
     
-    /**
-     * Update employee account (Admin only).
-     *
-     * @param FactoryUser $admin Admin user updating the employee
-     * @param int $employeeId Employee ID to update
-     * @param array $userData New user data
-     * @param string $lang Language code (ar/en)
-     * @return array
-     */
-    public function updateEmployee(FactoryUser $admin, int $employeeId, array $userData, string $lang = 'en'): array
-    {
-        try {
-            DB::beginTransaction();
+    $employees = FactoryUser::where('factory_id', $admin->factory->id)
+        ->where('is_admin', false)
+        ->get();
+        
+    return [
+        'employees' => $employees,
+    ];
+}
+
+/**
+ * Update employee account (Admin only).
+ *
+ * @param FactoryUser $admin Admin user updating the employee
+ * @param int $employeeId Employee ID to update
+ * @param array $userData New user data
+ * @return array
+ */
+public function updateEmployee(FactoryUser $admin, int $employeeId, array $userData): array
+{
+    try {
+        DB::beginTransaction();
+        
+        // Verify admin is a factory admin
+        if (!$admin->is_admin || !$admin->factory) {
+            throw ValidationException::withMessages([
+                'user' => [
+                    LanguageHelper::getMessage(
+                        'ليس لديك صلاحية لتعديل بيانات الموظفين.',
+                        'You do not have permission to update employee information.'
+                    )
+                ],
+            ]);
+        }
+        
+        // Find employee
+        $employee = FactoryUser::where('id', $employeeId)
+            ->where('factory_id', $admin->factory->id)
+            ->where('is_admin', false)
+            ->firstOrFail();
             
-            // Verify admin is a factory admin
-            if (!$admin->is_admin || !$admin->factory) {
+        // Check username uniqueness if changed
+        if (isset($userData['user_name']) && $userData['user_name'] !== $employee->user_name) {
+            if (FactoryUser::where('user_name', $userData['user_name'])->exists()) {
                 throw ValidationException::withMessages([
-                    'user' => [
-                        $this->getMessage($lang,
-                            'ليس لديك صلاحية لتعديل بيانات الموظفين.',
-                            'You do not have permission to update employee information.'
+                    'user_name' => [
+                        LanguageHelper::getMessage(
+                            'اسم المستخدم مستخدم بالفعل.',
+                            'Username is already taken.'
                         )
                     ],
                 ]);
             }
-            
-            // Find employee
-            $employee = FactoryUser::where('id', $employeeId)
-                ->where('factory_id', $admin->factory->id)
-                ->where('is_admin', false)
-                ->firstOrFail();
-                
-            // Check username uniqueness if changed
-            if (isset($userData['user_name']) && $userData['user_name'] !== $employee->user_name) {
-                if (FactoryUser::where('user_name', $userData['user_name'])->exists()) {
-                    throw ValidationException::withMessages([
-                        'user_name' => [
-                            $this->getMessage($lang,
-                                'اسم المستخدم مستخدم بالفعل.',
-                                'Username is already taken.'
-                            )
-                        ],
-                    ]);
-                }
+        }
+        
+        // Check email uniqueness if changed
+        if (isset($userData['email']) && $userData['email'] !== $employee->email) {
+            if (FactoryUser::where('email', $userData['email'])->exists()) {
+                throw ValidationException::withMessages([
+                    'email' => [
+                        LanguageHelper::getMessage(
+                            'البريد الإلكتروني مستخدم بالفعل.',
+                            'Email is already in use.'
+                        )
+                    ],
+                ]);
             }
-            
-            // Check email uniqueness if changed
-            if (isset($userData['email']) && $userData['email'] !== $employee->email) {
-                if (FactoryUser::where('email', $userData['email'])->exists()) {
-                    throw ValidationException::withMessages([
-                        'email' => [
-                            $this->getMessage($lang,
-                                'البريد الإلكتروني مستخدم بالفعل.',
-                                'Email is already in use.'
-                            )
-                        ],
-                    ]);
-                }
+        }
+        
+        // Check phone uniqueness if changed
+        if (isset($userData['phone']) && $userData['phone'] !== $employee->phone) {
+            if (FactoryUser::where('phone', $userData['phone'])->exists()) {
+                throw ValidationException::withMessages([
+                    'phone' => [
+                        LanguageHelper::getMessage(
+                            'رقم الهاتف مستخدم بالفعل.',
+                            'Phone number is already in use.'
+                        )
+                    ],
+                ]);
             }
-            
-            // Check phone uniqueness if changed
-            if (isset($userData['phone']) && $userData['phone'] !== $employee->phone) {
-                if (FactoryUser::where('phone', $userData['phone'])->exists()) {
-                    throw ValidationException::withMessages([
-                        'phone' => [
-                            $this->getMessage($lang,
-                                'رقم الهاتف مستخدم بالفعل.',
-                                'Phone number is already in use.'
-                            )
-                        ],
-                    ]);
-                }
-            }
-            
-            // Hash password if provided
-            if (isset($userData['password'])) {
-                $userData['password'] = Hash::make($userData['password']);
-            }
-            
-            // Update employee
-            $employee->update($userData);
-            
-            DB::commit();
-            
-            $message = $this->getMessage($lang,
+        }
+        
+        // Hash password if provided
+        if (isset($userData['password'])) {
+            $userData['password'] = Hash::make($userData['password']);
+        }
+        
+        // Update employee
+        $employee->update($userData);
+        
+        DB::commit();
+        
+        return [
+            'user' => $employee,
+            'message' => LanguageHelper::getMessage(
                 'تم تحديث بيانات الموظف بنجاح.',
                 'Employee information updated successfully.'
-            );
-            
-            return [
-                'user' => $employee,
-                'message' => $message,
-            ];
-        } catch (Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+            ),
+        ];
+    } catch (Exception $e) {
+        DB::rollBack();
+        throw $e;
     }
-    
-    /**
-     * Set employee active status (Admin only).
-     *
-     * @param FactoryUser $admin Admin user
-     * @param int $employeeId Employee ID
-     * @param bool $active Active status
-     * @param string $lang Language code (ar/en)
-     * @return array
-     */
-    public function setEmployeeActiveStatus(FactoryUser $admin, int $employeeId, bool $active, string $lang = 'en'): array
-    {
-        try {
-            DB::beginTransaction();
-            
-            // Verify admin is a factory admin
-            if (!$admin->is_admin || !$admin->factory) {
-                throw ValidationException::withMessages([
-                    'user' => [
-                        $this->getMessage($lang,
-                            'ليس لديك صلاحية لتغيير حالة الموظفين.',
-                            'You do not have permission to change employee status.'
-                        )
-                    ],
-                ]);
-            }
-            
-            // Find employee
-            $employee = FactoryUser::where('id', $employeeId)
-                ->where('factory_id', $admin->factory->id)
-                ->where('is_admin', false)
-                ->firstOrFail();
-                
-            // Update status
-            $employee->is_active = $active;
-            $employee->save();
-            
-            // If deactivating, revoke tokens
-            if (!$active) {
-                $employee->tokens()->delete();
-            }
-            
-            DB::commit();
-            
-            $statusMessage = $active ? 
-                $this->getMessage($lang, 'تفعيل', 'activated') : 
-                $this->getMessage($lang, 'تعطيل', 'deactivated');
-            
-            $message = $this->getMessage($lang,
-                "تم {$statusMessage} حساب الموظف بنجاح.",
-                "Employee account {$statusMessage} successfully."
-            );
-            
-            return [
-                'user' => $employee,
-                'message' => $message,
-            ];
-        } catch (Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
-    }
-    
-    /**
-     * Verify factory with uploaded commercial records.
-     * Admin dashboard use only.
-     *
-     * @param int $factoryId Factory ID to verify
-     * @param bool $approved Approval status
-     * @param string|null $notes Rejection notes if not approved
-     * @param string $lang Language code (ar/en)
-     * @return array
-     */
-    public function verifyFactory(int $factoryId, bool $approved, ?string $notes = null, string $lang = 'en'): array
-    {
-        try {
-            DB::beginTransaction();
-            
-            // Find factory
-            $factory = Factory::findOrFail($factoryId);
-            
-            // Find admin user
-            $admin = $factory->user;
-            
-            if ($approved) {
-                // Mark admin as verified
-                $admin->is_verified = true;
-                $admin->save();
-                
-                $message = $this->getMessage($lang,
-                    'تم تأكيد المصنع بنجاح.',
-                    'Factory verified successfully.'
-                );
-                
-                // Send notification to factory admin
-                $this->sendVerificationNotification($admin);
-            } else {
-                // Store rejection notes
-                $rejectionData = [
-                    'factory_id' => $factoryId,
-                    'notes' => $notes,
-                    'rejected_at' => now(),
-                ];
-                
-                // Store rejection in database
-                // FactoryRejection::create($rejectionData);
-                
-                $message = $this->getMessage($lang,
-                    'تم رفض تأكيد المصنع.',
-                    'Factory verification was rejected.'
-                );
-                
-                // Send notification to admin with rejection reason
-                // $this->sendRejectionNotification($admin, $notes);
-            }
-            
-            DB::commit();
-            
-            return [
-                'factory' => $factory,
-                'admin' => $admin,
-                'message' => $message,
-            ];
-        } catch (Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
-    }
-    
-    
-    /**
-     * Get factory verification status.
-     *
-     * @param FactoryUser $user Factory user
-     * @param string $lang Language code (ar/en)
-     * @return array
-     */
-    private function sendVerificationNotification(FactoryUser $admin): void
-{
-    // Implementation depends on your notification system
-    // For example:
-    // $admin->notify(new FactoryVerifiedNotification());
 }
-    public function getVerificationStatus(FactoryUser $user, string $lang = 'en'): array
-    {
-        // Check if user has factory
-        if (!$user->factory) {
+
+/**
+ * Set employee active status (Admin only).
+ *
+ * @param FactoryUser $admin Admin user
+ * @param int $employeeId Employee ID
+ * @param bool $active Active status
+ * @return array
+ */
+public function setEmployeeActiveStatus(FactoryUser $admin, int $employeeId, bool $active): array
+{
+    try {
+        DB::beginTransaction();
+        
+        // Verify admin is a factory admin
+        if (!$admin->is_admin || !$admin->factory) {
             throw ValidationException::withMessages([
                 'user' => [
-                    $this->getMessage($lang,
-                        'ليس لديك مصنع مرتبط بحسابك.',
-                        'You do not have a factory associated with your account.'
+                    LanguageHelper::getMessage(
+                        'ليس لديك صلاحية لتغيير حالة الموظفين.',
+                        'You do not have permission to change employee status.'
                     )
                 ],
             ]);
         }
         
-        // Get commercial records
-        $commercialRecords = FactoryFile::where('factory_user_id', $user->id)
-            ->where('file_type', 'commercial_record')
-            ->get();
+        // Find employee
+        $employee = FactoryUser::where('id', $employeeId)
+            ->where('factory_id', $admin->factory->id)
+            ->where('is_admin', false)
+            ->firstOrFail();
+            
+        // Update status
+        $employee->is_active = $active;
+        $employee->save();
         
-        // Check if factory is activated
-        $isActivated = $user->factory->active_status;
-        
-        // Check if user is verified
-        $isVerified = $user->is_verified;
-        
-        // Get verification message
-        $verificationMessage = '';
-        if ($isActivated && $isVerified) {
-            $verificationMessage = $this->getMessage($lang,
-                'تم تفعيل المصنع وحسابك بنجاح.',
-                'Your factory and account have been successfully verified.'
-            );
-        } elseif ($commercialRecords->isEmpty()) {
-            $verificationMessage = $this->getMessage($lang,
-                'يرجى رفع السجل التجاري للمصنع لتفعيل حسابك.',
-                'Please upload your factory commercial record to verify your account.'
-            );
-        } else {
-            $verificationMessage = $this->getMessage($lang,
-                'تم رفع السجل التجاري وحسابك قيد المراجعة من قبل الإدارة.',
-                'Commercial record has been uploaded and your account is under review by administration.'
-            );
+        // If deactivating, revoke tokens
+        if (!$active) {
+            $employee->tokens()->delete();
         }
+        
+        DB::commit();
+        
+        $statusMessage = $active ? 
+            LanguageHelper::getMessage('تفعيل', 'activated') : 
+            LanguageHelper::getMessage('تعطيل', 'deactivated');
         
         return [
-            'is_activated' => $isActivated,
-            'is_verified' => $isVerified,
-            'has_commercial_records' => !$commercialRecords->isEmpty(),
-            'commercial_records' => $commercialRecords,
-            'verification_message' => $verificationMessage,
+            'user' => $employee,
+            'message' => LanguageHelper::getMessage(
+                "تم {$statusMessage} حساب الموظف بنجاح.",
+                "Employee account {$statusMessage} successfully."
+            ),
         ];
+    } catch (Exception $e) {
+        DB::rollBack();
+        throw $e;
+    }
+}
+
+/**
+ * Get factory verification status.
+ *
+ * @param FactoryUser $user Factory user
+ * @return array
+ */
+public function getVerificationStatus(FactoryUser $user): array
+{
+    // Check if user has factory
+    if (!$user->factory) {
+        throw ValidationException::withMessages([
+            'user' => [
+                LanguageHelper::getMessage(
+                    'ليس لديك مصنع مرتبط بحسابك.',
+                    'You do not have a factory associated with your account.'
+                )
+            ],
+        ]);
     }
     
-    /**
-     * Get factory profile with all related data.
-     *
-     * @param FactoryUser $user Factory user
-     * @param string $lang Language code (ar/en)
-     * @return array
-     */
-    public function getFactoryProfile(FactoryUser $user, string $lang = 'en'): array
-    {
-        // Check if user has factory
-        if (!$user->factory) {
-            throw ValidationException::withMessages([
-                'user' => [
-                    $this->getMessage($lang,
-                        'ليس لديك مصنع مرتبط بحسابك.',
-                        'You do not have a factory associated with your account.'
-                    )
-                ],
-            ]);
-        }
-        
-        // Load factory with addresses
-        $factory = $user->factory;
-        $factory->load('addresses');
-        
-        // Get commercial records
-        $commercialRecords = FactoryFile::where('factory_user_id', $user->id)
-            ->where('file_type', 'commercial_record')
+    // Get commercial records
+    $commercialRecords = FactoryFile::where('factory_user_id', $user->id)
+        ->where('file_type', 'commercial_record')
+        ->get();
+    
+    // Check if factory is activated
+    $isActivated = $user->factory->active_status;
+    
+    // Check if user is verified
+    $isVerified = $user->is_verified;
+    
+    // Get verification message
+    $verificationMessage = '';
+    if ($isActivated && $isVerified) {
+        $verificationMessage = LanguageHelper::getMessage(
+            'تم تفعيل المصنع وحسابك بنجاح.',
+            'Your factory and account have been successfully verified.'
+        );
+    } elseif ($commercialRecords->isEmpty()) {
+        $verificationMessage = LanguageHelper::getMessage(
+            'يرجى رفع السجل التجاري للمصنع لتفعيل حسابك.',
+            'Please upload your factory commercial record to verify your account.'
+        );
+    } else {
+        $verificationMessage = LanguageHelper::getMessage(
+            'تم رفع السجل التجاري وحسابك قيد المراجعة من قبل الإدارة.',
+            'Commercial record has been uploaded and your account is under review by administration.'
+        );
+    }
+    
+    return [
+        'is_activated' => $isActivated,
+        'is_verified' => $isVerified,
+        'has_commercial_records' => !$commercialRecords->isEmpty(),
+        'commercial_records' => $commercialRecords,
+        'verification_message' => $verificationMessage,
+    ];
+}
+
+/**
+ * Get factory profile with all related data.
+ *
+ * @param FactoryUser $user Factory user
+ * @return array
+ */
+public function getFactoryProfile(FactoryUser $user): array
+{
+    // Check if user has factory
+    if (!$user->factory) {
+        throw ValidationException::withMessages([
+            'user' => [
+                LanguageHelper::getMessage(
+                    'ليس لديك مصنع مرتبط بحسابك.',
+                    'You do not have a factory associated with your account.'
+                )
+            ],
+        ]);
+    }
+    
+    // Load factory with addresses
+    $factory = $user->factory;
+    $factory->load('addresses');
+    
+    // Get commercial records
+    $commercialRecords = FactoryFile::where('factory_user_id', $user->id)
+        ->where('file_type', 'commercial_record')
+        ->get();
+    
+    // Get employees if user is admin
+    $employees = [];
+    if ($user->is_admin) {
+        $employees = FactoryUser::where('factory_id', $factory->id)
+            ->where('is_admin', false)
             ->get();
+    }
+    
+    // Get verification status
+    $verificationStatus = $this->getVerificationStatus($user);
+    
+    return [
+        'user' => $user,
+        'factory' => $factory,
+        'addresses' => $factory->addresses,
+        'main_address' => $factory->addresses->where('is_main', true)->first(),
+        'commercial_records' => $commercialRecords,
+        'employees' => $employees,
+        'verification_status' => $verificationStatus,
+    ];
+}
+
+/**
+ * Verify factory with uploaded commercial records.
+ * Admin dashboard use only.
+ *
+ * @param int $factoryId Factory ID to verify
+ * @param bool $approved Approval status
+ * @param string|null $notes Rejection notes if not approved
+ * @return array
+ */
+public function verifyFactory(int $factoryId, bool $approved, ?string $notes = null): array
+{
+    try {
+        DB::beginTransaction();
         
-        // Get employees if user is admin
-        $employees = [];
-        if ($user->is_admin) {
-            $employees = FactoryUser::where('factory_id', $factory->id)
-                ->where('is_admin', false)
-                ->get();
+        // Find factory
+        $factory = Factory::findOrFail($factoryId);
+        
+        // Find admin user
+        $admin = $factory->user;
+        
+        if ($approved) {
+            // Mark admin as verified
+            $admin->is_verified = true;
+            $admin->save();
+            
+            $message = LanguageHelper::getMessage(
+                'تم تأكيد المصنع بنجاح.',
+                'Factory verified successfully.'
+            );
+            
+            // Send notification to factory admin
+            $this->sendVerificationNotification($admin);
+        } else {
+            // Store rejection notes
+            $rejectionData = [
+                'factory_id' => $factoryId,
+                'notes' => $notes,
+                'rejected_at' => now(),
+            ];
+            
+            // Store rejection in database
+            DB::table('factory_rejections')->insert($rejectionData);
+            
+            $message = LanguageHelper::getMessage(
+                'تم رفض تأكيد المصنع.',
+                'Factory verification was rejected.'
+            );
+            
+            // Send notification to admin with rejection reason
+            $this->sendRejectionNotification($admin, $notes);
         }
         
-        // Get verification status
-        $verificationStatus = $this->getVerificationStatus($user, $lang);
+        // Update verification request status
+        DB::table('verification_requests')
+            ->where('factory_id', $factoryId)
+            ->update([
+                'status' => $approved ? 'approved' : 'rejected',
+                'processed_at' => now(),
+                'admin_notes' => $notes,
+                'updated_at' => now()
+            ]);
+        
+        DB::commit();
+        
+        return [
+            'factory' => $factory,
+            'admin' => $admin,
+            'message' => $message,
+        ];
+    } catch (Exception $e) {
+        DB::rollBack();
+        throw $e;
+    }
+}
+
+/**
+ * Send verification notification to factory admin
+ *
+ * @param FactoryUser $admin
+ * @return void
+ */
+private function sendVerificationNotification(FactoryUser $admin): void
+{
+    try {
+        // Check if the admin has an email
+        if (empty($admin->email)) {
+            Log::warning("Cannot send verification notification - admin user ID {$admin->id} has no email");
+            return;
+        }
+        
+        // If using Laravel's notification system
+        if (class_exists('App\Notifications\FactoryVerifiedNotification')) {
+            $admin->notify(new \App\Notifications\FactoryVerifiedNotification($admin->factory));
+        }
+        
+        // Create in-app notification
+        DB::table('notifications')->insert([
+            'user_id' => $admin->id,
+            'type' => 'factory_verified',
+            'data' => json_encode([
+                'factory_id' => $admin->factory->id,
+                'factory_name' => $admin->factory->factory_name,
+                'verified_at' => now()->toDateTimeString(),
+            ]),
+            'read' => false,
+            'created_at' => now(),
+        ]);
+        
+        Log::info("Verification notification sent to factory admin {$admin->id} for factory {$admin->factory->id}");
+    } catch (Exception $e) {
+        Log::error("Failed to send verification notification to factory admin {$admin->id}: " . $e->getMessage());
+    }
+}
+
+/**
+ * Send rejection notification to factory admin
+ *
+ * @param FactoryUser $admin
+ * @param string|null $notes
+ * @return void
+ */
+private function sendRejectionNotification(FactoryUser $admin, ?string $notes = null): void
+{
+    try {
+        // Check if the admin has an email
+        if (empty($admin->email)) {
+            Log::warning("Cannot send rejection notification - admin user ID {$admin->id} has no email");
+            return;
+        }
+        
+        // Create in-app notification
+        DB::table('notifications')->insert([
+            'user_id' => $admin->id,
+            'type' => 'factory_verification_rejected',
+            'data' => json_encode([
+                'factory_id' => $admin->factory->id,
+                'factory_name' => $admin->factory->factory_name,
+                'rejected_at' => now()->toDateTimeString(),
+                'notes' => $notes,
+            ]),
+            'read' => false,
+            'created_at' => now(),
+        ]);
+        
+        // If using email notifications, uncomment this
+        // if (class_exists('App\Notifications\FactoryRejectedNotification')) {
+        //     $admin->notify(new \App\Notifications\FactoryRejectedNotification($admin->factory, $notes));
+        // }
+        
+        Log::info("Rejection notification sent to factory admin {$admin->id} for factory {$admin->factory->id}");
+    } catch (Exception $e) {
+        Log::error("Failed to send rejection notification to factory admin {$admin->id}: " . $e->getMessage());
+    }
+}
+
+/**
+ * Block a factory user.
+ * Admin dashboard use only.
+ *
+ * @param int $userId User ID to block
+ * @param string|null $reason Block reason
+ * @return array
+ */
+public function blockFactoryUser(int $userId, ?string $reason = null): array
+{
+    try {
+        DB::beginTransaction();
+        
+        // Find user
+        $user = FactoryUser::findOrFail($userId);
+        
+        // Block user
+        $user->is_blocked = 'true';
+        $user->block_reason = $reason;
+        $user->save();
+        
+        // Revoke all tokens
+        $user->tokens()->delete();
+        
+        // Log action
+        Log::info("User ID {$userId} blocked by admin. Reason: " . ($reason ?? 'Not provided'));
+        
+        DB::commit();
         
         return [
             'user' => $user,
-            'factory' => $factory,
-            'addresses' => $factory->addresses,
-            'main_address' => $factory->addresses->where('is_main', true)->first(),
-            'commercial_records' => $commercialRecords,
-            'employees' => $employees,
-            'verification_status' => $verificationStatus,
-        ];
-    }
-    
-    /**
-     * Block a factory user.
-     * Admin dashboard use only.
-     *
-     * @param int $userId User ID to block
-     * @param string|null $reason Block reason
-     * @param string $lang Language code (ar/en)
-     * @return array
-     */
-    public function blockFactoryUser(int $userId, ?string $reason = null, string $lang = 'en'): array
-    {
-        try {
-            DB::beginTransaction();
-            
-            // Find user
-            $user = FactoryUser::findOrFail($userId);
-            
-            // Block user
-            $user->is_blocked = 'true';
-            $user->block_reason = $reason;
-            $user->save();
-            
-            // Revoke all tokens
-            $user->tokens()->delete();
-            
-            DB::commit();
-            
-            $message = $this->getMessage($lang,
+            'message' => LanguageHelper::getMessage(
                 'تم حظر المستخدم بنجاح.',
                 'User blocked successfully.'
-            );
-            
-            return [
-                'user' => $user,
-                'message' => $message,
-            ];
-        } catch (Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+            ),
+        ];
+    } catch (Exception $e) {
+        DB::rollBack();
+        throw $e;
     }
-    
-    /**
-     * Unblock a factory user.
-     * Admin dashboard use only.
-     *
-     * @param int $userId User ID to unblock
-     * @param string $lang Language code (ar/en)
-     * @return array
-     */
-    public function unblockFactoryUser(int $userId, string $lang = 'en'): array
-    {
-        try {
-            DB::beginTransaction();
-            
-            // Find user
-            $user = FactoryUser::findOrFail($userId);
-            
-            // Unblock user
-            $user->is_blocked = null;
-            $user->block_reason = null;
-            $user->save();
-            
-            DB::commit();
-            
-            $message = $this->getMessage($lang,
+}
+
+/**
+ * Unblock a factory user.
+ * Admin dashboard use only.
+ *
+ * @param int $userId User ID to unblock
+ * @return array
+ */
+public function unblockFactoryUser(int $userId): array
+{
+    try {
+        DB::beginTransaction();
+        
+        // Find user
+        $user = FactoryUser::findOrFail($userId);
+        
+        // Unblock user
+        $user->is_blocked = null;
+        $user->block_reason = null;
+        $user->save();
+        
+        // Log action
+        Log::info("User ID {$userId} unblocked by admin");
+        
+        DB::commit();
+        
+        return [
+            'user' => $user,
+            'message' => LanguageHelper::getMessage(
                 'تم إلغاء حظر المستخدم بنجاح.',
                 'User unblocked successfully.'
-            );
+            ),
+        ];
+    } catch (Exception $e) {
+        DB::rollBack();
+        throw $e;
+    }
+}
+
+/**
+ * Get factory rejection history.
+ *
+ * @param int $factoryId
+ * @return array
+ */
+public function getFactoryRejectionHistory(int $factoryId): array
+{
+    // Find factory
+    $factory = Factory::with(['user'])->findOrFail($factoryId);
+    
+    // Get rejection history
+    $rejections = DB::table('factory_rejections')
+        ->where('factory_id', $factoryId)
+        ->orderBy('rejected_at', 'desc')
+        ->get();
+        
+    return [
+        'factory' => $factory,
+        'rejections' => $rejections,
+        'message' => LanguageHelper::getMessage(
+            'تم جلب سجل الرفض بنجاح',
+            'Rejection history fetched successfully'
+        ),
+    ];
+}
+
+/**
+ * Get factory notifications.
+ *
+ * @param FactoryUser $user
+ * @return array
+ */
+public function getFactoryNotifications(FactoryUser $user): array
+{
+    // Get notifications
+    $notifications = DB::table('notifications')
+        ->where('user_id', $user->id)
+        ->orderBy('created_at', 'desc')
+        ->paginate(15);
+        
+    return [
+        'notifications' => $notifications,
+        'message' => LanguageHelper::getMessage(
+            'تم جلب الإشعارات بنجاح',
+            'Notifications fetched successfully'
+        ),
+    ];
+}
+
+/**
+ * Mark notification as read.
+ *
+ * @param FactoryUser $user
+ * @param int $notificationId
+ * @return array
+ */
+public function markNotificationAsRead(FactoryUser $user, int $notificationId): array
+{
+    try {
+        // Find notification and verify ownership
+        $notification = DB::table('notifications')
+            ->where('id', $notificationId)
+            ->where('user_id', $user->id)
+            ->first();
             
-            return [
-                'user' => $user,
-                'message' => $message,
-            ];
-        } catch (Exception $e) {
-            DB::rollBack();
-            throw $e;
+        if (!$notification) {
+            throw ValidationException::withMessages([
+                'notification' => [
+                    LanguageHelper::getMessage(
+                        'الإشعار غير موجود.',
+                        'Notification not found.'
+                    )
+                ],
+            ]);
         }
+        
+        // Mark as read
+        DB::table('notifications')
+            ->where('id', $notificationId)
+            ->update(['read' => true]);
+            
+        return [
+            'message' => LanguageHelper::getMessage(
+                'تم تحديث حالة الإشعار بنجاح.',
+                'Notification status updated successfully.'
+            ),
+        ];
+    } catch (Exception $e) {
+        throw $e;
+    }
+}
+
+/**
+ * Mark all notifications as read.
+ *
+ * @param FactoryUser $user
+ * @return array
+ */
+public function markAllNotificationsAsRead(FactoryUser $user): array
+{
+    try {
+        // Mark all user notifications as read
+        DB::table('notifications')
+            ->where('user_id', $user->id)
+            ->where('read', false)
+            ->update(['read' => true]);
+            
+        return [
+            'message' => LanguageHelper::getMessage(
+                'تم تحديث حالة جميع الإشعارات بنجاح.',
+                'All notifications marked as read successfully.'
+            ),
+        ];
+    } catch (Exception $e) {
+        throw $e;
+    }
+}
+
+/**
+ * Upload user profile image.
+ *
+ * @param FactoryUser $user
+ * @param UploadedFile $image
+ * @return array
+ */
+public function uploadProfileImage(FactoryUser $user, UploadedFile $image): array
+{
+    try {
+        DB::beginTransaction();
+        
+        // Validate file type
+        if (!in_array($image->getClientOriginalExtension(), ['jpg', 'jpeg', 'png'])) {
+            throw ValidationException::withMessages([
+                'profile_image' => [
+                    LanguageHelper::getMessage(
+                        'يجب أن تكون الصورة بصيغة jpg أو jpeg أو png.',
+                        'The image must be a jpg, jpeg, or png file.'
+                    )
+                ],
+            ]);
+        }
+        
+        // Delete old profile image if exists
+        if ($user->profile_image) {
+            Storage::disk('public')->delete($user->profile_image);
+        }
+        
+        // Store new image
+        $path = $image->store('factory_users/' . $user->id . '/profile', 'public');
+        
+        // Update user record
+        $user->profile_image = $path;
+        $user->save();
+        
+        DB::commit();
+        
+        return [
+            'user' => $user,
+            'message' => LanguageHelper::getMessage(
+                'تم تحديث صورة الملف الشخصي بنجاح.',
+                'Profile image updated successfully.'
+            ),
+        ];
+    } catch (Exception $e) {
+        DB::rollBack();
+        throw $e;
+    }
+}
+
+/**
+ * Delete user profile image.
+ *
+ * @param FactoryUser $user
+ * @return array
+ */
+public function deleteProfileImage(FactoryUser $user): array
+{
+    try {
+        DB::beginTransaction();
+        
+        // Check if user has profile image
+        if (!$user->profile_image) {
+            throw ValidationException::withMessages([
+                'profile_image' => [
+                    LanguageHelper::getMessage(
+                        'لا توجد صورة ملف شخصي لحذفها.',
+                        'No profile image to delete.'
+                    )
+                ],
+            ]);
+        }
+        
+        // Delete profile image
+        Storage::disk('public')->delete($user->profile_image);
+        
+        // Update user record
+        $user->profile_image = null;
+        $user->save();
+        
+        DB::commit();
+        
+        return [
+            'user' => $user,
+            'message' => LanguageHelper::getMessage(
+                'تم حذف صورة الملف الشخصي بنجاح.',
+                'Profile image deleted successfully.'
+            ),
+        ];
+    } catch (Exception $e) {
+        DB::rollBack();
+        throw $e;
+    }
+}
+
+/**
+ * Get factory statistics.
+ *
+ * @param FactoryUser $user
+ * @return array
+ */
+public function getFactoryStatistics(FactoryUser $user): array
+{
+    // Verify user is a factory admin
+    if (!$user->is_admin || !$user->factory) {
+        throw ValidationException::withMessages([
+            'user' => [
+                LanguageHelper::getMessage(
+                    'ليس لديك صلاحية لعرض إحصائيات المصنع.',
+                    'You do not have permission to view factory statistics.'
+                )
+            ],
+        ]);
     }
     
-
+    $factory = $user->factory;
+    $factoryId = $factory->id;
+    
+    // Get basic stats
+    $totalEmployees = FactoryUser::where('factory_id', $factoryId)
+        ->where('is_admin', false)
+        ->count();
+        
+    $totalAddresses = FactoryAddress::where('factory_id', $factoryId)->count();
+    
+    // Get recent activities
+    $recentActivities = DB::table('activity_logs')
+        ->where('factory_id', $factoryId)
+        ->orderBy('created_at', 'desc')
+        ->limit(10)
+        ->get();
+    
+    // Get other statistics based on your application needs
+    
+    return [
+        'factory' => $factory,
+        'stats' => [
+            'total_employees' => $totalEmployees,
+            'total_addresses' => $totalAddresses,
+            // Add more stats as needed
+        ],
+        'recent_activities' => $recentActivities,
+        'message' => LanguageHelper::getMessage(
+            'تم جلب إحصائيات المصنع بنجاح',
+            'Factory statistics fetched successfully'
+        ),
+    ];
+}
 }

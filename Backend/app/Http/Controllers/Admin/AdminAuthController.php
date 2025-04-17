@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\Admin\AdminAuthService;
 use App\Helpers\ResponseHelper;
+use App\Helpers\LanguageHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Exception;
@@ -33,8 +34,6 @@ class AdminAuthController extends Controller
     public function login(Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
             // Validate request
             $validated = $request->validate([
                 'email' => 'required|email',
@@ -43,8 +42,7 @@ class AdminAuthController extends Controller
             
             $result = $this->adminAuthService->login(
                 $validated['email'],
-                $validated['password'],
-                $lang
+                $validated['password']
             );
             
             return ResponseHelper::success($result['message'], [
@@ -52,14 +50,11 @@ class AdminAuthController extends Controller
                 'token' => $result['token']
             ]);
         } catch (ValidationException $e) {
-            return ResponseHelper::error(
-                $e->getMessage(),
-                null,
-                $e->errors()
-            );
+            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في تسجيل الدخول' : 'Failed to login',
+            return ResponseHelper::localizedError(
+                'فشل في تسجيل الدخول',
+                'Failed to login',
                 null,
                 ['error' => $e->getMessage()]
             );
@@ -75,15 +70,15 @@ class AdminAuthController extends Controller
     public function logout(Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
             $user = Auth::guard('api')->user();
             
-            $result = $this->adminAuthService->logout($user, $lang);
+            $result = $this->adminAuthService->logout($user);
             
             return ResponseHelper::success($result['message']);
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في تسجيل الخروج' : 'Failed to logout',
+            return ResponseHelper::localizedError(
+                'فشل في تسجيل الخروج',
+                'Failed to logout',
                 null,
                 ['error' => $e->getMessage()]
             );
@@ -99,8 +94,6 @@ class AdminAuthController extends Controller
     public function createSuperAdmin(Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
             // Validate request
             $validated = $request->validate([
                 'name' => 'required|string|max:255',
@@ -109,20 +102,17 @@ class AdminAuthController extends Controller
                 'phone' => 'nullable|string|max:20',
             ]);
             
-            $result = $this->adminAuthService->createSuperAdmin($validated, $lang);
+            $result = $this->adminAuthService->createSuperAdmin($validated);
             
             return ResponseHelper::success($result['message'], [
                 'user' => $result['user']
             ]);
         } catch (ValidationException $e) {
-            return ResponseHelper::error(
-                $e->getMessage(),
-                null,
-                $e->errors()
-            );
+            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في إنشاء المشرف' : 'Failed to create super admin',
+            return ResponseHelper::localizedError(
+                'فشل في إنشاء المشرف',
+                'Failed to create super admin',
                 null,
                 ['error' => $e->getMessage()]
             );
@@ -138,7 +128,6 @@ class AdminAuthController extends Controller
     public function updateProfile(Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
             $user = Auth::guard('api')->user();
             
             // Validate request
@@ -148,20 +137,17 @@ class AdminAuthController extends Controller
                 'phone' => 'nullable|string|max:20',
             ]);
             
-            $result = $this->adminAuthService->updateProfile($user, $validated, $lang);
+            $result = $this->adminAuthService->updateProfile($user, $validated);
             
             return ResponseHelper::success($result['message'], [
                 'user' => $result['user']
             ]);
         } catch (ValidationException $e) {
-            return ResponseHelper::error(
-                $e->getMessage(),
-                null,
-                $e->errors()
-            );
+            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في تحديث الملف الشخصي' : 'Failed to update profile',
+            return ResponseHelper::localizedError(
+                'فشل في تحديث الملف الشخصي',
+                'Failed to update profile',
                 null,
                 ['error' => $e->getMessage()]
             );
@@ -177,7 +163,6 @@ class AdminAuthController extends Controller
     public function changePassword(Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
             $user = Auth::guard('api')->user();
             
             // Validate request
@@ -189,20 +174,16 @@ class AdminAuthController extends Controller
             $result = $this->adminAuthService->changePassword(
                 $user,
                 $validated['current_password'],
-                $validated['password'],
-                $lang
+                $validated['password']
             );
             
             return ResponseHelper::success($result['message']);
         } catch (ValidationException $e) {
-            return ResponseHelper::error(
-                $e->getMessage(),
-                null,
-                $e->errors()
-            );
+            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في تغيير كلمة المرور' : 'Failed to change password',
+            return ResponseHelper::localizedError(
+                'فشل في تغيير كلمة المرور',
+                'Failed to change password',
                 null,
                 ['error' => $e->getMessage()]
             );
@@ -218,25 +199,20 @@ class AdminAuthController extends Controller
     public function forgotPassword(Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
             // Validate request
             $validated = $request->validate([
                 'email' => 'required|email',
             ]);
             
-            $result = $this->adminAuthService->forgotPassword($validated['email'], $lang);
+            $result = $this->adminAuthService->forgotPassword($validated['email']);
             
             return ResponseHelper::success($result['message']);
         } catch (ValidationException $e) {
-            return ResponseHelper::error(
-                $e->getMessage(),
-                null,
-                $e->errors()
-            );
+            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في طلب إعادة تعيين كلمة المرور' : 'Failed to request password reset',
+            return ResponseHelper::localizedError(
+                'فشل في طلب إعادة تعيين كلمة المرور',
+                'Failed to request password reset',
                 null,
                 ['error' => $e->getMessage()]
             );
@@ -252,8 +228,6 @@ class AdminAuthController extends Controller
     public function resetPassword(Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
             // Validate request
             $validated = $request->validate([
                 'email' => 'required|email',
@@ -264,20 +238,16 @@ class AdminAuthController extends Controller
             $result = $this->adminAuthService->resetPassword(
                 $validated['email'],
                 $validated['token'],
-                $validated['password'],
-                $lang
+                $validated['password']
             );
             
             return ResponseHelper::success($result['message']);
         } catch (ValidationException $e) {
-            return ResponseHelper::error(
-                $e->getMessage(),
-                null,
-                $e->errors()
-            );
+            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في إعادة تعيين كلمة المرور' : 'Failed to reset password',
+            return ResponseHelper::localizedError(
+                'فشل في إعادة تعيين كلمة المرور',
+                'Failed to reset password',
                 null,
                 ['error' => $e->getMessage()]
             );
@@ -293,16 +263,15 @@ class AdminAuthController extends Controller
     public function getAllAdmins(Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
-            $result = $this->adminAuthService->getAllAdmins($lang);
+            $result = $this->adminAuthService->getAllAdmins();
             
             return ResponseHelper::success($result['message'], [
                 'admins' => $result['admins']
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في جلب المشرفين' : 'Failed to fetch admins',
+            return ResponseHelper::localizedError(
+                'فشل في جلب المشرفين',
+                'Failed to fetch admins',
                 null,
                 ['error' => $e->getMessage()]
             );
@@ -319,8 +288,6 @@ class AdminAuthController extends Controller
     public function toggleAdminStatus(int $adminId, Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
             // Validate request
             $validated = $request->validate([
                 'is_active' => 'required|boolean',
@@ -328,22 +295,18 @@ class AdminAuthController extends Controller
             
             $result = $this->adminAuthService->toggleAdminStatus(
                 $adminId,
-                $validated['is_active'],
-                $lang
+                $validated['is_active']
             );
             
             return ResponseHelper::success($result['message'], [
                 'admin' => $result['admin']
             ]);
         } catch (ValidationException $e) {
-            return ResponseHelper::error(
-                $e->getMessage(),
-                null,
-                $e->errors()
-            );
+            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في تغيير حالة المشرف' : 'Failed to toggle admin status',
+            return ResponseHelper::localizedError(
+                'فشل في تغيير حالة المشرف',
+                'Failed to toggle admin status',
                 null,
                 ['error' => $e->getMessage()]
             );
@@ -360,20 +323,15 @@ class AdminAuthController extends Controller
     public function deleteAdmin(int $adminId, Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
-            $result = $this->adminAuthService->deleteAdmin($adminId, $lang);
+            $result = $this->adminAuthService->deleteAdmin($adminId);
             
             return ResponseHelper::success($result['message']);
         } catch (ValidationException $e) {
-            return ResponseHelper::error(
-                $e->getMessage(),
-                null,
-                $e->errors()
-            );
+            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في حذف المشرف' : 'Failed to delete admin',
+            return ResponseHelper::localizedError(
+                'فشل في حذف المشرف',
+                'Failed to delete admin',
                 null,
                 ['error' => $e->getMessage()]
             );
@@ -389,20 +347,21 @@ class AdminAuthController extends Controller
     public function getProfile(Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
             $user = Auth::guard('api')->user();
             
             if (!$user) {
-                throw new Exception($lang === 'ar' ? 'المستخدم غير مصرح به' : 'User is not authenticated');
+                return ResponseHelper::unauthenticated();
             }
             
-            return ResponseHelper::success(
-                $lang === 'ar' ? 'تم جلب الملف الشخصي بنجاح' : 'Profile fetched successfully',
+            return ResponseHelper::localizedSuccess(
+                'تم جلب الملف الشخصي بنجاح',
+                'Profile fetched successfully',
                 ['user' => $user]
             );
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في جلب الملف الشخصي' : 'Failed to fetch profile',
+            return ResponseHelper::localizedError(
+                'فشل في جلب الملف الشخصي',
+                'Failed to fetch profile',
                 null,
                 ['error' => $e->getMessage()]
             );
@@ -418,23 +377,21 @@ class AdminAuthController extends Controller
     public function checkAuth(Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
             $user = Auth::guard('api')->user();
             
             if (!$user) {
-                return ResponseHelper::error(
-                    $lang === 'ar' ? 'المستخدم غير مصرح به' : 'User is not authenticated',
-                    401
-                );
+                return ResponseHelper::unauthenticated();
             }
             
-            return ResponseHelper::success(
-                $lang === 'ar' ? 'المستخدم مصرح به' : 'User is authenticated',
+            return ResponseHelper::localizedSuccess(
+                'المستخدم مصرح به',
+                'User is authenticated',
                 ['user' => $user]
             );
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في التحقق من المصادقة' : 'Failed to check authentication',
+            return ResponseHelper::localizedError(
+                'فشل في التحقق من المصادقة',
+                'Failed to check authentication',
                 null,
                 ['error' => $e->getMessage()]
             );

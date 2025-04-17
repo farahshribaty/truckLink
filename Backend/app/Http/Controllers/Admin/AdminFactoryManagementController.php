@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\Factory\FactoryAuthService;
 use App\Helpers\ResponseHelper;
+use App\Helpers\LanguageHelper;
 use Illuminate\Http\Request;
 use App\Services\Admin\FactoriesManagementService;
 use Illuminate\Support\Facades\Auth;
@@ -12,6 +13,7 @@ use Exception;
 use App\Models\Factory;
 use App\Models\FactoryFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class AdminFactoryManagementController extends Controller
 {
@@ -36,14 +38,12 @@ class AdminFactoryManagementController extends Controller
     public function getPendingVerifications(Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
             $options = [
                 'per_page' => $request->input('per_page', 10),
                 'page' => $request->input('page', 1),
             ];
             
-            $result = $this->adminFactoryService->getPendingVerifications($options, $lang);
+            $result = $this->adminFactoryService->getPendingVerifications($options);
             
             return ResponseHelper::success($result['message'], [
                 'factories' => $result['factories'],
@@ -53,9 +53,10 @@ class AdminFactoryManagementController extends Controller
                 'last_page' => $result['last_page'],
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في جلب طلبات التحقق' : 'Failed to fetch verification requests', 
-                null, 
+            return ResponseHelper::localizedError(
+                'فشل في جلب طلبات التحقق',
+                'Failed to fetch verification requests',
+                null,
                 ['error' => $e->getMessage()]
             );
         }
@@ -71,8 +72,6 @@ class AdminFactoryManagementController extends Controller
     public function verifyFactory(int $factoryId, Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
             // Validate request
             $validatedData = $request->validate([
                 'approved' => 'required|boolean',
@@ -82,18 +81,20 @@ class AdminFactoryManagementController extends Controller
             $result = $this->adminFactoryService->verifyFactory(
                 $factoryId,
                 $validatedData['approved'],
-                $validatedData['notes'] ?? null,
-                $lang
+                $validatedData['notes'] ?? null
             );
             
             return ResponseHelper::success($result['message'], [
                 'factory' => $result['factory'],
                 'admin' => $result['admin'],
             ]);
+        } catch (ValidationException $e) {
+            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في عملية التحقق' : 'Verification process failed', 
-                null, 
+            return ResponseHelper::localizedError(
+                'فشل في عملية التحقق',
+                'Verification process failed',
+                null,
                 ['error' => $e->getMessage()]
             );
         }
@@ -109,8 +110,6 @@ class AdminFactoryManagementController extends Controller
     public function blockUser(int $userId, Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
             // Validate request
             $validatedData = $request->validate([
                 'reason' => 'nullable|string|max:500',
@@ -118,17 +117,19 @@ class AdminFactoryManagementController extends Controller
             
             $result = $this->adminFactoryService->blockFactoryUser(
                 $userId,
-                $validatedData['reason'] ?? null,
-                $lang
+                $validatedData['reason'] ?? null
             );
             
             return ResponseHelper::success($result['message'], [
                 'user' => $result['user'],
             ]);
+        } catch (ValidationException $e) {
+            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في حظر المستخدم' : 'Failed to block user', 
-                null, 
+            return ResponseHelper::localizedError(
+                'فشل في حظر المستخدم',
+                'Failed to block user',
+                null,
                 ['error' => $e->getMessage()]
             );
         }
@@ -144,20 +145,16 @@ class AdminFactoryManagementController extends Controller
     public function unblockUser(int $userId, Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
-            $result = $this->adminFactoryService->unblockFactoryUser(
-                $userId,
-                $lang
-            );
+            $result = $this->adminFactoryService->unblockFactoryUser($userId);
             
             return ResponseHelper::success($result['message'], [
                 'user' => $result['user'],
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في إلغاء حظر المستخدم' : 'Failed to unblock user', 
-                null, 
+            return ResponseHelper::localizedError(
+                'فشل في إلغاء حظر المستخدم',
+                'Failed to unblock user',
+                null,
                 ['error' => $e->getMessage()]
             );
         }
@@ -172,8 +169,6 @@ class AdminFactoryManagementController extends Controller
     public function getAllFactories(Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
             $filters = [
                 'active_status' => $request->input('active_status'),
                 'search' => $request->input('search'),
@@ -184,7 +179,7 @@ class AdminFactoryManagementController extends Controller
                 'per_page' => $request->input('per_page', 10),
             ];
             
-            $result = $this->adminFactoryService->getAllFactories($filters, $lang);
+            $result = $this->adminFactoryService->getAllFactories($filters);
             
             return ResponseHelper::success($result['message'], [
                 'factories' => $result['factories'],
@@ -194,9 +189,10 @@ class AdminFactoryManagementController extends Controller
                 'last_page' => $result['last_page'],
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في جلب المصانع' : 'Failed to fetch factories', 
-                null, 
+            return ResponseHelper::localizedError(
+                'فشل في جلب المصانع',
+                'Failed to fetch factories',
+                null,
                 ['error' => $e->getMessage()]
             );
         }
@@ -212,9 +208,7 @@ class AdminFactoryManagementController extends Controller
     public function getFactoryDetails(int $factoryId, Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
-            $result = $this->adminFactoryService->getFactoryDetails($factoryId, $lang);
+            $result = $this->adminFactoryService->getFactoryDetails($factoryId);
             
             return ResponseHelper::success($result['message'], [
                 'factory' => $result['factory'],
@@ -222,14 +216,16 @@ class AdminFactoryManagementController extends Controller
                 'verification_status' => $result['verification_status'],
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في جلب تفاصيل المصنع' : 'Failed to fetch factory details', 
-                null, 
+            return ResponseHelper::localizedError(
+                'فشل في جلب تفاصيل المصنع',
+                'Failed to fetch factory details',
+                null,
                 ['error' => $e->getMessage()]
             );
         }
     }
- /**
+    
+    /**
      * Get factory rejection history.
      *
      * @param int $factoryId
@@ -239,18 +235,17 @@ class AdminFactoryManagementController extends Controller
     public function getRejectionHistory(int $factoryId, Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
-            $result = $this->adminFactoryService->getFactoryRejectionHistory($factoryId, $lang);
+            $result = $this->adminFactoryService->getFactoryRejectionHistory($factoryId);
             
             return ResponseHelper::success($result['message'], [
                 'rejections' => $result['rejections'],
                 'factory' => $result['factory'],
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في جلب سجل الرفض' : 'Failed to fetch rejection history', 
-                null, 
+            return ResponseHelper::localizedError(
+                'فشل في جلب سجل الرفض',
+                'Failed to fetch rejection history',
+                null,
                 ['error' => $e->getMessage()]
             );
         }
@@ -265,8 +260,6 @@ class AdminFactoryManagementController extends Controller
     public function exportFactoriesData(Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
             $filters = [
                 'active_status' => $request->input('active_status'),
                 'is_verified' => $request->input('is_verified'),
@@ -274,14 +267,15 @@ class AdminFactoryManagementController extends Controller
                 'search' => $request->input('search'),
             ];
             
-            $result = $this->adminFactoryService->exportFactoriesData($filters, $lang);
+            $result = $this->adminFactoryService->exportFactoriesData($filters);
             
             return response()->download($result['file_path'], $result['file_name'])
                 ->deleteFileAfterSend(true);
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في تصدير بيانات المصانع' : 'Failed to export factories data', 
-                null, 
+            return ResponseHelper::localizedError(
+                'فشل في تصدير بيانات المصانع',
+                'Failed to export factories data',
+                null,
                 ['error' => $e->getMessage()]
             );
         }
@@ -296,19 +290,19 @@ class AdminFactoryManagementController extends Controller
     public function getFactoryStatistics(Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
             $period = $request->input('period', 'month'); // day, week, month, year
             
-            $result = $this->adminFactoryService->getFactoryStatistics($period, $lang);
+            $result = $this->adminFactoryService->getFactoryStatistics($period);
             
             return ResponseHelper::success($result['message'], [
                 'statistics' => $result['statistics'],
                 'period' => $period,
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في جلب إحصائيات المصانع' : 'Failed to fetch factory statistics', 
-                null, 
+            return ResponseHelper::localizedError(
+                'فشل في جلب إحصائيات المصانع',
+                'Failed to fetch factory statistics',
+                null,
                 ['error' => $e->getMessage()]
             );
         }
@@ -324,18 +318,17 @@ class AdminFactoryManagementController extends Controller
     public function getFactoryCommercialRecords(int $factoryId, Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
-            $result = $this->adminFactoryService->getFactoryCommercialRecords($factoryId, $lang);
+            $result = $this->adminFactoryService->getFactoryCommercialRecords($factoryId);
             
             return ResponseHelper::success($result['message'], [
                 'commercial_records' => $result['commercial_records'],
                 'factory' => $result['factory'],
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في جلب السجلات التجارية' : 'Failed to fetch commercial records', 
-                null, 
+            return ResponseHelper::localizedError(
+                'فشل في جلب السجلات التجارية',
+                'Failed to fetch commercial records',
+                null,
                 ['error' => $e->getMessage()]
             );
         }
@@ -351,19 +344,21 @@ class AdminFactoryManagementController extends Controller
     public function viewFactoryDocument(int $fileId, Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
             $file = FactoryFile::findOrFail($fileId);
             
             if (!Storage::exists($file->file_path)) {
-                throw new Exception($lang === 'ar' ? 'الملف غير موجود' : 'File not found');
+                throw new Exception(LanguageHelper::getMessage(
+                    'الملف غير موجود',
+                    'File not found'
+                ));
             }
             
             return response()->file(storage_path('app/' . $file->file_path));
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في عرض الملف' : 'Failed to view document', 
-                null, 
+            return ResponseHelper::localizedError(
+                'فشل في عرض الملف',
+                'Failed to view document',
+                null,
                 ['error' => $e->getMessage()]
             );
         }
@@ -379,19 +374,21 @@ class AdminFactoryManagementController extends Controller
     public function downloadFactoryDocument(int $fileId, Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
             $file = FactoryFile::findOrFail($fileId);
             
             if (!Storage::exists($file->file_path)) {
-                throw new Exception($lang === 'ar' ? 'الملف غير موجود' : 'File not found');
+                throw new Exception(LanguageHelper::getMessage(
+                    'الملف غير موجود',
+                    'File not found'
+                ));
             }
             
             return response()->download(storage_path('app/' . $file->file_path));
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في تحميل الملف' : 'Failed to download document', 
-                null, 
+            return ResponseHelper::localizedError(
+                'فشل في تحميل الملف',
+                'Failed to download document',
+                null,
                 ['error' => $e->getMessage()]
             );
         }
@@ -407,18 +404,17 @@ class AdminFactoryManagementController extends Controller
     public function getFactoryNotifications(int $factoryId, Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
-            $result = $this->adminFactoryService->getFactoryNotifications($factoryId, $lang);
+            $result = $this->adminFactoryService->getFactoryNotifications($factoryId);
             
             return ResponseHelper::success($result['message'], [
                 'notifications' => $result['notifications'],
                 'factory' => $result['factory'],
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في جلب الإشعارات' : 'Failed to fetch notifications', 
-                null, 
+            return ResponseHelper::localizedError(
+                'فشل في جلب الإشعارات',
+                'Failed to fetch notifications',
+                null,
                 ['error' => $e->getMessage()]
             );
         }
@@ -434,8 +430,6 @@ class AdminFactoryManagementController extends Controller
     public function sendFactoryNotification(int $factoryId, Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
             // Validate request
             $validatedData = $request->validate([
                 'title' => 'required|string|max:255',
@@ -447,18 +441,20 @@ class AdminFactoryManagementController extends Controller
                 $factoryId,
                 $validatedData['title'],
                 $validatedData['message'],
-                $validatedData['type'] ?? 'admin_message',
-                $lang
+                $validatedData['type'] ?? 'admin_message'
             );
             
             return ResponseHelper::success($result['message'], [
                 'notification' => $result['notification'],
                 'factory' => $result['factory'],
             ]);
+        } catch (ValidationException $e) {
+            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في إرسال الإشعار' : 'Failed to send notification', 
-                null, 
+            return ResponseHelper::localizedError(
+                'فشل في إرسال الإشعار',
+                'Failed to send notification',
+                null,
                 ['error' => $e->getMessage()]
             );
         }
@@ -474,8 +470,6 @@ class AdminFactoryManagementController extends Controller
     public function getFactoryEmployees(int $factoryId, Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
             $result = $this->adminFactoryService->getFactoryEmployees(
                 $factoryId,
                 [
@@ -485,8 +479,7 @@ class AdminFactoryManagementController extends Controller
                     'sort_by' => $request->input('sort_by', 'created_at'),
                     'sort_dir' => $request->input('sort_dir', 'desc'),
                     'per_page' => $request->input('per_page', 10),
-                ],
-                $lang
+                ]
             );
             
             return ResponseHelper::success($result['message'], [
@@ -498,9 +491,10 @@ class AdminFactoryManagementController extends Controller
                 'last_page' => $result['last_page'],
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في جلب موظفي المصنع' : 'Failed to fetch factory employees', 
-                null, 
+            return ResponseHelper::localizedError(
+                'فشل في جلب موظفي المصنع',
+                'Failed to fetch factory employees',
+                null,
                 ['error' => $e->getMessage()]
             );
         }
@@ -516,8 +510,6 @@ class AdminFactoryManagementController extends Controller
     public function sendEmployeeNotification(int $userId, Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
             // Validate request
             $validatedData = $request->validate([
                 'title' => 'required|string|max:255',
@@ -529,18 +521,20 @@ class AdminFactoryManagementController extends Controller
                 $userId,
                 $validatedData['title'],
                 $validatedData['message'],
-                $validatedData['type'] ?? 'admin_message',
-                $lang
+                $validatedData['type'] ?? 'admin_message'
             );
             
             return ResponseHelper::success($result['message'], [
                 'notification' => $result['notification'],
                 'user' => $result['user'],
             ]);
+        } catch (ValidationException $e) {
+            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في إرسال الإشعار' : 'Failed to send notification', 
-                null, 
+            return ResponseHelper::localizedError(
+                'فشل في إرسال الإشعار',
+                'Failed to send notification',
+                null,
                 ['error' => $e->getMessage()]
             );
         }
@@ -556,18 +550,17 @@ class AdminFactoryManagementController extends Controller
     public function getFactoryAddresses(int $factoryId, Request $request)
     {
         try {
-            $lang = $request->input('lang', 'en');
-            
-            $result = $this->adminFactoryService->getFactoryAddresses($factoryId, $lang);
+            $result = $this->adminFactoryService->getFactoryAddresses($factoryId);
             
             return ResponseHelper::success($result['message'], [
                 'addresses' => $result['addresses'],
                 'factory' => $result['factory'],
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::error(
-                $lang === 'ar' ? 'فشل في جلب عناوين المصنع' : 'Failed to fetch factory addresses', 
-                null, 
+            return ResponseHelper::localizedError(
+                'فشل في جلب عناوين المصنع',
+                'Failed to fetch factory addresses',
+                null,
                 ['error' => $e->getMessage()]
             );
         }
