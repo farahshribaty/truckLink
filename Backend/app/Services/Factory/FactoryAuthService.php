@@ -1503,220 +1503,7 @@ public function unblockFactoryUser(int $userId): array
     }
 }
 
-/**
- * Get factory rejection history.
- *
- * @param int $factoryId
- * @return array
- */
-public function getFactoryRejectionHistory(int $factoryId): array
-{
-    // Find factory
-    $factory = Factory::with(['user'])->findOrFail($factoryId);
-    
-    // Get rejection history
-    $rejections = DB::table('factory_rejections')
-        ->where('factory_id', $factoryId)
-        ->orderBy('rejected_at', 'desc')
-        ->get();
-        
-    return [
-        'factory' => $factory,
-        'rejections' => $rejections,
-        'message' => LanguageHelper::getMessage(
-            'تم جلب سجل الرفض بنجاح',
-            'Rejection history fetched successfully'
-        ),
-    ];
-}
 
-/**
- * Get factory notifications.
- *
- * @param FactoryUser $user
- * @return array
- */
-public function getFactoryNotifications(FactoryUser $user): array
-{
-    // Get notifications
-    $notifications = DB::table('notifications')
-        ->where('user_id', $user->id)
-        ->orderBy('created_at', 'desc')
-        ->paginate(15);
-        
-    return [
-        'notifications' => $notifications,
-        'message' => LanguageHelper::getMessage(
-            'تم جلب الإشعارات بنجاح',
-            'Notifications fetched successfully'
-        ),
-    ];
-}
-
-/**
- * Mark notification as read.
- *
- * @param FactoryUser $user
- * @param int $notificationId
- * @return array
- */
-public function markNotificationAsRead(FactoryUser $user, int $notificationId): array
-{
-    try {
-        // Find notification and verify ownership
-        $notification = DB::table('notifications')
-            ->where('id', $notificationId)
-            ->where('user_id', $user->id)
-            ->first();
-            
-        if (!$notification) {
-            throw ValidationException::withMessages([
-                'notification' => [
-                    LanguageHelper::getMessage(
-                        'الإشعار غير موجود.',
-                        'Notification not found.'
-                    )
-                ],
-            ]);
-        }
-        
-        // Mark as read
-        DB::table('notifications')
-            ->where('id', $notificationId)
-            ->update(['read' => true]);
-            
-        return [
-            'message' => LanguageHelper::getMessage(
-                'تم تحديث حالة الإشعار بنجاح.',
-                'Notification status updated successfully.'
-            ),
-        ];
-    } catch (Exception $e) {
-        throw $e;
-    }
-}
-
-/**
- * Mark all notifications as read.
- *
- * @param FactoryUser $user
- * @return array
- */
-public function markAllNotificationsAsRead(FactoryUser $user): array
-{
-    try {
-        // Mark all user notifications as read
-        DB::table('notifications')
-            ->where('user_id', $user->id)
-            ->where('read', false)
-            ->update(['read' => true]);
-            
-        return [
-            'message' => LanguageHelper::getMessage(
-                'تم تحديث حالة جميع الإشعارات بنجاح.',
-                'All notifications marked as read successfully.'
-            ),
-        ];
-    } catch (Exception $e) {
-        throw $e;
-    }
-}
-
-/**
- * Upload user profile image.
- *
- * @param FactoryUser $user
- * @param UploadedFile $image
- * @return array
- */
-public function uploadProfileImage(FactoryUser $user, UploadedFile $image): array
-{
-    try {
-        DB::beginTransaction();
-        
-        // Validate file type
-        if (!in_array($image->getClientOriginalExtension(), ['jpg', 'jpeg', 'png'])) {
-            throw ValidationException::withMessages([
-                'profile_image' => [
-                    LanguageHelper::getMessage(
-                        'يجب أن تكون الصورة بصيغة jpg أو jpeg أو png.',
-                        'The image must be a jpg, jpeg, or png file.'
-                    )
-                ],
-            ]);
-        }
-        
-        // Delete old profile image if exists
-        if ($user->profile_image) {
-            Storage::disk('public')->delete($user->profile_image);
-        }
-        
-        // Store new image
-        $path = $image->store('factory_users/' . $user->id . '/profile', 'public');
-        
-        // Update user record
-        $user->profile_image = $path;
-        $user->save();
-        
-        DB::commit();
-        
-        return [
-            'user' => $user,
-            'message' => LanguageHelper::getMessage(
-                'تم تحديث صورة الملف الشخصي بنجاح.',
-                'Profile image updated successfully.'
-            ),
-        ];
-    } catch (Exception $e) {
-        DB::rollBack();
-        throw $e;
-    }
-}
-
-/**
- * Delete user profile image.
- *
- * @param FactoryUser $user
- * @return array
- */
-public function deleteProfileImage(FactoryUser $user): array
-{
-    try {
-        DB::beginTransaction();
-        
-        // Check if user has profile image
-        if (!$user->profile_image) {
-            throw ValidationException::withMessages([
-                'profile_image' => [
-                    LanguageHelper::getMessage(
-                        'لا توجد صورة ملف شخصي لحذفها.',
-                        'No profile image to delete.'
-                    )
-                ],
-            ]);
-        }
-        
-        // Delete profile image
-        Storage::disk('public')->delete($user->profile_image);
-        
-        // Update user record
-        $user->profile_image = null;
-        $user->save();
-        
-        DB::commit();
-        
-        return [
-            'user' => $user,
-            'message' => LanguageHelper::getMessage(
-                'تم حذف صورة الملف الشخصي بنجاح.',
-                'Profile image deleted successfully.'
-            ),
-        ];
-    } catch (Exception $e) {
-        DB::rollBack();
-        throw $e;
-    }
-}
 
 /**
  * Get factory statistics.
@@ -1726,7 +1513,6 @@ public function deleteProfileImage(FactoryUser $user): array
  */
 public function getFactoryStatistics(FactoryUser $user): array
 {
-    // Verify user is a factory admin
     if (!$user->is_admin || !$user->factory) {
         throw ValidationException::withMessages([
             'user' => [
@@ -1741,28 +1527,24 @@ public function getFactoryStatistics(FactoryUser $user): array
     $factory = $user->factory;
     $factoryId = $factory->id;
     
-    // Get basic stats
     $totalEmployees = FactoryUser::where('factory_id', $factoryId)
         ->where('is_admin', false)
         ->count();
         
     $totalAddresses = FactoryAddress::where('factory_id', $factoryId)->count();
     
-    // Get recent activities
     $recentActivities = DB::table('activity_logs')
         ->where('factory_id', $factoryId)
         ->orderBy('created_at', 'desc')
         ->limit(10)
         ->get();
     
-    // Get other statistics based on your application needs
     
     return [
         'factory' => $factory,
         'stats' => [
             'total_employees' => $totalEmployees,
             'total_addresses' => $totalAddresses,
-            // Add more stats as needed
         ],
         'recent_activities' => $recentActivities,
         'message' => LanguageHelper::getMessage(
