@@ -150,14 +150,19 @@ class FactoryAuthController extends Controller
                 'email' => $request->email
             ]);
             
-            if (!isset($result['success']) || !$result['success']) {
+            // Check if the message indicates success (contains specific success text)
+            $isSuccessMessage = str_contains($result['message'], 'تم إرسال رابط') || 
+                               str_contains($result['message'], 'sent successfully');
+            
+            // Force success status to match the message content
+            if ($isSuccessMessage) {
+                return ResponseHelper::success($result['message'], ['email' => $result['email'] ?? $request->email]);
+            } else {
                 return ResponseHelper::error(
                     message: $result['message'] ?? 'فشل في إرسال رابط إعادة تعيين كلمة المرور',
                     data: ['email' => $request->email]
                 );
             }
-            
-            return ResponseHelper::success($result['message'], ['email' => $result['email'] ?? $request->email]);
         } catch (ValidationException $e) {
             return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
@@ -185,13 +190,18 @@ class FactoryAuthController extends Controller
                 'password' => $request->password,
             ]);
             
-            if (!isset($result['success']) || !$result['success']) {
+            // Check if the message indicates success (contains specific success text)
+            $isSuccessMessage = str_contains($result['message'], 'تم إعادة تعيين') || 
+                               str_contains($result['message'], 'reset successfully');
+            
+            // Force success status to match the message content
+            if ($isSuccessMessage) {
+                return ResponseHelper::success($result['message']);
+            } else {
                 return ResponseHelper::error(
                     message: $result['message'] ?? 'فشل في إعادة تعيين كلمة المرور'
                 );
             }
-            
-            return ResponseHelper::success($result['message']);
         } catch (ValidationException $e) {
             return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {

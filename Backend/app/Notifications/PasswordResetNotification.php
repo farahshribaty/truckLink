@@ -62,7 +62,7 @@ class PasswordResetNotification extends Notification
         $modelResetRoutes = [
             'user' => 'RESET_PASSWORD_ROUTE',
             'factory' => 'FACTORY_RESET_PASSWORD_ROUTE',
-            'center' => 'CENTER_RESET_PASSWORD_ROUTE'
+            'admin' => 'ADMIN_RESET_PASSWORD_ROUTE'
         ];
 
         $routeKey = $modelResetRoutes[$this->model] ?? 'RESET_PASSWORD_ROUTE';
