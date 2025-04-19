@@ -3,16 +3,16 @@
 namespace App\Http\Requests\Authentication\Factory;
 
 use Illuminate\Foundation\Http\FormRequest;
-use App\Traits\FailedValidation;
+use App\Helpers\LanguageHelper;
 
 class ForgotPasswordRequest extends FormRequest
 {
-    use FailedValidation;
-
     /**
      * Determine if the user is authorized to make this request.
+     *
+     * @return bool
      */
-    public function authorize(): bool
+    public function authorize()
     {
         return true;
     }
@@ -20,42 +20,27 @@ class ForgotPasswordRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, \Illuminate\Contracts\Validation\Rule|array|string>
      */
-    public function rules(): array
+    public function rules()
     {
         return [
-            'email' => ['required', 'email', 'exists:factory_users,email'],
-            'user_name' => ['required', 'string', 'exists:factory_users,user_name'],
-            'lang' => ['sometimes', 'string', 'in:en,ar'],
+            'email' => 'required|email|exists:factory_users,email',
         ];
     }
 
     /**
-     * Get the error messages for the defined validation rules.
+     * Get custom error messages.
      *
-     * @return array<string, string>
+     * @return array
      */
-    public function messages(): array
+    public function messages()
     {
-        $lang = $this->input('lang', 'en');
-        
-        if ($lang === 'ar') {
-            return [
-                'email.required' => 'البريد الإلكتروني مطلوب',
-                'email.email' => 'البريد الإلكتروني غير صالح',
-                'email.exists' => 'البريد الإلكتروني غير مسجل',
-                'user_name.required' => 'اسم المستخدم مطلوب',
-                'user_name.exists' => 'اسم المستخدم غير مسجل',
-            ];
-        }
-        
         return [
-            'email.required' => 'Email is required',
-            'email.email' => 'Email is invalid',
-            'email.exists' => 'Email is not registered',
-            'user_name.required' => 'Username is required',
-            'user_name.exists' => 'Username is not registered',
+            'email.exists' => LanguageHelper::getMessage(
+                'لا يمكننا العثور على مستخدم بهذا البريد الإلكتروني.',
+                'We cannot find a user with that email address.'
+            ),
         ];
     }
 }
