@@ -440,7 +440,7 @@ class FactoriesManagementService
         }
         
         if (isset($filters['is_verified']) && $filters['is_verified'] !== '') {
-            $query->whereHas('user', function($q) use ($filters) {
+            $query->whereHas('user', callback: function($q) use ($filters) {
                 $q->where('is_verified', $filters['is_verified']);
             });
         }

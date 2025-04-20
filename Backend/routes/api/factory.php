@@ -2,6 +2,7 @@
 namespace api;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Factory\FactoryAuthController;
+use App\Http\Controllers\Factory\FactoryDocumentController;
 
 /*
 |--------------------------------------------------------------------------
@@ -50,6 +51,13 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
         Route::put('/{employeeId}', [FactoryAuthController::class, 'updateEmployee']);
         Route::delete('/{employeeId}', [FactoryAuthController::class, 'deleteEmployee']);
         Route::post('/{employeeId}/status', [FactoryAuthController::class, 'setEmployeeActiveStatus']);
+    });
+
+    Route::prefix('documents')->group(function () {
+        Route::get('/{fileId}/download', [FactoryDocumentController::class, 'downloadDocument']);
+        Route::get('/{fileId}/view', [FactoryDocumentController::class, 'viewDocument']);
+        Route::post('/upload', [FactoryDocumentController::class, 'uploadDocument']);
+        Route::delete('/{fileId}', [FactoryDocumentController::class, 'deleteDocument']);
     });
 });
 
