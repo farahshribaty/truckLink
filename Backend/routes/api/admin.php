@@ -26,7 +26,7 @@ Route::prefix('admin/factories')->middleware(['auth:api'])->group(function () {
     Route::post('/{factoryId}/status', [AdminFactoryManagementController::class, 'updateFactoryStatus']);
     Route::get('/{factoryId}/rejections', [AdminFactoryManagementController::class, 'getRejectionHistory']);
     Route::get('/export/csv', [AdminFactoryManagementController::class, 'exportFactoriesData']);
-    Route::get('/statistics', [AdminFactoryManagementController::class, 'getFactoryStatistics']);
+    Route::get('{id}/statistics', [AdminFactoryManagementController::class, 'getFactoryStatistics']);
     
     // Factory documents
     Route::get('/{factoryId}/commercial-records', [AdminFactoryManagementController::class, 'getFactoryCommercialRecords']);

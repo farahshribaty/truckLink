@@ -199,14 +199,35 @@ class AdminAuthController extends Controller
     public function forgotPassword(Request $request)
     {
         try {
-            // Validate request
+            // التحقق من صحة الطلب
             $validated = $request->validate([
                 'email' => 'required|email',
             ]);
             
             $result = $this->adminAuthService->forgotPassword($validated['email']);
             
-            return ResponseHelper::success($result['message']);
+            // التحقق مما إذا كانت الرسالة تشير إلى نجاح
+            $isSuccessMessage = str_contains($result['message'] ?? '', 'تم إرسال رابط') || 
+                               str_contains($result['message'] ?? '', 'sent to your email');
+            
+            // إجبار وضع النجاح على مطابقة محتوى الرسالة
+            if (isset($result['success']) && $result['success'] === true || $isSuccessMessage) {
+                return ResponseHelper::success(
+                    $result['message'] ?? LanguageHelper::getMessage(
+                        'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.',
+                        'Password reset link has been sent to your email.'
+                    ),
+                    ['email' => $result['email'] ?? $validated['email']]
+                );
+            } else {
+                return ResponseHelper::error(
+                    message: $result['message'] ?? LanguageHelper::getMessage(
+                        'فشل في إرسال رابط إعادة تعيين كلمة المرور.',
+                        'Failed to send password reset link.'
+                    ),
+                    data: ['email' => $validated['email']]
+                );
+            }
         } catch (ValidationException $e) {
             return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
@@ -228,7 +249,7 @@ class AdminAuthController extends Controller
     public function resetPassword(Request $request)
     {
         try {
-            // Validate request
+            // التحقق من صحة الطلب
             $validated = $request->validate([
                 'email' => 'required|email',
                 'token' => 'required|string',
@@ -241,7 +262,26 @@ class AdminAuthController extends Controller
                 $validated['password']
             );
             
-            return ResponseHelper::success($result['message']);
+            // التحقق مما إذا كانت الرسالة تشير إلى نجاح
+            $isSuccessMessage = str_contains($result['message'] ?? '', 'تم إعادة تعيين') || 
+                               str_contains($result['message'] ?? '', 'reset successfully');
+            
+            // إجبار وضع النجاح على مطابقة محتوى الرسالة
+            if (isset($result['success']) && $result['success'] === true || $isSuccessMessage) {
+                return ResponseHelper::success(
+                    $result['message'] ?? LanguageHelper::getMessage(
+                        'تم إعادة تعيين كلمة المرور بنجاح.',
+                        'Password has been reset successfully.'
+                    )
+                );
+            } else {
+                return ResponseHelper::error(
+                    message: $result['message'] ?? LanguageHelper::getMessage(
+                        'فشل في إعادة تعيين كلمة المرور.',
+                        'Failed to reset password.'
+                    )
+                );
+            }
         } catch (ValidationException $e) {
             return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {

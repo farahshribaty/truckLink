@@ -12,6 +12,7 @@ use Exception;
 use Illuminate\Support\Str;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use App\Notifications\AdminPasswordResetNotification;
 
 class AdminAuthService
 {
@@ -230,7 +231,7 @@ class AdminAuthService
         ];
     }
     
-    /**
+ /**
      * Request password reset for an admin.
      *
      * @param string $email
@@ -239,41 +240,73 @@ class AdminAuthService
      */
     public function forgotPassword(string $email): array
     {
-        $user = User::where('email', $email)
-            ->where('is_super_admin', true)
-            ->first();
+        try {
+            $user = User::where('email', $email)
+                ->where('is_super_admin', true)
+                ->first();
+                
+            if (!$user) {
+                throw ValidationException::withMessages([
+                    'email' => [
+                        LanguageHelper::getMessage(
+                            'لا يمكننا العثور على مستخدم بهذا البريد الإلكتروني.',
+                            'We cannot find a user with that email address.'
+                        )
+                    ],
+                ]);
+            }
             
-        if (!$user) {
-            throw ValidationException::withMessages([
-                'email' => [
-                    LanguageHelper::getMessage(
-                        'لا يمكننا العثور على مستخدم بهذا البريد الإلكتروني.',
-                        'We cannot find a user with that email address.'
-                    )
-                ],
-            ]);
+            $token = Str::random(60);
+            
+            DB::table('password_reset_tokens')->updateOrInsert(
+                ['email' => $user->email],
+                [
+                    'token' => Hash::make($token),
+                    'created_at' => now()
+                ]
+            );
+            
+            // إرسال بريد إلكتروني مع رابط إعادة تعيين كلمة المرور
+            try {
+                $user->notify(new AdminPasswordResetNotification($token));
+                
+                Log::info("Admin password reset link sent successfully to: {$email}");
+                
+                return [
+                    'success' => true,
+                    'message' => LanguageHelper::getMessage(
+                        'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.',
+                        'Password reset link has been sent to your email.'
+                    ),
+                    'email' => $user->email
+                ];
+            } catch (\Exception $e) {
+                Log::error("Failed to send admin password reset email: " . $e->getMessage());
+                
+                return [
+                    'success' => false,
+                    'message' => LanguageHelper::getMessage(
+                        'فشل في إرسال رابط إعادة تعيين كلمة المرور.',
+                        'Failed to send password reset link.'
+                    ),
+                    'email' => $user->email,
+                    'error' => $e->getMessage()
+                ];
+            }
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            Log::error("Error in admin forgotPassword: " . $e->getMessage());
+            
+            return [
+                'success' => false,
+                'message' => LanguageHelper::getMessage(
+                    'حدث خطأ أثناء معالجة طلب إعادة تعيين كلمة المرور.',
+                    'An error occurred while processing the password reset request.'
+                ),
+                'error' => $e->getMessage()
+            ];
         }
-        
-        $token = Str::random(60);
-        
-        DB::table('password_reset_tokens')->updateOrInsert(
-            ['email' => $user->email],
-            [
-                'token' => Hash::make($token),
-                'created_at' => now()
-            ]
-        );
-        
-        // Email sending logic would go here
-        
-        return [
-            'message' => LanguageHelper::getMessage(
-                'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.',
-                'Password reset link has been sent to your email.'
-            ),
-            'token' => $token, 
-            'email' => $user->email
-        ];
     }
     
     /**
@@ -287,80 +320,93 @@ class AdminAuthService
      */
     public function resetPassword(string $email, string $token, string $password): array
     {
-        // Find token record
-        $tokenRecord = DB::table('password_reset_tokens')
-            ->where('email', $email)
-            ->first();
-            
-        if (!$tokenRecord) {
-            throw ValidationException::withMessages([
-                'token' => [
-                    LanguageHelper::getMessage(
+        try {
+            // التحقق من وجود الرمز
+            $tokenRecord = DB::table('password_reset_tokens')
+                ->where('email', $email)
+                ->first();
+                
+            if (!$tokenRecord) {
+                return [
+                    'success' => false,
+                    'message' => LanguageHelper::getMessage(
                         'رمز إعادة التعيين غير صالح أو منتهي الصلاحية.',
                         'This password reset token is invalid or has expired.'
                     )
-                ],
-            ]);
-        }
-        
-        // Check if token is valid
-        if (!Hash::check($token, $tokenRecord->token)) {
-            throw ValidationException::withMessages([
-                'token' => [
-                    LanguageHelper::getMessage(
+                ];
+            }
+            
+            // التحقق من صحة الرمز
+            $validToken = Hash::check($token, $tokenRecord->token);
+            if (!$validToken) {
+                Log::info("Invalid token for admin email: {$email}");
+                
+                return [
+                    'success' => false,
+                    'message' => LanguageHelper::getMessage(
                         'رمز إعادة التعيين غير صالح.',
                         'This password reset token is invalid.'
                     )
-                ],
-            ]);
-        }
-        
-        // Check if token is expired (1 hour)
-        if (Carbon::parse($tokenRecord->created_at)->addHour()->isPast()) {
-            DB::table('password_reset_tokens')->where('email', $email)->delete();
+                ];
+            }
             
-            throw ValidationException::withMessages([
-                'token' => [
-                    LanguageHelper::getMessage(
+            // التحقق من صلاحية الرمز (1 ساعة)
+            if (Carbon::parse($tokenRecord->created_at)->addHour()->isPast()) {
+                DB::table('password_reset_tokens')->where('email', $email)->delete();
+                
+                return [
+                    'success' => false,
+                    'message' => LanguageHelper::getMessage(
                         'رمز إعادة التعيين منتهي الصلاحية.',
                         'This password reset token has expired.'
                     )
-                ],
-            ]);
-        }
-        
-        // Find the user
-        $user = User::where('email', $email)
-            ->where('is_super_admin', true)
-            ->first();
+                ];
+            }
             
-        if (!$user) {
-            throw ValidationException::withMessages([
-                'email' => [
-                    LanguageHelper::getMessage(
+            // البحث عن المستخدم
+            $user = User::where('email', $email)
+                ->where('is_super_admin', true)
+                ->first();
+                
+            if (!$user) {
+                return [
+                    'success' => false,
+                    'message' => LanguageHelper::getMessage(
                         'لا يمكننا العثور على مستخدم بهذا البريد الإلكتروني.',
                         'We cannot find a user with that email address.'
                     )
-                ],
-            ]);
+                ];
+            }
+            
+            // تحديث كلمة المرور
+            $user->password = Hash::make($password);
+            $user->save();
+            
+            // حذف الرمز
+            DB::table('password_reset_tokens')->where('email', $email)->delete();
+            
+            // إلغاء جميع الرموز المميزة
+            $user->tokens()->delete();
+            
+            return [
+                'success' => true,
+                'message' => LanguageHelper::getMessage(
+                    'تم إعادة تعيين كلمة المرور بنجاح.',
+                    'Password has been reset successfully.'
+                )
+            ];
+        } catch (\Exception $e) {
+            Log::error("Error in admin resetPassword: " . $e->getMessage());
+            
+            return [
+                'success' => false,
+                'message' => LanguageHelper::getMessage(
+                    'حدث خطأ أثناء إعادة تعيين كلمة المرور.',
+                    'An error occurred while resetting the password.'
+                ),
+                'error' => $e->getMessage()
+            ];
         }
-        
-        // Update password
-        $user->password = Hash::make($password);
-        $user->save();
-        
-        // Delete token
-        DB::table('password_reset_tokens')->where('email', $email)->delete();
-        
-        // Revoke all tokens
-        $user->tokens()->delete();
-        
-        return [
-            'message' => LanguageHelper::getMessage(
-                'تم إعادة تعيين كلمة المرور بنجاح.',
-                'Password has been reset successfully.'
-            ),
-        ];
     }
     
     /**
