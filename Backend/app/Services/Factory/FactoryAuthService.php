@@ -19,9 +19,23 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\Authentication\Factory\EmployeeRequest;
+use App\Services\Factory\PasswordResetService;
 
 class FactoryAuthService
 {
+
+    protected $passwordResetService;
+    
+    /**
+     * Create a new service instance.
+     *
+     * @param PasswordResetService $passwordResetService
+     * @return void
+     */
+    public function __construct(PasswordResetService $passwordResetService)
+    {
+        $this->passwordResetService = $passwordResetService;
+    }
     /**
      * Register a new factory account with its admin user.
      *
@@ -488,79 +502,99 @@ class FactoryAuthService
         return true;
     }
     
-    /**
-     * Request password reset for user.
-     *
-     * @param array $credentials
-     * @return array
-     */
     public function forgotPassword(array $credentials): array
     {
-        $user = FactoryUser::where('email', $credentials['email'])
-            ->where('user_name', $credentials['user_name'])
-            ->first();
+        try {
+            // Validate email exists
+            $user = FactoryUser::where('email', $credentials['email'])->first();
+                
+            if (!$user) {
+                throw ValidationException::withMessages([
+                    'email' => [
+                        LanguageHelper::getMessage(
+                            'لا يمكننا العثور على مستخدم بهذا البريد الإلكتروني.',
+                            'We cannot find a user with that email address.'
+                        )
+                    ],
+                ]);
+            }
             
-        if (!$user) {
-            throw ValidationException::withMessages([
-                'credentials' => [
-                    LanguageHelper::getMessage(
-                        'لا يمكننا العثور على مستخدم بهذه البيانات.',
-                        'We cannot find a user with these credentials.'
-                    )
-                ],
-            ]);
+            // Send password reset link via email
+            try {
+                $this->passwordResetService->sendResetLink($credentials['email'], 'factory');
+                
+                // If we get here, it means no exception was thrown, so the email was sent successfully
+                Log::info("Password reset link sent successfully to: {$credentials['email']}");
+                
+                return [
+                    'success' => true, // Force success to true
+                    'message' => LanguageHelper::getMessage(
+                        'تم إرسال رابط إعادة تعيين كلمة المرور بنجاح.',
+                        'Password reset link has been sent to your email.'
+                    ),
+                    'email' => $user->email
+                ];
+            } catch (\Exception $e) {
+                Log::error("Failed to send password reset email: " . $e->getMessage());
+                
+                return [
+                    'success' => false,
+                    'message' => LanguageHelper::getMessage(
+                        'فشل في إرسال رابط إعادة تعيين كلمة المرور.',
+                        'Failed to send password reset link.'
+                    ),
+                    'email' => $user->email,
+                    'error' => $e->getMessage()
+                ];
+            }
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            Log::error("Error in forgotPassword: " . $e->getMessage());
+            
+            return [
+                'success' => false,
+                'message' => LanguageHelper::getMessage(
+                    'حدث خطأ أثناء معالجة طلب إعادة تعيين كلمة المرور.',
+                    'An error occurred while processing the password reset request.'
+                ),
+                'error' => $e->getMessage()
+            ];
         }
-        
-        // Generate and send reset code to user's phone
-        $this->sendResetCodeToPhone($user);
-        
-        return [
-            'message' => LanguageHelper::getMessage(
-                'تم إرسال رمز إعادة التعيين إلى رقم الهاتف المسجل.',
-                'Reset code has been sent to your registered phone number.'
-            ),
-            'email' => $user->email
-        ];
     }
     
     /**
-     * Reset user password.
+     * Reset factory user password.
      *
      * @param array $data
      * @return array
      */
     public function resetPassword(array $data): array
     {
-        $user = FactoryUser::where('email', $data['email'])->first();
-        
-        if (!$user) {
-            throw ValidationException::withMessages([
-                'email' => [
-                    LanguageHelper::getMessage(
-                        'البريد الإلكتروني غير صحيح.',
-                        'The email is invalid.'
-                    )
-                ],
-            ]);
+        try {
+            // Reset password using the common service
+            $result = $this->passwordResetService->resetPassword($data, 'factory');
+            
+            // Ensure the success status matches the message
+            $isSuccessMessage = str_contains($result['message'] ?? '', 'تم إعادة تعيين') || 
+                               str_contains($result['message'] ?? '', 'reset successfully');
+            
+            return [
+                'success' => $isSuccessMessage, // Ensure this is correctly set
+                'message' => $result['message']
+            ];
+        } catch (\Exception $e) {
+            Log::error("Error in resetPassword: " . $e->getMessage());
+            
+            return [
+                'success' => false,
+                'message' => LanguageHelper::getMessage(
+                    'حدث خطأ أثناء إعادة تعيين كلمة المرور.',
+                    'An error occurred while resetting the password.'
+                ),
+                'error' => $e->getMessage()
+            ];
         }
-        
-        // Verify code
-        $this->verifyResetCode($user, $data['verification_code']);
-        
-        // Update password
-        $user->password = Hash::make($data['new_password']);
-        $user->save();
-        
-        // Delete all tokens
-        DB::table('password_reset_tokens')->where('email', $user->email)->delete();
-        $user->tokens()->delete();
-        
-        return [
-            'message' => LanguageHelper::getMessage(
-                'تم تغيير كلمة المرور بنجاح. يمكنك الآن تسجيل الدخول باستخدام كلمة المرور الجديدة.',
-                'Password changed successfully. You can now login with your new password.'
-            ),
-        ];
     }
     
     /**

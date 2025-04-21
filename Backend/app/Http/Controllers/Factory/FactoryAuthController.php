@@ -137,7 +137,7 @@ class FactoryAuthController extends Controller
         }
     }
     
-    /**
+   /**
      * Request password reset.
      *
      * @param ForgotPasswordRequest $request
@@ -147,17 +147,28 @@ class FactoryAuthController extends Controller
     {
         try {
             $result = $this->factoryAuthService->forgotPassword([
-                'email' => $request->email,
-                'user_name' => $request->user_name,
+                'email' => $request->email
             ]);
             
-            return ResponseHelper::success($result['message'], ['email' => $result['email']]);
+            // Check if the message indicates success (contains specific success text)
+            $isSuccessMessage = str_contains($result['message'], 'تم إرسال رابط') || 
+                               str_contains($result['message'], 'sent successfully');
+            
+            // Force success status to match the message content
+            if ($isSuccessMessage) {
+                return ResponseHelper::success($result['message'], ['email' => $result['email'] ?? $request->email]);
+            } else {
+                return ResponseHelper::error(
+                    message: $result['message'] ?? 'فشل في إرسال رابط إعادة تعيين كلمة المرور',
+                    data: ['email' => $request->email]
+                );
+            }
         } catch (ValidationException $e) {
             return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
             return ResponseHelper::localizedError(
-                'فشل في إرسال رمز إعادة التعيين',
-                'Failed to send reset code',
+                'فشل في إرسال رابط إعادة تعيين كلمة المرور',
+                'Failed to send password reset link',
                 null,
                 ['error' => $e->getMessage()]
             );
@@ -174,12 +185,23 @@ class FactoryAuthController extends Controller
     {
         try {
             $result = $this->factoryAuthService->resetPassword([
+                'token' => $request->token,
                 'email' => $request->email,
-                'verification_code' => $request->verification_code,
-                'new_password' => $request->new_password,
+                'password' => $request->password,
             ]);
             
-            return ResponseHelper::success($result['message']);
+            // Check if the message indicates success (contains specific success text)
+            $isSuccessMessage = str_contains($result['message'], 'تم إعادة تعيين') || 
+                               str_contains($result['message'], 'reset successfully');
+            
+            // Force success status to match the message content
+            if ($isSuccessMessage) {
+                return ResponseHelper::success($result['message']);
+            } else {
+                return ResponseHelper::error(
+                    message: $result['message'] ?? 'فشل في إعادة تعيين كلمة المرور'
+                );
+            }
         } catch (ValidationException $e) {
             return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
@@ -191,7 +213,6 @@ class FactoryAuthController extends Controller
             );
         }
     }
-    
     /**
      * Change password of authenticated user.
      *
