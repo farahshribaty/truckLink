@@ -13,11 +13,15 @@ return new class extends Migration
     {
         Schema::create('shipping_companies', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('shipping_company_user_id')->constrained('shipping_company_users')->onDelete('cascade');
+            $table->foreignId('shipping_company_user_id')->constrained()->cascadeOnDelete();
             $table->string('company_name', 45);
             $table->string('company_image', 255)->nullable();
             $table->string('description', 255)->nullable();
-            $table->string('license', 45);
+            $table->tinyInteger('start_day')->unsigned()->nullable();
+            $table->tinyInteger('end_day')->unsigned()->nullable();
+            $table->time('start_hour')->nullable();
+            $table->time('end_hour')->nullable();
+            $table->json('contact_numbers')->nullable();
             $table->string('shipping_type', 45);
             $table->timestamps();
             

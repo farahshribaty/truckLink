@@ -29,8 +29,16 @@ class ShippingCompany extends Model
         'company_name',
         'company_image',
         'description',
-        'license',
+        'start_day',
+        'end_day',
+        'start_hour',
+        'end_hour',
+        'contact_numbers',
         'shipping_type',
+    ];
+
+    protected $casts = [
+        'contact_numbers' => 'array'
     ];
 
     /**
@@ -59,7 +67,10 @@ class ShippingCompany extends Model
         return $this->hasMany(ShippingCompanyFile::class, 'shipping_company_id');
     }
 
-
+    public function branches(): HasMany
+    {
+        return $this->hasMany(Branch::class, 'shipping_company_id');
+    }
 
     /**
      * Get the company image URL.
