@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Passport\HasApiTokens;
-use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Database\Eloquent\Builder;
 
 class ShippingCompanyUser extends Authenticatable
@@ -27,6 +26,7 @@ class ShippingCompanyUser extends Authenticatable
     protected $fillable = [
         'first_name',
         'last_name',
+        'email',
         'phone',
         'location',
         'user_name',
@@ -35,6 +35,7 @@ class ShippingCompanyUser extends Authenticatable
         'is_verified',
         'is_blocked',
         'is_company',
+        'manager_id'
     ];
 
     /**
@@ -134,16 +135,5 @@ class ShippingCompanyUser extends Authenticatable
     {
         return static::where('phone', $phone)->first();
     }
-
-    /**
-     * Customize the token model
-     */
-    public function createToken(string $name, array $abilities = ['*'])
-    {
-        if (app()->bound(PersonalAccessToken::class)) {
-            return $this->createTokenUsingPersonalAccessToken($name, $abilities);
-        }
-
-        return $this->createTokenUsingPassport($name, $abilities);
-    }
+    
 }
