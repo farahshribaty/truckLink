@@ -8,6 +8,7 @@ use App\Helpers\ResponseHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Exception;
+use App\Http\Requests\Factory\UploadDocumentRequest;
 
 class FactoryDocumentController extends Controller
 {
@@ -26,23 +27,19 @@ class FactoryDocumentController extends Controller
     /**
      * Download a factory document.
      *
-     * @param string|int $fileId
-     * @param Request $request
-     * @return \Illuminate\Http\Response
+     * @param int $fileId
+     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
      */
-    public function downloadDocument($fileId, Request $request)
+    public function downloadDocument(int $fileId)
     {
         try {
-            // Ensure fileId is an integer
-            $fileId = (int) $fileId;
-            
             $result = $this->documentService->getDocumentForDownload($fileId);
             
             // If success is false, return error response
             if (!$result['success']) {
                 return ResponseHelper::error(
-                    message: $result['message'] ?? 'Failed to download document',
-                    data: isset($result['error']) ? ['error' => $result['error']] : null
+                    'messages.document_download_failed',
+                    isset($result['error']) ? ['error' => $result['error']] : null
                 );
             }
             
@@ -61,9 +58,8 @@ class FactoryDocumentController extends Controller
                 ]
             );
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في تحميل الملف',
-                'Failed to download document',
+            return ResponseHelper::error(
+                'messages.document_download_failed',
                 null,
                 ['error' => $e->getMessage()]
             );
@@ -73,18 +69,13 @@ class FactoryDocumentController extends Controller
     /**
      * Upload a factory document.
      *
-     * @param Request $request
+     * @param UploadDocumentRequest $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function uploadDocument(Request $request)
+    public function uploadDocument(UploadDocumentRequest $request)
     {
         try {
-            // Validate request
-            $validated = $request->validate([
-                'file' => 'required|file|max:10240', // 10MB max
-                'file_type' => 'required|string|in:commercial_record,license,certificate,other',
-            ]);
-            
+            $validated = $request->validated();
             $user = Auth::guard('factory')->user();
             
             $result = $this->documentService->uploadDocument(
@@ -95,19 +86,18 @@ class FactoryDocumentController extends Controller
             
             if (!$result['success']) {
                 return ResponseHelper::error(
-                    message: $result['message'],
-                    data: isset($result['error']) ? ['error' => $result['error']] : null
+                    'messages.document_upload_failed',
+                    isset($result['error']) ? ['error' => $result['error']] : null
                 );
             }
             
             return ResponseHelper::success(
-                message: $result['message'],
-                data: ['file' => $result['file']]
+                'messages.document_uploaded',
+                ['file' => $result['file']]
             );
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في رفع الملف',
-                'Failed to upload document',
+            return ResponseHelper::error(
+                'messages.document_upload_failed',
                 null,
                 ['error' => $e->getMessage()]
             );
@@ -117,30 +107,25 @@ class FactoryDocumentController extends Controller
     /**
      * Delete a factory document.
      *
-     * @param string|int $fileId
-     * @param Request $request
+     * @param int $fileId
      * @return \Illuminate\Http\JsonResponse
      */
-    public function deleteDocument($fileId, Request $request)
+    public function deleteDocument(int $fileId)
     {
         try {
-            // Ensure fileId is an integer
-            $fileId = (int) $fileId;
-            
             $result = $this->documentService->deleteDocument($fileId);
             
             if (!$result['success']) {
                 return ResponseHelper::error(
-                    message: $result['message'],
-                    data: isset($result['error']) ? ['error' => $result['error']] : null
+                    'messages.document_deletion_failed',
+                    isset($result['error']) ? ['error' => $result['error']] : null
                 );
             }
             
-            return ResponseHelper::success($result['message']);
+            return ResponseHelper::success('messages.document_deleted');
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في حذف الملف',
-                'Failed to delete document',
+            return ResponseHelper::error(
+                'messages.document_deletion_failed',
                 null,
                 ['error' => $e->getMessage()]
             );
@@ -150,23 +135,19 @@ class FactoryDocumentController extends Controller
     /**
      * View a factory document (stream response).
      *
-     * @param string|int $fileId
-     * @param Request $request
-     * @return \Illuminate\Http\Response
+     * @param int $fileId
+     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
      */
-    public function viewDocument($fileId, Request $request)
+    public function viewDocument(int $fileId)
     {
         try {
-            // Ensure fileId is an integer
-            $fileId = (int) $fileId;
-            
             $result = $this->documentService->getDocumentForDownload($fileId);
             
             // If success is false, return error response
             if (!$result['success']) {
                 return ResponseHelper::error(
-                    message: $result['message'] ?? 'Failed to view document',
-                    data: isset($result['error']) ? ['error' => $result['error']] : null
+                    'messages.document_view_failed',
+                    isset($result['error']) ? ['error' => $result['error']] : null
                 );
             }
             
@@ -183,9 +164,8 @@ class FactoryDocumentController extends Controller
                 ]
             );
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في عرض الملف',
-                'Failed to view document',
+            return ResponseHelper::error(
+                'messages.document_view_failed',
                 null,
                 ['error' => $e->getMessage()]
             );

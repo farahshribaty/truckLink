@@ -191,6 +191,22 @@ return [
     |
     */
 
-    'attributes' => [],
+    'attributes' => [
+        'name' => 'Name',
+        'email' => 'Email Address',
+        'password' => 'Password',
+        'password_confirmation' => 'Password Confirmation',
+        'current_password' => 'Current Password',
+        'phone' => 'Phone Number',
+        'is_active' => 'Active Status',
+        'approved' => 'Approval Status',
+        'reason' => 'Reason',
+        'notes' => 'Notes',
+        'title' => 'Title',
+        'message' => 'Message',
+        'type' => 'Type',
+        'active_status' => 'Active Status',
+        'token' => 'Verification Token',
+    ],
 
 ];

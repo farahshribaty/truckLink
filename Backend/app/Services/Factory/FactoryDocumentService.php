@@ -3,11 +3,8 @@
 namespace App\Services\Factory;
 
 use App\Models\FactoryFile;
-use App\Helpers\LanguageHelper;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
-use Symfony\Component\HttpFoundation\StreamedResponse;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Exception;
 
 class FactoryDocumentService
@@ -16,9 +13,9 @@ class FactoryDocumentService
      * Get a factory document for download.
      *
      * @param int $fileId
-     * @return array|BinaryFileResponse
+     * @return array
      */
-    public function getDocumentForDownload(int $fileId)
+    public function getDocumentForDownload(int $fileId): array
     {
         try {
             // Find the file
@@ -38,10 +35,7 @@ class FactoryDocumentService
                     Log::warning("File not found in storage: {$file->file_path} on disk {$disk}");
                     return [
                         'success' => false,
-                        'message' => LanguageHelper::getMessage(
-                            'الملف غير موجود في التخزين',
-                            'File not found in storage'
-                        )
+                        'message' => __('messages.document_not_found')
                     ];
                 }
             }
@@ -61,7 +55,6 @@ class FactoryDocumentService
             Log::info("Document download successful. File ID: {$fileId}, Path: {$file->file_path}");
             
             // Return the file as a download response
-            // This will be handled specially in the controller
             return [
                 'success' => true,
                 'file_path' => $filePath,
@@ -73,10 +66,7 @@ class FactoryDocumentService
             
             return [
                 'success' => false,
-                'message' => LanguageHelper::getMessage(
-                    'فشل في تحميل الملف',
-                    'Failed to download document'
-                ),
+                'message' => __('messages.document_download_failed'),
                 'error' => $e->getMessage()
             ];
         }
@@ -144,10 +134,7 @@ class FactoryDocumentService
             if (!$file->isValid()) {
                 return [
                     'success' => false,
-                    'message' => LanguageHelper::getMessage(
-                        'الملف غير صالح',
-                        'Invalid file'
-                    )
+                    'message' => __('messages.document_invalid')
                 ];
             }
             
@@ -169,10 +156,7 @@ class FactoryDocumentService
             if (!$filePath) {
                 return [
                     'success' => false,
-                    'message' => LanguageHelper::getMessage(
-                        'فشل في تخزين الملف',
-                        'Failed to store file'
-                    )
+                    'message' => __('messages.document_storage_failed')
                 ];
             }
             
@@ -189,10 +173,7 @@ class FactoryDocumentService
             
             return [
                 'success' => true,
-                'message' => LanguageHelper::getMessage(
-                    'تم رفع الملف بنجاح',
-                    'File uploaded successfully'
-                ),
+                'message' => __('messages.document_uploaded'),
                 'file' => $fileRecord
             ];
         } catch (Exception $e) {
@@ -200,10 +181,7 @@ class FactoryDocumentService
             
             return [
                 'success' => false,
-                'message' => LanguageHelper::getMessage(
-                    'فشل في رفع الملف',
-                    'Failed to upload document'
-                ),
+                'message' => __('messages.document_upload_failed'),
                 'error' => $e->getMessage()
             ];
         }
@@ -239,20 +217,14 @@ class FactoryDocumentService
             
             return [
                 'success' => true,
-                'message' => LanguageHelper::getMessage(
-                    'تم حذف الملف بنجاح',
-                    'File deleted successfully'
-                )
+                'message' => __('messages.document_deleted')
             ];
         } catch (Exception $e) {
             Log::error("Error deleting document: " . $e->getMessage());
             
             return [
                 'success' => false,
-                'message' => LanguageHelper::getMessage(
-                    'فشل في حذف الملف',
-                    'Failed to delete document'
-                ),
+                'message' => __('messages.document_deletion_failed'),
                 'error' => $e->getMessage()
             ];
         }

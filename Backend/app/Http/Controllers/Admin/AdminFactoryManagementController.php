@@ -5,15 +5,19 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\Factory\FactoryAuthService;
 use App\Helpers\ResponseHelper;
-use App\Helpers\LanguageHelper;
 use Illuminate\Http\Request;
-use App\Services\Admin\FactoriesManagementService;
 use Illuminate\Support\Facades\Auth;
 use Exception;
 use App\Models\Factory;
 use App\Models\FactoryFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use App\Services\Admin\FactoriesManagementService;
+use App\Http\Requests\Admin\VerifyFactoryRequest;
+use App\Http\Requests\Admin\BlockUserRequest;
+use App\Http\Requests\Admin\SendFactoryNotificationRequest;
+use App\Http\Requests\Admin\SendEmployeeNotificationRequest;
+use App\Http\Requests\Admin\UpdateFactoryStatusRequest;
 
 class AdminFactoryManagementController extends Controller
 {
@@ -45,7 +49,7 @@ class AdminFactoryManagementController extends Controller
             
             $result = $this->adminFactoryService->getPendingVerifications($options);
             
-            return ResponseHelper::success($result['message'], [
+            return ResponseHelper::success('messages.pending_verifications_fetched', [
                 'factories' => $result['factories'],
                 'total' => $result['total'],
                 'per_page' => $result['per_page'],
@@ -53,12 +57,7 @@ class AdminFactoryManagementController extends Controller
                 'last_page' => $result['last_page'],
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في جلب طلبات التحقق',
-                'Failed to fetch verification requests',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.fetch_verification_requests_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -66,17 +65,13 @@ class AdminFactoryManagementController extends Controller
      * Verify a factory.
      *
      * @param int $factoryId
-     * @param Request $request
+     * @param VerifyFactoryRequest $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function verifyFactory(int $factoryId, Request $request)
+    public function verifyFactory(int $factoryId, VerifyFactoryRequest $request)
     {
         try {
-            // Validate request
-            $validatedData = $request->validate([
-                'approved' => 'required|boolean',
-                'notes' => 'nullable|string|max:500',
-            ]);
+            $validatedData = $request->validated();
             
             $result = $this->adminFactoryService->verifyFactory(
                 $factoryId,
@@ -84,19 +79,12 @@ class AdminFactoryManagementController extends Controller
                 $validatedData['notes'] ?? null
             );
             
-            return ResponseHelper::success($result['message'], [
+            return ResponseHelper::success('messages.factory_verification_success', [
                 'factory' => $result['factory'],
                 'admin' => $result['admin'],
             ]);
-        } catch (ValidationException $e) {
-            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في عملية التحقق',
-                'Verification process failed',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.verification_process_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -104,34 +92,24 @@ class AdminFactoryManagementController extends Controller
      * Block a factory user.
      *
      * @param int $userId
-     * @param Request $request
+     * @param BlockUserRequest $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function blockUser(int $userId, Request $request)
+    public function blockUser(int $userId, BlockUserRequest $request)
     {
         try {
-            // Validate request
-            $validatedData = $request->validate([
-                'reason' => 'nullable|string|max:500',
-            ]);
+            $validatedData = $request->validated();
             
             $result = $this->adminFactoryService->blockFactoryUser(
                 $userId,
                 $validatedData['reason'] ?? null
             );
             
-            return ResponseHelper::success($result['message'], [
+            return ResponseHelper::success('messages.user_blocked_success', [
                 'user' => $result['user'],
             ]);
-        } catch (ValidationException $e) {
-            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في حظر المستخدم',
-                'Failed to block user',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.user_block_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -139,24 +117,18 @@ class AdminFactoryManagementController extends Controller
      * Unblock a factory user.
      *
      * @param int $userId
-     * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function unblockUser(int $userId, Request $request)
+    public function unblockUser(int $userId)
     {
         try {
             $result = $this->adminFactoryService->unblockFactoryUser($userId);
             
-            return ResponseHelper::success($result['message'], [
+            return ResponseHelper::success('messages.user_unblocked_success', [
                 'user' => $result['user'],
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في إلغاء حظر المستخدم',
-                'Failed to unblock user',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.user_unblock_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -181,7 +153,7 @@ class AdminFactoryManagementController extends Controller
             
             $result = $this->adminFactoryService->getAllFactories($filters);
             
-            return ResponseHelper::success($result['message'], [
+            return ResponseHelper::success('messages.factories_fetched', [
                 'factories' => $result['factories'],
                 'total' => $result['total'],
                 'per_page' => $result['per_page'],
@@ -189,12 +161,7 @@ class AdminFactoryManagementController extends Controller
                 'last_page' => $result['last_page'],
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في جلب المصانع',
-                'Failed to fetch factories',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.factories_fetch_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -202,26 +169,20 @@ class AdminFactoryManagementController extends Controller
      * Get factory details.
      *
      * @param int $factoryId
-     * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function getFactoryDetails(int $factoryId, Request $request)
+    public function getFactoryDetails(int $factoryId)
     {
         try {
             $result = $this->adminFactoryService->getFactoryDetails($factoryId);
             
-            return ResponseHelper::success($result['message'], [
+            return ResponseHelper::success('messages.factory_details_fetched', [
                 'factory' => $result['factory'],
                 'commercial_records' => $result['commercial_records'],
                 'verification_status' => $result['verification_status'],
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في جلب تفاصيل المصنع',
-                'Failed to fetch factory details',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.factory_details_fetch_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -229,25 +190,19 @@ class AdminFactoryManagementController extends Controller
      * Get factory rejection history.
      *
      * @param int $factoryId
-     * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function getRejectionHistory(int $factoryId, Request $request)
+    public function getRejectionHistory(int $factoryId)
     {
         try {
             $result = $this->adminFactoryService->getFactoryRejectionHistory($factoryId);
             
-            return ResponseHelper::success($result['message'], [
+            return ResponseHelper::success('messages.rejection_history_fetched', [
                 'rejections' => $result['rejections'],
                 'factory' => $result['factory'],
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في جلب سجل الرفض',
-                'Failed to fetch rejection history',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.rejection_history_fetch_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -272,12 +227,7 @@ class AdminFactoryManagementController extends Controller
             return response()->download($result['file_path'], $result['file_name'])
                 ->deleteFileAfterSend(true);
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في تصدير بيانات المصانع',
-                'Failed to export factories data',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.factories_export_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -294,17 +244,12 @@ class AdminFactoryManagementController extends Controller
             
             $result = $this->adminFactoryService->getFactoryStatistics($period);
             
-            return ResponseHelper::success($result['message'], [
+            return ResponseHelper::success('messages.factory_statistics_fetched', [
                 'statistics' => $result['statistics'],
                 'period' => $period,
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في جلب إحصائيات المصانع',
-                'Failed to fetch factory statistics',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.factory_statistics_fetch_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -312,25 +257,19 @@ class AdminFactoryManagementController extends Controller
      * Get factory commercial records.
      *
      * @param int $factoryId
-     * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function getFactoryCommercialRecords(int $factoryId, Request $request)
+    public function getFactoryCommercialRecords(int $factoryId)
     {
         try {
             $result = $this->adminFactoryService->getFactoryCommercialRecords($factoryId);
             
-            return ResponseHelper::success($result['message'], [
+            return ResponseHelper::success('messages.commercial_records_fetched', [
                 'commercial_records' => $result['commercial_records'],
                 'factory' => $result['factory'],
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في جلب السجلات التجارية',
-                'Failed to fetch commercial records',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.commercial_records_fetch_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -338,29 +277,20 @@ class AdminFactoryManagementController extends Controller
      * View factory document.
      *
      * @param int $fileId
-     * @param Request $request
      * @return \Symfony\Component\HttpFoundation\BinaryFileResponse|\Illuminate\Http\JsonResponse
      */
-    public function viewFactoryDocument(int $fileId, Request $request)
+    public function viewFactoryDocument(int $fileId)
     {
         try {
             $file = FactoryFile::findOrFail($fileId);
             
             if (!Storage::exists($file->file_path)) {
-                throw new Exception(LanguageHelper::getMessage(
-                    'الملف غير موجود',
-                    'File not found'
-                ));
+                throw new Exception(__('messages.file_not_found'));
             }
             
             return response()->file(storage_path('app/' . $file->file_path));
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في عرض الملف',
-                'Failed to view document',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.document_view_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -368,29 +298,20 @@ class AdminFactoryManagementController extends Controller
      * Download factory document.
      *
      * @param int $fileId
-     * @param Request $request
      * @return \Symfony\Component\HttpFoundation\BinaryFileResponse|\Illuminate\Http\JsonResponse
      */
-    public function downloadFactoryDocument(int $fileId, Request $request)
+    public function downloadFactoryDocument(int $fileId)
     {
         try {
             $file = FactoryFile::findOrFail($fileId);
             
             if (!Storage::exists($file->file_path)) {
-                throw new Exception(LanguageHelper::getMessage(
-                    'الملف غير موجود',
-                    'File not found'
-                ));
+                throw new Exception(__('messages.file_not_found'));
             }
             
             return response()->download(storage_path('app/' . $file->file_path));
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في تحميل الملف',
-                'Failed to download document',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.document_download_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -398,25 +319,19 @@ class AdminFactoryManagementController extends Controller
      * Get factory notifications.
      *
      * @param int $factoryId
-     * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function getFactoryNotifications(int $factoryId, Request $request)
+    public function getFactoryNotifications(int $factoryId)
     {
         try {
             $result = $this->adminFactoryService->getFactoryNotifications($factoryId);
             
-            return ResponseHelper::success($result['message'], [
+            return ResponseHelper::success('messages.notifications_fetched', [
                 'notifications' => $result['notifications'],
                 'factory' => $result['factory'],
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في جلب الإشعارات',
-                'Failed to fetch notifications',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.notifications_fetch_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -424,18 +339,13 @@ class AdminFactoryManagementController extends Controller
      * Send notification to factory.
      *
      * @param int $factoryId
-     * @param Request $request
+     * @param SendFactoryNotificationRequest $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function sendFactoryNotification(int $factoryId, Request $request)
+    public function sendFactoryNotification(int $factoryId, SendFactoryNotificationRequest $request)
     {
         try {
-            // Validate request
-            $validatedData = $request->validate([
-                'title' => 'required|string|max:255',
-                'message' => 'required|string|max:1000',
-                'type' => 'nullable|string|max:50',
-            ]);
+            $validatedData = $request->validated();
             
             $result = $this->adminFactoryService->sendFactoryNotification(
                 $factoryId,
@@ -444,19 +354,12 @@ class AdminFactoryManagementController extends Controller
                 $validatedData['type'] ?? 'admin_message'
             );
             
-            return ResponseHelper::success($result['message'], [
+            return ResponseHelper::success('messages.notification_sent', [
                 'notification' => $result['notification'],
                 'factory' => $result['factory'],
             ]);
-        } catch (ValidationException $e) {
-            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في إرسال الإشعار',
-                'Failed to send notification',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.notification_send_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -482,7 +385,7 @@ class AdminFactoryManagementController extends Controller
                 ]
             );
             
-            return ResponseHelper::success($result['message'], [
+            return ResponseHelper::success('messages.factory_employees_fetched', [
                 'employees' => $result['employees'],
                 'factory' => $result['factory'],
                 'total' => $result['total'],
@@ -491,12 +394,7 @@ class AdminFactoryManagementController extends Controller
                 'last_page' => $result['last_page'],
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في جلب موظفي المصنع',
-                'Failed to fetch factory employees',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.factory_employees_fetch_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -504,18 +402,13 @@ class AdminFactoryManagementController extends Controller
      * Add notification to employee.
      *
      * @param int $userId
-     * @param Request $request
+     * @param SendEmployeeNotificationRequest $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function sendEmployeeNotification(int $userId, Request $request)
+    public function sendEmployeeNotification(int $userId, SendEmployeeNotificationRequest $request)
     {
         try {
-            // Validate request
-            $validatedData = $request->validate([
-                'title' => 'required|string|max:255',
-                'message' => 'required|string|max:1000',
-                'type' => 'nullable|string|max:50',
-            ]);
+            $validatedData = $request->validated();
             
             $result = $this->adminFactoryService->sendEmployeeNotification(
                 $userId,
@@ -524,19 +417,12 @@ class AdminFactoryManagementController extends Controller
                 $validatedData['type'] ?? 'admin_message'
             );
             
-            return ResponseHelper::success($result['message'], [
+            return ResponseHelper::success('messages.employee_notification_sent', [
                 'notification' => $result['notification'],
                 'user' => $result['user'],
             ]);
-        } catch (ValidationException $e) {
-            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في إرسال الإشعار',
-                'Failed to send notification',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.notification_send_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -544,25 +430,45 @@ class AdminFactoryManagementController extends Controller
      * Get factory addresses.
      *
      * @param int $factoryId
-     * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function getFactoryAddresses(int $factoryId, Request $request)
+    public function getFactoryAddresses(int $factoryId)
     {
         try {
             $result = $this->adminFactoryService->getFactoryAddresses($factoryId);
             
-            return ResponseHelper::success($result['message'], [
+            return ResponseHelper::success('messages.factory_addresses_fetched', [
                 'addresses' => $result['addresses'],
                 'factory' => $result['factory'],
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في جلب عناوين المصنع',
-                'Failed to fetch factory addresses',
-                null,
-                ['error' => $e->getMessage()]
+            return ResponseHelper::error('messages.factory_addresses_fetch_failed', null, ['error' => $e->getMessage()]);
+        }
+    }
+    
+    /**
+     * Update factory status.
+     *
+     * @param int $factoryId
+     * @param UpdateFactoryStatusRequest $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function updateFactoryStatus(int $factoryId, UpdateFactoryStatusRequest $request)
+    {
+        try {
+            $validatedData = $request->validated();
+            
+            $result = $this->adminFactoryService->updateFactoryStatus(
+                $factoryId,
+                $validatedData['active_status'],
+                $validatedData['notes'] ?? null
             );
+            
+            return ResponseHelper::success('messages.factory_status_updated', [
+                'factory' => $result['factory'],
+            ]);
+        } catch (Exception $e) {
+            return ResponseHelper::error('messages.factory_status_update_failed', null, ['error' => $e->getMessage()]);
         }
     }
 }

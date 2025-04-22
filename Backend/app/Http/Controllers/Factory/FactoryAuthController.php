@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Factory;
 use App\Http\Controllers\Controller;
 use App\Services\Factory\FactoryAuthService;
 use App\Helpers\ResponseHelper;
-use App\Helpers\LanguageHelper;
 use App\Http\Requests\Authentication\Factory\LoginRequest;
 use App\Http\Requests\Authentication\Factory\RegisterRequest;
 use App\Http\Requests\Authentication\Factory\ForgotPasswordRequest;
@@ -65,7 +64,7 @@ class FactoryAuthController extends Controller
                 $request->hasFile('commercial_record') ? $request->file('commercial_record') : null
             );
             
-            return ResponseHelper::success($result['message'], [
+            return ResponseHelper::success('messages.factory_registered_success', [
                 'user' => $result['user'],
                 'factory' => $result['factory'],
                 'token' => $result['token']
@@ -73,12 +72,7 @@ class FactoryAuthController extends Controller
         } catch (ValidationException $e) {
             return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في تسجيل المصنع',
-                'Failed to register factory',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.factory_registration_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -96,48 +90,33 @@ class FactoryAuthController extends Controller
                 $request->password
             );
             
-            return ResponseHelper::localizedSuccess(
-                'تم تسجيل الدخول بنجاح',
-                'Logged in successfully',
-                $result
-            );
+            return ResponseHelper::success('messages.login_success', $result);
         } catch (ValidationException $e) {
             return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في تسجيل الدخول',
-                'Failed to login',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.login_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
     /**
      * Logout the authenticated user.
      *
-     * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function logout(Request $request)
+    public function logout()
     {
         try {
             $user = Auth::guard('factory')->user();
             
             $result = $this->factoryAuthService->logout($user);
             
-            return ResponseHelper::success($result['message']);
+            return ResponseHelper::success('messages.logout_success');
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في تسجيل الخروج',
-                'Failed to logout',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.logout_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
-   /**
+    /**
      * Request password reset.
      *
      * @param ForgotPasswordRequest $request
@@ -151,27 +130,19 @@ class FactoryAuthController extends Controller
             ]);
             
             // Check if the message indicates success (contains specific success text)
-            $isSuccessMessage = str_contains($result['message'], 'تم إرسال رابط') || 
-                               str_contains($result['message'], 'sent successfully');
+            $isSuccessMessage = str_contains($result['message'] ?? '', 'تم إرسال رابط') || 
+                               str_contains($result['message'] ?? '', 'sent successfully');
             
             // Force success status to match the message content
             if ($isSuccessMessage) {
-                return ResponseHelper::success($result['message'], ['email' => $result['email'] ?? $request->email]);
+                return ResponseHelper::success('messages.password_reset_link_sent', ['email' => $result['email'] ?? $request->email]);
             } else {
-                return ResponseHelper::error(
-                    message: $result['message'] ?? 'فشل في إرسال رابط إعادة تعيين كلمة المرور',
-                    data: ['email' => $request->email]
-                );
+                return ResponseHelper::error('messages.password_reset_link_failed', ['email' => $request->email]);
             }
         } catch (ValidationException $e) {
             return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في إرسال رابط إعادة تعيين كلمة المرور',
-                'Failed to send password reset link',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.password_reset_request_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -191,28 +162,22 @@ class FactoryAuthController extends Controller
             ]);
             
             // Check if the message indicates success (contains specific success text)
-            $isSuccessMessage = str_contains($result['message'], 'تم إعادة تعيين') || 
-                               str_contains($result['message'], 'reset successfully');
+            $isSuccessMessage = str_contains($result['message'] ?? '', 'تم إعادة تعيين') || 
+                               str_contains($result['message'] ?? '', 'reset successfully');
             
             // Force success status to match the message content
             if ($isSuccessMessage) {
-                return ResponseHelper::success($result['message']);
+                return ResponseHelper::success('messages.password_reset_success');
             } else {
-                return ResponseHelper::error(
-                    message: $result['message'] ?? 'فشل في إعادة تعيين كلمة المرور'
-                );
+                return ResponseHelper::error('messages.password_reset_failed');
             }
         } catch (ValidationException $e) {
             return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في إعادة تعيين كلمة المرور',
-                'Failed to reset password',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.password_reset_failed', null, ['error' => $e->getMessage()]);
         }
     }
+    
     /**
      * Change password of authenticated user.
      *
@@ -229,68 +194,47 @@ class FactoryAuthController extends Controller
                 'new_password' => $request->new_password,
             ]);
             
-            return ResponseHelper::success($result['message']);
+            return ResponseHelper::success('messages.password_changed');
         } catch (ValidationException $e) {
             return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في تغيير كلمة المرور',
-                'Failed to change password',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.password_change_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
     /**
      * Get authenticated user profile.
      *
-     * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function getProfile(Request $request)
+    public function getProfile()
     {
         try {
             $user = Auth::guard('factory')->user();
             
             $result = $this->factoryAuthService->getFactoryProfile($user);
             
-            return ResponseHelper::localizedSuccess(
-                'تم جلب الملف الشخصي بنجاح',
-                'Profile fetched successfully',
-                $result
-            );
+            return ResponseHelper::success('messages.profile_fetched', $result);
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في جلب الملف الشخصي',
-                'Failed to fetch profile',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.profile_fetch_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
     /**
      * Get verification status.
      *
-     * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function getVerificationStatus(Request $request)
+    public function getVerificationStatus()
     {
         try {
             $user = Auth::guard('factory')->user();
             
             $result = $this->factoryAuthService->getVerificationStatus($user);
             
-            return ResponseHelper::success($result['verification_message'], $result);
+            return ResponseHelper::success('messages.verification_status', $result);
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في جلب حالة التحقق',
-                'Failed to fetch verification status',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.verification_status_fetch_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -325,43 +269,32 @@ class FactoryAuthController extends Controller
             
             $result = $this->factoryAuthService->updateProfile($user, $userData, $factoryData);
             
-            return ResponseHelper::success($result['message'], [
+            return ResponseHelper::success('messages.profile_updated', [
                 'user' => $result['user'],
                 'factory' => $result['factory']
             ]);
         } catch (ValidationException $e) {
             return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في تحديث الملف الشخصي',
-                'Failed to update profile',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.profile_update_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
     /**
      * Delete authenticated user account.
      *
-     * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function deleteAccount(Request $request)
+    public function deleteAccount()
     {
         try {
             $user = Auth::guard('factory')->user();
             
             $result = $this->factoryAuthService->deleteAccount($user);
             
-            return ResponseHelper::success($result['message']);
+            return ResponseHelper::success('messages.account_deleted');
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في حذف الحساب',
-                'Failed to delete account',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.account_deletion_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -386,20 +319,11 @@ class FactoryAuthController extends Controller
                 $request->file('commercial_record')
             );
             
-            return ResponseHelper::localizedSuccess(
-                'تم رفع السجل التجاري بنجاح. سيتم مراجعته قريبًا لتفعيل الحساب.',
-                'Commercial record uploaded successfully. It will be reviewed soon to activate your account.',
-                ['file' => $file]
-            );
+            return ResponseHelper::success('messages.commercial_record_uploaded', ['file' => $file]);
         } catch (ValidationException $e) {
             return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في رفع السجل التجاري',
-                'Failed to upload commercial record',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.commercial_record_upload_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -416,13 +340,7 @@ class FactoryAuthController extends Controller
             
             // Check if user has a factory
             if (!$user->factory) {
-                return ResponseHelper::localizedError(
-                    'ليس لديك مصنع مرتبط بحسابك',
-                    'You do not have a factory associated with your account',
-                    null,
-                    [],
-                    403
-                );
+                return ResponseHelper::error('messages.no_factory_associated', null, [], 403);
             }
             
             $result = $this->factoryAuthService->addFactoryAddress(
@@ -430,16 +348,11 @@ class FactoryAuthController extends Controller
                 $request->only(['city_id', 'latitude', 'longitude', 'address', 'is_main'])
             );
             
-            return ResponseHelper::success($result['message'], ['address' => $result['address']]);
+            return ResponseHelper::success('messages.address_added', ['address' => $result['address']]);
         } catch (ValidationException $e) {
             return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في إضافة العنوان',
-                'Failed to add address',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.address_add_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -457,13 +370,7 @@ class FactoryAuthController extends Controller
             
             // Check if user has a factory
             if (!$user->factory) {
-                return ResponseHelper::localizedError(
-                    'ليس لديك مصنع مرتبط بحسابك',
-                    'You do not have a factory associated with your account',
-                    null,
-                    [],
-                    403
-                );
+                return ResponseHelper::error('messages.no_factory_associated', null, [], 403);
             }
             
             $result = $this->factoryAuthService->updateFactoryAddress(
@@ -472,16 +379,11 @@ class FactoryAuthController extends Controller
                 $request->only(['city_id', 'latitude', 'longitude', 'address', 'is_main'])
             );
             
-            return ResponseHelper::success($result['message'], ['address' => $result['address']]);
+            return ResponseHelper::success('messages.address_updated', ['address' => $result['address']]);
         } catch (ValidationException $e) {
             return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في تحديث العنوان',
-                'Failed to update address',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.address_update_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -489,23 +391,16 @@ class FactoryAuthController extends Controller
      * Delete an address.
      *
      * @param int $addressId
-     * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function deleteAddress(int $addressId, Request $request)
+    public function deleteAddress(int $addressId)
     {
         try {
             $user = Auth::guard('factory')->user();
             
             // Check if user has a factory
             if (!$user->factory) {
-                return ResponseHelper::localizedError(
-                    'ليس لديك مصنع مرتبط بحسابك',
-                    'You do not have a factory associated with your account',
-                    null,
-                    [],
-                    403
-                );
+                return ResponseHelper::error('messages.no_factory_associated', null, [], 403);
             }
             
             $result = $this->factoryAuthService->deleteFactoryAddress(
@@ -513,16 +408,11 @@ class FactoryAuthController extends Controller
                 $addressId
             );
             
-            return ResponseHelper::success($result['message'], [
+            return ResponseHelper::success('messages.address_deleted', [
                 'new_main_address_id' => $result['new_main_address_id']
             ]);
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في حذف العنوان',
-                'Failed to delete address',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.address_deletion_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -538,16 +428,11 @@ class FactoryAuthController extends Controller
             $admin = Auth::guard('factory')->user();
             $result = $this->factoryAuthService->registerEmployee($admin, $request);
             
-            return ResponseHelper::success($result['message'], ['user' => $result['user']]);
+            return ResponseHelper::success('messages.employee_created', ['user' => $result['user']]);
         } catch (ValidationException $e) {
             return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في إنشاء حساب الموظف',
-                'Failed to create employee account',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.employee_creation_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -565,13 +450,7 @@ class FactoryAuthController extends Controller
             
             // Check if user is admin
             if (!$admin->is_admin) {
-                return ResponseHelper::localizedError(
-                    'ليس لديك صلاحية لتعديل بيانات الموظفين',
-                    'You do not have permission to update employee information',
-                    null,
-                    [],
-                    403
-                );
+                return ResponseHelper::error('messages.no_permission_update_employee', null, [], 403);
             }
             
             $result = $this->factoryAuthService->updateEmployee(
@@ -587,16 +466,11 @@ class FactoryAuthController extends Controller
                 ])
             );
             
-            return ResponseHelper::success($result['message'], ['user' => $result['user']]);
+            return ResponseHelper::success('messages.employee_updated', ['user' => $result['user']]);
         } catch (ValidationException $e) {
             return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في تعديل بيانات الموظف',
-                'Failed to update employee information',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.employee_update_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -604,23 +478,16 @@ class FactoryAuthController extends Controller
      * Delete an employee account.
      *
      * @param int $employeeId
-     * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function deleteEmployee(int $employeeId, Request $request)
+    public function deleteEmployee(int $employeeId)
     {
         try {
             $admin = Auth::guard('factory')->user();
             
             // Check if user is admin
             if (!$admin->is_admin) {
-                return ResponseHelper::localizedError(
-                    'ليس لديك صلاحية لحذف موظفين',
-                    'You do not have permission to delete employees',
-                    null,
-                    [],
-                    403
-                );
+                return ResponseHelper::error('messages.no_permission_delete_employee', null, [], 403);
             }
             
             $result = $this->factoryAuthService->deleteEmployee(
@@ -628,53 +495,32 @@ class FactoryAuthController extends Controller
                 $employeeId
             );
             
-            return ResponseHelper::success($result['message']);
+            return ResponseHelper::success('messages.employee_deleted');
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في حذف حساب الموظف',
-                'Failed to delete employee account',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.employee_deletion_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
     /**
      * Get all employees for factory.
      *
-     * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function getEmployees(Request $request)
+    public function getEmployees()
     {
         try {
             $admin = Auth::guard('factory')->user();
             
             // Check if user is admin
             if (!$admin->is_admin) {
-                return ResponseHelper::localizedError(
-                    'ليس لديك صلاحية لعرض الموظفين',
-                    'You do not have permission to view employees',
-                    null,
-                    [],
-                    403
-                );
+                return ResponseHelper::error('messages.no_permission_view_employees', null, [], 403);
             }
             
             $result = $this->factoryAuthService->getEmployees($admin);
             
-            return ResponseHelper::localizedSuccess(
-                'تم جلب الموظفين بنجاح',
-                'Employees fetched successfully',
-                $result
-            );
+            return ResponseHelper::success('messages.employees_fetched', $result);
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في جلب الموظفين',
-                'Failed to fetch employees',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.employees_fetch_failed', null, ['error' => $e->getMessage()]);
         }
     }
     
@@ -701,16 +547,11 @@ class FactoryAuthController extends Controller
                 $request->active
             );
             
-            return ResponseHelper::success($result['message'], ['user' => $result['user']]);
+            return ResponseHelper::success('messages.employee_status_updated', ['user' => $result['user']]);
         } catch (ValidationException $e) {
             return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return ResponseHelper::localizedError(
-                'فشل في تغيير حالة الموظف',
-                'Failed to change employee status',
-                null,
-                ['error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.employee_status_update_failed', null, ['error' => $e->getMessage()]);
         }
     }
 }
