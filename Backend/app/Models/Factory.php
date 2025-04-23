@@ -41,14 +41,7 @@ class Factory extends Model
         'active_status' => 'boolean',
     ];
 
-    /**
-     * The accessors to append to the model's array form.
-     *
-     * @var array<int, string>
-     */
-    protected $appends = [
-        'contact_details',
-    ];
+
 
     /**
      * Get the user that owns the factory (admin user).
@@ -117,23 +110,7 @@ class Factory extends Model
     {
         return static::where('factory_name', $name)->first();
     }
-/**
- * Get contact details attribute.
- *
- * @return string
- */
-public function getContactDetailsAttribute(): string
-{
-    $admin = $this->user;
-    
-    $details = [
-        'name' => $admin ? $admin->first_name . ' ' . $admin->last_name : null,
-        'phone' => $admin ? $admin->phone : null,
-        'email' => $admin ? $admin->email : null
-    ];
-    
-    return json_encode($details);
-}
+
     /**
      * Check if the factory has active shipments.
      */
