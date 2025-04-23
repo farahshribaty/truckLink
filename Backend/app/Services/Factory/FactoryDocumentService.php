@@ -5,10 +5,27 @@ namespace App\Services\Factory;
 use App\Models\FactoryFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Exception;
 
 class FactoryDocumentService
 {
+    /**
+     * List of allowed file extensions and their corresponding MIME types.
+     *
+     * @var array
+     */
+    protected $allowedFileTypes = [
+        'pdf' => ['application/pdf'],
+        'jpg' => ['image/jpeg'],
+        'jpeg' => ['image/jpeg'],
+        'png' => ['image/png'],
+        'doc' => ['application/msword'],
+        'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+        'xls' => ['application/vnd.ms-excel'],
+        'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+    ];
+
     /**
      * Get a factory document for download.
      *
@@ -42,9 +59,6 @@ class FactoryDocumentService
             
             // Get the file path
             $filePath = Storage::disk($disk)->path($file->file_path);
-            
-            // Log file details for debugging
-            Log::info("Document found. File ID: {$fileId}, Path: {$filePath}, Disk: {$disk}");
             
             // Get the original filename or create one based on file type and extension
             $originalName = basename($file->file_path);
@@ -90,7 +104,7 @@ class FactoryDocumentService
             return 'public';
         }
         
-        // Default to local disk
+        // Default to local disk for greater security
         return 'local';
     }
     
@@ -120,6 +134,50 @@ class FactoryDocumentService
     }
     
     /**
+     * Check if the file type is allowed by validating extension and mime type.
+     * 
+     * @param \Illuminate\Http\UploadedFile $file
+     * @return bool
+     */
+    public function isAllowedFileType($file): bool
+    {
+        $extension = strtolower($file->getClientOriginalExtension());
+        $mimeType = $file->getMimeType();
+        
+        // Check if extension is in our allowed list
+        if (!isset($this->allowedFileTypes[$extension])) {
+            Log::warning("File upload rejected: Extension not allowed: {$extension}");
+            return false;
+        }
+        
+        // Check if mime type matches what we expect for this extension
+        if (!in_array($mimeType, $this->allowedFileTypes[$extension])) {
+            Log::warning("File upload rejected: MIME type mismatch. Got {$mimeType} for {$extension}");
+            return false;
+        }
+        
+        // For images, extra validation to prevent malicious files
+        if (in_array($extension, ['jpg', 'jpeg', 'png'])) {
+            $imageInfo = @getimagesize($file->getRealPath());
+            if (!$imageInfo) {
+                Log::warning("File upload rejected: Invalid image content");
+                return false;
+            }
+        }
+        
+        // For PDFs, check the header
+        if ($extension === 'pdf') {
+            $content = file_get_contents($file->getRealPath());
+            if (strpos($content, '%PDF-') !== 0) {
+                Log::warning("File upload rejected: Invalid PDF header");
+                return false;
+            }
+        }
+        
+        return true;
+    }
+    
+    /**
      * Upload a factory document.
      *
      * @param int $factoryUserId
@@ -138,20 +196,18 @@ class FactoryDocumentService
                 ];
             }
             
-            // Create a sanitized file name
+            // Create a sanitized file name with randomness for security
             $extension = $file->getClientOriginalExtension();
-            $originalName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
-            $safeFilename = preg_replace('/[^a-zA-Z0-9_.-]/', '_', $originalName);
+            $safeFilename = time() . '_' . Str::random(10) . '.' . $extension;
             
             // Create a unique path
             $path = 'factory_files/' . $factoryUserId . '/' . $fileType;
-            $filename = $safeFilename . '_' . time() . '.' . $extension;
             
-            // Choose the appropriate disk
+            // Choose the appropriate disk (use local disk for most files for security)
             $disk = $fileType === 'commercial_record' ? 'public' : 'local';
             
             // Store the file
-            $filePath = $file->storeAs($path, $filename, $disk);
+            $filePath = $file->storeAs($path, $safeFilename, $disk);
             
             if (!$filePath) {
                 return [
@@ -169,7 +225,7 @@ class FactoryDocumentService
             ]);
             
             // Log successful upload
-            Log::info("Document uploaded successfully. ID: {$fileRecord->id}, Path: {$filePath}, Disk: {$disk}");
+            Log::info("Document uploaded successfully. ID: {$fileRecord->id}, Path: {$filePath}, Type: {$fileType}");
             
             return [
                 'success' => true,
@@ -211,6 +267,9 @@ class FactoryDocumentService
                 // Try the public disk if not found in default
                 Storage::disk('public')->delete($file->file_path);
             }
+            
+            // Before deleting, log the deletion for auditing
+            Log::info("Document deleted: ID {$fileId}, Path: {$file->file_path}, User: {$file->factory_user_id}");
             
             // Delete record from database
             $file->delete();

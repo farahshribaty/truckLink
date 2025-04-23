@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Exception;
 use Illuminate\Validation\ValidationException;
-
+use Illuminate\Support\Facades\Log;
 class FactoryAuthController extends Controller
 {
     protected $factoryAuthService;
@@ -297,35 +297,35 @@ class FactoryAuthController extends Controller
             return ResponseHelper::error('messages.account_deletion_failed', null, ['error' => $e->getMessage()]);
         }
     }
-    
-    /**
-     * Upload commercial record for verification.
-     *
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
-     */
-    public function uploadCommercialRecord(Request $request)
-    {
-        try {
-            $user = Auth::guard('factory')->user();
-            
-            // Validate request
-            $request->validate([
-                'commercial_record' => 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
-            ]);
-            
-            $file = $this->factoryAuthService->uploadCommercialRecord(
-                $user->id,
-                $request->file('commercial_record')
-            );
-            
-            return ResponseHelper::success('messages.commercial_record_uploaded', ['file' => $file]);
-        } catch (ValidationException $e) {
-            return ResponseHelper::validationError($e->errors());
-        } catch (Exception $e) {
-            return ResponseHelper::error('messages.commercial_record_upload_failed', null, ['error' => $e->getMessage()]);
-        }
+/**
+ * Upload commercial record for verification.
+ *
+ * @param Request $request
+ * @return \Illuminate\Http\JsonResponse
+ */
+public function uploadCommercialRecord(Request $request)
+{
+    try {
+        $user = Auth::guard('factory')->user();
+        
+        // Basic validation only - all business logic moved to service
+        $request->validate([
+            'commercial_record' => 'required|file',
+        ]);
+        
+        // Call service with all business logic
+        $result = $this->factoryAuthService->uploadCommercialRecord(
+            $user->id,
+            $request->file('commercial_record')
+        );
+        
+        return ResponseHelper::success('messages.commercial_record_uploaded', ['file' => $result['file']]);
+    } catch (ValidationException $e) {
+        return ResponseHelper::validationError($e->errors());
+    } catch (Exception $e) {
+        return ResponseHelper::error('messages.commercial_record_upload_failed', null, ['error' => $e->getMessage()]);
     }
+}
     
     /**
      * Add a new address for factory.

@@ -92,13 +92,7 @@ class Factory extends Model
 
 
 
-    /**
-     * Get formatted contact details.
-     */
-    public function getContactDetailsAttribute(): string
-    {
-        // return "Contact: {$this->contact_person}, Address: {$this->address}";
-    }
+    
 
     /**
      * Scope a query to include only active factories.
@@ -123,7 +117,21 @@ class Factory extends Model
     {
         return static::where('factory_name', $name)->first();
     }
-
+/**
+ * Get contact details attribute.
+ *
+ * @return array
+ */
+public function getContactDetailsAttribute()
+{
+    $admin = $this->user;
+    
+    return [
+        'name' => $admin ? $admin->first_name . ' ' . $admin->last_name : null,
+        'phone' => $admin ? $admin->phone : null,
+        'email' => $admin ? $admin->email : null
+    ];
+}
     /**
      * Check if the factory has active shipments.
      */

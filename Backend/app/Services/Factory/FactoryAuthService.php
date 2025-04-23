@@ -252,68 +252,210 @@ class FactoryAuthService
         ];
     }
     
-    /**
-     * Upload commercial record document for verification.
-     *
-     * @param int $userId
-     * @param UploadedFile $file
-     * @return array
-     */
-    public function uploadCommercialRecord(int $userId, UploadedFile $file): array
-    {
-        try {
-            DB::beginTransaction();
-            
-            // Validate file type
-            if (!in_array($file->getClientOriginalExtension(), ['jpg', 'jpeg', 'png', 'pdf'])) {
+/**
+ * Upload commercial record document for verification.
+ *
+ * @param int $userId
+ * @param \Illuminate\Http\UploadedFile $file
+ * @return array
+ */
+public function uploadCommercialRecord(int $userId, UploadedFile $file): array
+{
+    try {
+        DB::beginTransaction();
+        
+        // Comprehensive validation - all business logic here
+        if (!$file->isValid()) {
+            throw ValidationException::withMessages([
+                'commercial_record' => [__('messages.document_invalid')]
+            ]);
+        }
+        
+        // Validate file extension
+        $extension = strtolower($file->getClientOriginalExtension());
+        $allowedExtensions = ['jpg', 'jpeg', 'png', 'pdf'];
+        
+        if (!in_array($extension, $allowedExtensions)) {
+            throw ValidationException::withMessages([
+                'commercial_record' => [__('messages.document_invalid_type')]
+            ]);
+        }
+        
+        // Validate MIME type
+        $mimeType = $file->getMimeType();
+        $validMimeTypes = [
+            'jpg' => ['image/jpeg'],
+            'jpeg' => ['image/jpeg'],
+            'png' => ['image/png'],
+            'pdf' => ['application/pdf']
+        ];
+        
+        if (!isset($validMimeTypes[$extension]) || !in_array($mimeType, $validMimeTypes[$extension])) {
+            Log::warning("MIME type mismatch during commercial record upload. Extension: {$extension}, MIME: {$mimeType}");
+            throw ValidationException::withMessages([
+                'commercial_record' => [__('messages.document_invalid_content')]
+            ]);
+        }
+        
+        // Validate file content
+        if (in_array($extension, ['jpg', 'jpeg', 'png'])) {
+            $imageInfo = @getimagesize($file->getRealPath());
+            if (!$imageInfo) {
+                Log::warning("Invalid image content detected");
                 throw ValidationException::withMessages([
-                    'commercial_record' => [
-                        LanguageHelper::getMessage(
-                            'يجب أن يكون الملف بصيغة jpg أو jpeg أو png أو pdf.',
-                            'The file must be a jpg, jpeg, png, or pdf file.'
-                        )
-                    ],
+                    'commercial_record' => [__('messages.document_invalid_content')]
                 ]);
             }
-            
-            // Store file
-            $path = $file->store('factory_files/' . $userId . '/commercial_records', 'public');
-            
-            // Create file record
-            $fileRecord = FactoryFile::create([
-                'factory_user_id' => $userId,
-                'file_type' => 'commercial_record',
-                'file_path' => $path,
-                'uploaded_at' => now(),
-            ]);
-            
-            // Find the user
-            $user = FactoryUser::findOrFail($userId);
-            
-            // Find the factory
-            $factory = $user->factory;
-            
-            if ($factory) {
-                // Activate the factory (but still not verified)
-                $factory->active_status = true;
-                $factory->save();
-                
-                // Create verification request for admin
-                $this->createVerificationRequest($factory->id);
+        } elseif ($extension === 'pdf') {
+            $content = file_get_contents($file->getRealPath());
+            if (strpos($content, '%PDF-') !== 0) {
+                Log::warning("Invalid PDF header detected");
+                throw ValidationException::withMessages([
+                    'commercial_record' => [__('messages.document_invalid_content')]
+                ]);
             }
+        }
+        
+        // Validate file size
+        $maxSize = 5 * 1024 * 1024; // 5MB
+        if ($file->getSize() > $maxSize) {
+            throw ValidationException::withMessages([
+                'commercial_record' => [__('messages.document_size_exceeded')]
+            ]);
+        }
+        
+        // Check limit of uploads per user
+        $existingRecords = FactoryFile::where('factory_user_id', $userId)
+            ->where('file_type', 'commercial_record')
+            ->count();
             
-            DB::commit();
+        if ($existingRecords >= 3) { // Limit to 3 commercial records
+            throw ValidationException::withMessages([
+                'commercial_record' => [__('messages.too_many_commercial_records')]
+            ]);
+        }
+        
+        // Create secure filename
+        $safeFilename = 'commercial_record_' . time() . '_' . Str::random(10) . '.' . $extension;
+        
+        // Store file
+        $path = 'factory_files/' . $userId . '/commercial_records';
+        $fullPath = $file->storeAs($path, $safeFilename, 'public');
+        
+        if (!$fullPath) {
+            throw new Exception(__('messages.document_storage_failed'));
+        }
+        
+        // Create file record
+        $fileRecord = FactoryFile::create([
+            'factory_user_id' => $userId,
+            'file_type' => 'commercial_record',
+            'file_path' => $fullPath,
+            'uploaded_at' => now(),
+        ]);
+        
+        // Find the user and factory
+        $user = FactoryUser::findOrFail($userId);
+        $factory = $user->factory;
+        
+        if ($factory) {
+            // Activate the factory (but still not verified)
+            $factory->active_status = true;
+            $factory->save();
             
-            return [
-                'file' => $fileRecord,
-                'message' => LanguageHelper::getMessage(
-                    'تم رفع السجل التجاري بنجاح وتفعيل الحساب. انتظر مراجعة الإدارة للتحقق من الحساب.',
-                    'Commercial record uploaded successfully and account activated. Wait for admin review to verify the account.'
-                ),
-            ];
-        } catch (Exception $e) {
-            DB::rollBack();
-            throw $e;
+            // Create verification request for admin
+            $this->createVerificationRequest($factory->id);
+            
+            // Log the factory activation
+            Log::info("Factory activated after commercial record upload. Factory ID: {$factory->id}");
+        }
+        
+        DB::commit();
+        
+        return [
+            'success' => true,
+            'file' => $fileRecord,
+            'message' => __('messages.commercial_record_uploaded'),
+        ];
+    } catch (ValidationException $e) {
+        DB::rollBack();
+        throw $e;
+    } catch (Exception $e) {
+        DB::rollBack();
+        Log::error("Error uploading commercial record: " . $e->getMessage());
+        throw $e;
+    }
+}
+    
+    /**
+     * Validate commercial record file.
+     *
+     * @param \Illuminate\Http\UploadedFile $file
+     * @throws \Illuminate\Validation\ValidationException
+     * @return void
+     */
+    private function validateCommercialRecordFile(UploadedFile $file): void
+    {
+        // Check if file is valid
+        if (!$file->isValid()) {
+            throw ValidationException::withMessages([
+                'commercial_record' => [__('messages.document_invalid')]
+            ]);
+        }
+        
+        // Get extension and check against allowed types
+        $extension = strtolower($file->getClientOriginalExtension());
+        $allowedExtensions = ['jpg', 'jpeg', 'png', 'pdf'];
+        
+        if (!in_array($extension, $allowedExtensions)) {
+            throw ValidationException::withMessages([
+                'commercial_record' => [__('messages.document_invalid_type')]
+            ]);
+        }
+        
+        // Check MIME type matches extension
+        $mimeType = $file->getMimeType();
+        $validMimeTypes = [
+            'jpg' => ['image/jpeg'],
+            'jpeg' => ['image/jpeg'],
+            'png' => ['image/png'],
+            'pdf' => ['application/pdf']
+        ];
+        
+        if (!in_array($mimeType, $validMimeTypes[$extension])) {
+            Log::warning("MIME type mismatch during commercial record upload. Extension: {$extension}, MIME: {$mimeType}");
+            throw ValidationException::withMessages([
+                'commercial_record' => [__('messages.document_invalid_content')]
+            ]);
+        }
+        
+        // Additional validation for file content
+        if (in_array($extension, ['jpg', 'jpeg', 'png'])) {
+            // Verify image is actually valid
+            $imageInfo = @getimagesize($file->getRealPath());
+            if (!$imageInfo) {
+                Log::warning("Invalid image content detected");
+                throw ValidationException::withMessages([
+                    'commercial_record' => [__('messages.document_invalid_content')]
+                ]);
+            }
+        } elseif ($extension === 'pdf') {
+            // Check PDF header
+            $content = file_get_contents($file->getRealPath());
+            if (strpos($content, '%PDF-') !== 0) {
+                Log::warning("Invalid PDF header detected");
+                throw ValidationException::withMessages([
+                    'commercial_record' => [__('messages.document_invalid_content')]
+                ]);
+            }
+        }
+        
+        // Check file size
+        $maxSize = 5120 * 1024; // 5MB in kilobytes
+        if ($file->getSize() > $maxSize) {
+            throw ValidationException::withMessages([
+                'commercial_record' => [__('messages.document_size_exceeded')]
+            ]);
         }
     }
     

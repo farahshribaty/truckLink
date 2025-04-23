@@ -8,8 +8,8 @@ use App\Helpers\ResponseHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Exception;
-use App\Http\Requests\Factory\UploadDocumentRequest;
-
+use App\Models\FactoryFile;
+use Illuminate\Support\Facades\Log;
 class FactoryDocumentController extends Controller
 {
     protected $documentService;
@@ -33,6 +33,18 @@ class FactoryDocumentController extends Controller
     public function downloadDocument(int $fileId)
     {
         try {
+            // Check authorization
+            $file = FactoryFile::findOrFail($fileId);
+            
+            // Simple authorization check
+            $user = Auth::guard('factory')->user();
+            if (!$this->canAccessFile($user, $file)) {
+                return ResponseHelper::error('messages.document_access_denied', null, [], 403);
+            }
+            
+            // Log the download
+            Log::info("Document downloaded: {$fileId} by user {$user->id}");
+            
             $result = $this->documentService->getDocumentForDownload($fileId);
             
             // If success is false, return error response
@@ -54,7 +66,10 @@ class FactoryDocumentController extends Controller
                 $filename,
                 [
                     'Content-Type' => $contentType,
-                    'Content-Disposition' => 'attachment; filename="' . $filename . '"'
+                    'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                    'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                    'Pragma' => 'no-cache',
+                    'Expires' => '0'
                 ]
             );
         } catch (Exception $e) {
@@ -69,14 +84,24 @@ class FactoryDocumentController extends Controller
     /**
      * Upload a factory document.
      *
-     * @param UploadDocumentRequest $request
+     * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function uploadDocument(UploadDocumentRequest $request)
+    public function uploadDocument(Request $request)
     {
         try {
-            $validated = $request->validated();
+            // Validate request
+            $validated = $request->validate([
+                'file' => 'required|file|max:10240', // 10MB max
+                'file_type' => 'required|string|in:commercial_record,license,certificate,other',
+            ]);
+            
             $user = Auth::guard('factory')->user();
+            
+            // Check file content security
+            if (!$this->documentService->isAllowedFileType($request->file('file'))) {
+                return ResponseHelper::error('messages.document_invalid_type');
+            }
             
             $result = $this->documentService->uploadDocument(
                 $user->id,
@@ -90,6 +115,9 @@ class FactoryDocumentController extends Controller
                     isset($result['error']) ? ['error' => $result['error']] : null
                 );
             }
+            
+            // Log the upload
+            Log::info("Document uploaded: {$result['file']->id} by user {$user->id}");
             
             return ResponseHelper::success(
                 'messages.document_uploaded',
@@ -113,6 +141,18 @@ class FactoryDocumentController extends Controller
     public function deleteDocument(int $fileId)
     {
         try {
+            // Check authorization
+            $file = FactoryFile::findOrFail($fileId);
+            
+            // Strict authorization for delete - only owner can delete
+            $user = Auth::guard('factory')->user();
+            if ($file->factory_user_id != $user->id && !$user->is_admin) {
+                return ResponseHelper::error('messages.document_delete_denied', null, [], 403);
+            }
+            
+            // Log the deletion
+            Log::info("Document deletion attempted: {$fileId} by user {$user->id}");
+            
             $result = $this->documentService->deleteDocument($fileId);
             
             if (!$result['success']) {
@@ -141,6 +181,18 @@ class FactoryDocumentController extends Controller
     public function viewDocument(int $fileId)
     {
         try {
+            // Check authorization
+            $file = FactoryFile::findOrFail($fileId);
+            
+            // Simple authorization check
+            $user = Auth::guard('factory')->user();
+            if (!$this->canAccessFile($user, $file)) {
+                return ResponseHelper::error('messages.document_access_denied', null, [], 403);
+            }
+            
+            // Log the view
+            Log::info("Document viewed: {$fileId} by user {$user->id}");
+            
             $result = $this->documentService->getDocumentForDownload($fileId);
             
             // If success is false, return error response
@@ -155,12 +207,16 @@ class FactoryDocumentController extends Controller
             $filePath = $result['file_path'];
             $contentType = $result['content_type'];
             
-            // Return file as inline display
+            // Return file as inline display with security headers
             return response()->file(
                 $filePath,
                 [
                     'Content-Type' => $contentType,
-                    'Content-Disposition' => 'inline'
+                    'Content-Disposition' => 'inline',
+                    'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                    'Pragma' => 'no-cache',
+                    'Expires' => '0',
+                    'X-Content-Type-Options' => 'nosniff'
                 ]
             );
         } catch (Exception $e) {
@@ -170,5 +226,29 @@ class FactoryDocumentController extends Controller
                 ['error' => $e->getMessage()]
             );
         }
+    }
+    
+    /**
+     * Check if a user can access a file.
+     *
+     * @param \App\Models\FactoryUser $user
+     * @param \App\Models\FactoryFile $file
+     * @return bool
+     */
+    protected function canAccessFile($user, $file)
+    {
+        // User can access if:
+        // 1. User owns the file
+        if ($file->factory_user_id == $user->id) {
+            return true;
+        }
+        
+        // 2. User belongs to the same factory as the file owner
+        $fileOwner = $file->factoryUser;
+        if ($fileOwner && $user->factory_id == $fileOwner->factory_id) {
+            return true;
+        }
+        
+        return false;
     }
 }
