@@ -120,17 +120,19 @@ class Factory extends Model
 /**
  * Get contact details attribute.
  *
- * @return array
+ * @return string
  */
-public function getContactDetailsAttribute()
+public function getContactDetailsAttribute(): string
 {
     $admin = $this->user;
     
-    return [
+    $details = [
         'name' => $admin ? $admin->first_name . ' ' . $admin->last_name : null,
         'phone' => $admin ? $admin->phone : null,
         'email' => $admin ? $admin->email : null
     ];
+    
+    return json_encode($details);
 }
     /**
      * Check if the factory has active shipments.
