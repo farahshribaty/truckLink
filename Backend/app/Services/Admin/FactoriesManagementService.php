@@ -455,7 +455,7 @@ class FactoriesManagementService
             $search = $filters['search'];
             $query->where(function($q) use ($search) {
                 $q->where('factory_name', 'LIKE', "%{$search}%")
-                  ->orWhere('contact_person', 'LIKE', "%{$search}%")
+                //   ->orWhere('contact_person', 'LIKE', "%{$search}%")
                   ->orWhereHas('user', function($uq) use ($search) {
                       $uq->where('first_name', 'LIKE', "%{$search}%")
                         ->orWhere('last_name', 'LIKE', "%{$search}%")

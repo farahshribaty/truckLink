@@ -54,7 +54,7 @@ class FactoryAuthController extends Controller
             // Prepare factory data
             $factoryData = [
                 'factory_name' => $request->factory_name,
-                'contact_person' => $request->contact_person,
+                // 'contact_person' => $request->contact_person,
             ];
             
             // Register the factory
@@ -262,7 +262,7 @@ class FactoryAuthController extends Controller
             if ($user->is_admin && $user->factory) {
                 $factoryData = $request->only([
                     'factory_name',
-                    'contact_person',
+                    // 'contact_person',
                     'address',
                 ]);
             }

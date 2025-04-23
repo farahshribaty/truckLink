@@ -32,7 +32,7 @@ class RegisterRequest extends FormRequest
             'phone' => ['required', 'string', 'regex:/^(09|\\+?963)[0-9]{8}$/', 'unique:factory_users,phone'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:factory_users,email'],
             'factory_name' => ['required', 'string', 'max:255'],
-            'contact_person' => ['required', 'string', 'max:255'],
+            // 'contact_person' => ['required', 'string', 'max:255'],
             'commercial_record' => ['sometimes', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'lang' => ['sometimes', 'string', 'in:en,ar'],
         ];
@@ -63,7 +63,7 @@ class RegisterRequest extends FormRequest
                 'email.email' => 'البريد الإلكتروني غير صالح',
                 'email.unique' => 'البريد الإلكتروني مستخدم بالفعل',
                 'factory_name.required' => 'اسم المصنع مطلوب',
-                'contact_person.required' => 'اسم الشخص المسؤول مطلوب',
+                // 'contact_person.required' => 'اسم الشخص المسؤول مطلوب',
            
                 'commercial_record.mimes' => 'يجب أن يكون السجل التجاري بصيغة jpg أو jpeg أو png أو pdf',
                 'commercial_record.max' => 'يجب ألا يتجاوز حجم السجل التجاري 5 ميجابايت',
@@ -85,7 +85,7 @@ class RegisterRequest extends FormRequest
             'email.email' => 'Email is invalid',
             'email.unique' => 'Email is already in use',
             'factory_name.required' => 'Factory name is required',
-            'contact_person.required' => 'Contact person is required',
+            // 'contact_person.required' => 'Contact person is required',
             'commercial_record.mimes' => 'Commercial record must be a jpg, jpeg, png, or pdf file',
             'commercial_record.max' => 'Commercial record must not exceed 5MB',
         ];

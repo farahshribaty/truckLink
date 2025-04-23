@@ -44,7 +44,7 @@ class UpdateProfileRequest extends FormRequest
                 Rule::unique('factory_users', 'email')->ignore($user->id)
             ],
             'factory_name' => ['sometimes', 'string', 'max:255'],
-            'contact_person' => ['sometimes', 'string', 'max:255'],
+            // 'contact_person' => ['sometimes', 'string', 'max:255'],
             'address' => ['sometimes', 'string', 'max:255'],
             'lang' => ['sometimes', 'string', 'in:en,ar'],
         ];
@@ -68,7 +68,7 @@ class UpdateProfileRequest extends FormRequest
                 'email.email' => 'البريد الإلكتروني غير صالح',
                 'email.unique' => 'البريد الإلكتروني مستخدم بالفعل',
                 'factory_name.string' => 'اسم المصنع يجب أن يكون نصًا',
-                'contact_person.string' => 'اسم الشخص المسؤول يجب أن يكون نصًا',
+                // 'contact_person.string' => 'اسم الشخص المسؤول يجب أن يكون نصًا',
                 'address.string' => 'العنوان يجب أن يكون نصًا',
             ];
         }
@@ -81,7 +81,7 @@ class UpdateProfileRequest extends FormRequest
             'email.email' => 'Email is invalid',
             'email.unique' => 'Email is already in use',
             'factory_name.string' => 'Factory name must be a string',
-            'contact_person.string' => 'Contact person must be a string',
+            // 'contact_person.string' => 'Contact person must be a string',
             'address.string' => 'Address must be a string',
         ];
     }

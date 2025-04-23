@@ -25,7 +25,7 @@ class Factory extends Model
     protected $fillable = [
         'user_id',
         'factory_name',
-        'contact_person',
+        // 'contact_person',
         'address',
         'registration_date',
         'active_status',
@@ -97,7 +97,7 @@ class Factory extends Model
      */
     public function getContactDetailsAttribute(): string
     {
-        return "Contact: {$this->contact_person}, Address: {$this->address}";
+        // return "Contact: {$this->contact_person}, Address: {$this->address}";
     }
 
     /**
