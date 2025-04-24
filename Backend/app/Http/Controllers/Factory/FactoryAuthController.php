@@ -66,7 +66,7 @@ class FactoryAuthController extends Controller
             
             return ResponseHelper::success('messages.factory_registered_success', [
                 'user' => $result['user'],
-                'factory' => $result['factory'],
+                // 'factory' => $result['factory'],
                 'token' => $result['token']
             ]);
         } catch (ValidationException $e) {
