@@ -7,6 +7,7 @@ $baseDir = dirname($vendorDir);
 
 return array(
     'App\\Enums\\ShippingType' => $baseDir . '/app/Enums/ShippingType.php',
+    'App\\Exceptions\\Handler' => $baseDir . '/app/Exceptions/Handler.php',
     'App\\Helpers\\LanguageHelper' => $baseDir . '/app/Helpers/LanguageHelper.php',
     'App\\Helpers\\ResponseHelper' => $baseDir . '/app/Helpers/ResponseHelper.php',
     'App\\Http\\Controllers\\Admin\\AdminAuthController' => $baseDir . '/app/Http/Controllers/Admin/AdminAuthController.php',
