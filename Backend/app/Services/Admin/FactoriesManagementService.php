@@ -1,128 +1,106 @@
 <?php
+
 namespace App\Services\Admin;
 
+use App\Exceptions\Admin\FactoryException;
 use App\Models\Factory;
 use App\Models\FactoryUser;
 use App\Models\FactoryFile;
 use App\Models\FactoryAddress;
 use App\Services\Factory\FactoryAuthService;
-use App\Helpers\LanguageHelper;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
-use Exception;
-use Illuminate\Pagination\LengthAwarePaginator;
-use App\Notifications\FactoryVerifiedNotification;
 use Carbon\Carbon;
+use App\Notifications\FactoryVerifiedNotification;
 
 class FactoriesManagementService
 {
-    protected $factoryAuthService;
-
     /**
      * Create a new service instance.
-     *
-     * @param FactoryAuthService $factoryAuthService
      */
-    public function __construct(FactoryAuthService $factoryAuthService)
+    public function __construct(private FactoryAuthService $factoryAuthService)
     {
-        $this->factoryAuthService = $factoryAuthService;
     }
 
     /**
      * Get all factories pending verification.
      *
      * @param array $options Pagination and filtering options
-     * @return array
+     * @return \Illuminate\Pagination\LengthAwarePaginator
+     * @throws FactoryException
      */
-    public function getPendingVerifications(array $options = []): array
+    public function getPendingVerifications(array $options = [])
     {
-        $perPage = $options['per_page'] ?? 10;
-        $page = $options['page'] ?? 1;
-        
-        // Get pending verification requests
-        $factories = Factory::with(['user', 'addresses'])
-            ->where('active_status', true)
-            ->whereHas('user', function($query) {
-                $query->where('is_verified', false);
-            })
-            ->paginate($perPage, ['*'], 'page', $page);
+        try {
+            $perPage = $options['per_page'] ?? 10;
             
-        return [
-            'factories' => $factories,
-            'total' => $factories->total(),
-            'per_page' => $factories->perPage(),
-            'current_page' => $factories->currentPage(),
-            'last_page' => $factories->lastPage(),
-            'message' => LanguageHelper::getMessage(
-                'تم جلب طلبات التحقق بنجاح',
-                'Verification requests fetched successfully'
-            )
-        ];
+            // Get pending verification requests
+            return Factory::with(['user', 'addresses'])
+                ->where('active_status', true)
+                ->whereHas('user', function($query) {
+                    $query->where('is_verified', false);
+                })
+                ->paginate($perPage);
+        } catch (\Exception $e) {
+            throw new FactoryException(__('messages.fetch_verification_requests_failed'), null, $e->getMessage());
+        }
     }
 
     /**
      * Get all factories with filtering.
      *
      * @param array $filters Filter parameters
-     * @return array
+     * @return \Illuminate\Pagination\LengthAwarePaginator
+     * @throws FactoryException
      */
-    public function getAllFactories(array $filters = []): array
+    public function getAllFactories(array $filters = [])
     {
-        $query = Factory::with(['user', 'addresses']);
-        
-        // Apply filters
-        if (isset($filters['active_status']) && $filters['active_status'] !== '') {
-            $query->where('active_status', $filters['active_status']);
+        try {
+            $query = Factory::with(['user', 'addresses']);
+            
+            // Apply filters
+            if (isset($filters['active_status']) && $filters['active_status'] !== '') {
+                $query->where('active_status', $filters['active_status']);
+            }
+            
+            if (!empty($filters['search'])) {
+                $search = $filters['search'];
+                $query->where(function($q) use ($search) {
+                    $q->where('factory_name', 'LIKE', "%{$search}%")
+                      ->orWhere('description', 'LIKE', "%{$search}%")
+                      ->orWhereHas('user', function($uq) use ($search) {
+                          $uq->where('first_name', 'LIKE', "%{$search}%")
+                            ->orWhere('last_name', 'LIKE', "%{$search}%")
+                            ->orWhere('user_name', 'LIKE', "%{$search}%")
+                            ->orWhere('email', 'LIKE', "%{$search}%")
+                            ->orWhere('phone', 'LIKE', "%{$search}%");
+                      });
+                });
+            }
+            
+            if (!empty($filters['city_id'])) {
+                $query->whereHas('addresses', function($q) use ($filters) {
+                    $q->where('city_id', $filters['city_id']);
+                });
+            }
+            
+            if (isset($filters['is_verified']) && $filters['is_verified'] !== '') {
+                $query->whereHas('user', function($q) use ($filters) {
+                    $q->where('is_verified', $filters['is_verified']);
+                });
+            }
+            
+            // Sort options
+            $sortBy = $filters['sort_by'] ?? 'created_at';
+            $sortDir = $filters['sort_dir'] ?? 'desc';
+            $query->orderBy($sortBy, $sortDir);
+            
+            // Pagination
+            $perPage = $filters['per_page'] ?? 10;
+            return $query->paginate($perPage);
+        } catch (\Exception $e) {
+            throw new FactoryException(__('messages.factories_fetch_failed'), null, $e->getMessage());
         }
-        
-        if (!empty($filters['search'])) {
-            $search = $filters['search'];
-            $query->where(function($q) use ($search) {
-                $q->where('factory_name', 'LIKE', "%{$search}%")
-                  ->orWhere('description', 'LIKE', "%{$search}%")
-                  ->orWhereHas('user', function($uq) use ($search) {
-                      $uq->where('first_name', 'LIKE', "%{$search}%")
-                        ->orWhere('last_name', 'LIKE', "%{$search}%")
-                        ->orWhere('user_name', 'LIKE', "%{$search}%")
-                        ->orWhere('email', 'LIKE', "%{$search}%")
-                        ->orWhere('phone', 'LIKE', "%{$search}%");
-                  });
-            });
-        }
-        
-        if (!empty($filters['city_id'])) {
-            $query->whereHas('addresses', function($q) use ($filters) {
-                $q->where('city_id', $filters['city_id']);
-            });
-        }
-        
-        if (!empty($filters['is_verified'])) {
-            $query->whereHas('user', function($q) use ($filters) {
-                $q->where('is_verified', $filters['is_verified']);
-            });
-        }
-        
-        // Sort options
-        $sortBy = $filters['sort_by'] ?? 'created_at';
-        $sortDir = $filters['sort_dir'] ?? 'desc';
-        $query->orderBy($sortBy, $sortDir);
-        
-        // Pagination
-        $perPage = $filters['per_page'] ?? 10;
-        $factories = $query->paginate($perPage);
-        
-        return [
-            'factories' => $factories,
-            'total' => $factories->total(),
-            'per_page' => $factories->perPage(),
-            'current_page' => $factories->currentPage(),
-            'last_page' => $factories->lastPage(),
-            'message' => LanguageHelper::getMessage(
-                'تم جلب المصانع بنجاح',
-                'Factories fetched successfully'
-            )
-        ];
     }
 
     /**
@@ -130,39 +108,40 @@ class FactoriesManagementService
      *
      * @param int $factoryId
      * @return array
+     * @throws FactoryException
      */
     public function getFactoryDetails(int $factoryId): array
     {
-        $factory = Factory::with([
-            'user', 
-            'addresses.city',
-            'employees' => function($query) {
-                $query->where('is_admin', false);
-            }
-        ])->findOrFail($factoryId);
-        
-        // Get commercial records
-        $commercialRecords = FactoryFile::where('factory_user_id', $factory->user->id)
-            ->where('file_type', 'commercial_record')
-            ->get();
-        
-        // Check verification status
-        $isActivated = $factory->active_status;
-        $isVerified = $factory->user->is_verified;
-        
-        return [
-            'factory' => $factory,
-            'commercial_records' => $commercialRecords,
-            'verification_status' => [
-                'is_activated' => $isActivated,
-                'is_verified' => $isVerified,
-                'has_commercial_records' => $commercialRecords->isNotEmpty(),
-            ],
-            'message' => LanguageHelper::getMessage(
-                'تم جلب تفاصيل المصنع بنجاح',
-                'Factory details fetched successfully'
-            )
-        ];
+        try {
+            $factory = Factory::with([
+                'user', 
+                'addresses.city',
+                'employees' => function($query) {
+                    $query->where('is_admin', false);
+                }
+            ])->findOrFail($factoryId);
+            
+            // Get commercial records
+            $commercialRecords = FactoryFile::where('factory_user_id', $factory->user->id)
+                ->where('file_type', 'commercial_record')
+                ->get();
+            
+            // Check verification status
+            $isActivated = $factory->active_status;
+            $isVerified = $factory->user->is_verified;
+            
+            return [
+                'factory' => $factory,
+                'commercial_records' => $commercialRecords,
+                'verification_status' => [
+                    'is_activated' => $isActivated,
+                    'is_verified' => $isVerified,
+                    'has_commercial_records' => $commercialRecords->isNotEmpty(),
+                ],
+            ];
+        } catch (\Exception $e) {
+            throw new FactoryException(__('messages.factory_details_fetch_failed'), null, $e->getMessage());
+        }
     }
 
     /**
@@ -172,6 +151,7 @@ class FactoriesManagementService
      * @param bool $approved
      * @param string|null $notes
      * @return array
+     * @throws FactoryException
      */
     public function verifyFactory(int $factoryId, bool $approved, ?string $notes = null): array
     {
@@ -189,11 +169,6 @@ class FactoriesManagementService
                 $admin->is_verified = true;
                 $admin->save();
                 
-                $message = LanguageHelper::getMessage(
-                    'تم تأكيد المصنع بنجاح.',
-                    'Factory verified successfully.'
-                );
-                
                 // Send notification to factory admin
                 $this->sendVerificationNotification($admin);
             } else {
@@ -206,11 +181,6 @@ class FactoriesManagementService
                 
                 // Store rejection in database
                 DB::table('factory_rejections')->insert($rejectionData);
-                
-                $message = LanguageHelper::getMessage(
-                    'تم رفض تأكيد المصنع.',
-                    'Factory verification was rejected.'
-                );
                 
                 // Send notification to admin with rejection reason
                 $this->sendRejectionNotification($admin, $notes);
@@ -231,11 +201,10 @@ class FactoriesManagementService
             return [
                 'factory' => $factory,
                 'admin' => $admin,
-                'message' => $message,
             ];
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             DB::rollBack();
-            throw $e;
+            throw new FactoryException(__('messages.verification_process_failed'), null, $e->getMessage());
         }
     }
 
@@ -245,6 +214,7 @@ class FactoriesManagementService
      * @param int $userId
      * @param string|null $reason
      * @return array
+     * @throws FactoryException
      */
     public function blockFactoryUser(int $userId, ?string $reason = null): array
     {
@@ -267,18 +237,12 @@ class FactoriesManagementService
             
             DB::commit();
             
-            $message = LanguageHelper::getMessage(
-                'تم حظر المستخدم بنجاح.',
-                'User blocked successfully.'
-            );
-            
             return [
                 'user' => $user,
-                'message' => $message,
             ];
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             DB::rollBack();
-            throw $e;
+            throw new FactoryException(__('messages.user_block_failed'), null, $e->getMessage());
         }
     }
 
@@ -287,6 +251,7 @@ class FactoriesManagementService
      *
      * @param int $userId
      * @return array
+     * @throws FactoryException
      */
     public function unblockFactoryUser(int $userId): array
     {
@@ -306,18 +271,12 @@ class FactoriesManagementService
             
             DB::commit();
             
-            $message = LanguageHelper::getMessage(
-                'تم إلغاء حظر المستخدم بنجاح.',
-                'User unblocked successfully.'
-            );
-            
             return [
                 'user' => $user,
-                'message' => $message,
             ];
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             DB::rollBack();
-            throw $e;
+            throw new FactoryException(__('messages.user_unblock_failed'), null, $e->getMessage());
         }
     }
 
@@ -343,6 +302,8 @@ class FactoriesManagementService
             DB::table('notifications')->insert([
                 'user_id' => $admin->id,
                 'type' => 'factory_verified',
+                'title' => __('messages.factory_verified_title'),
+                'body' => __('messages.factory_verified_body'),
                 'data' => json_encode([
                     'factory_id' => $admin->factory->id,
                     'factory_name' => $admin->factory->factory_name,
@@ -353,7 +314,7 @@ class FactoriesManagementService
             ]);
             
             Log::info("Verification notification sent to factory admin {$admin->id} for factory {$admin->factory->id}");
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             Log::error("Failed to send verification notification to factory admin {$admin->id}: " . $e->getMessage());
         }
     }
@@ -378,6 +339,8 @@ class FactoriesManagementService
             DB::table('notifications')->insert([
                 'user_id' => $admin->id,
                 'type' => 'factory_verification_rejected',
+                'title' => __('messages.factory_rejected_title'),
+                'body' => __('messages.factory_rejected_body'),
                 'data' => json_encode([
                     'factory_id' => $admin->factory->id,
                     'factory_name' => $admin->factory->factory_name,
@@ -388,11 +351,8 @@ class FactoriesManagementService
                 'created_at' => now(),
             ]);
             
-            // If using email notifications, uncomment this
-            // $admin->notify(new FactoryRejectedNotification($admin->factory, $notes));
-            
             Log::info("Rejection notification sent to factory admin {$admin->id} for factory {$admin->factory->id}");
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             Log::error("Failed to send rejection notification to factory admin {$admin->id}: " . $e->getMessage());
         }
     }
@@ -402,26 +362,27 @@ class FactoriesManagementService
      *
      * @param int $factoryId
      * @return array
+     * @throws FactoryException
      */
     public function getFactoryRejectionHistory(int $factoryId): array
     {
-        // Find factory
-        $factory = Factory::with(['user'])->findOrFail($factoryId);
-        
-        // Get rejection history
-        $rejections = DB::table('factory_rejections')
-            ->where('factory_id', $factoryId)
-            ->orderBy('rejected_at', 'desc')
-            ->get();
+        try {
+            // Find factory
+            $factory = Factory::with(['user'])->findOrFail($factoryId);
             
-        return [
-            'factory' => $factory,
-            'rejections' => $rejections,
-            'message' => LanguageHelper::getMessage(
-                'تم جلب سجل الرفض بنجاح',
-                'Rejection history fetched successfully'
-            )
-        ];
+            // Get rejection history
+            $rejections = DB::table('factory_rejections')
+                ->where('factory_id', $factoryId)
+                ->orderBy('rejected_at', 'desc')
+                ->get();
+                
+            return [
+                'factory' => $factory,
+                'rejections' => $rejections,
+            ];
+        } catch (\Exception $e) {
+            throw new FactoryException(__('messages.rejection_history_fetch_failed'), null, $e->getMessage());
+        }
     }
     
     /**
@@ -429,104 +390,104 @@ class FactoriesManagementService
      *
      * @param array $filters
      * @return array
+     * @throws FactoryException
      */
     public function exportFactoriesData(array $filters = []): array
     {
-        // Build query with filters
-        $query = Factory::with(['user', 'addresses.city']);
-        
-        if (isset($filters['active_status']) && $filters['active_status'] !== '') {
-            $query->where('active_status', $filters['active_status']);
-        }
-        
-        if (isset($filters['is_verified']) && $filters['is_verified'] !== '') {
-            $query->whereHas('user', callback: function($q) use ($filters) {
-                $q->where('is_verified', $filters['is_verified']);
-            });
-        }
-        
-        if (!empty($filters['city_id'])) {
-            $query->whereHas('addresses', function($q) use ($filters) {
-                $q->where('city_id', $filters['city_id']);
-            });
-        }
-        
-        if (!empty($filters['search'])) {
-            $search = $filters['search'];
-            $query->where(function($q) use ($search) {
-                $q->where('factory_name', 'LIKE', "%{$search}%")
-                //   ->orWhere('contact_person', 'LIKE', "%{$search}%")
-                  ->orWhereHas('user', function($uq) use ($search) {
-                      $uq->where('first_name', 'LIKE', "%{$search}%")
-                        ->orWhere('last_name', 'LIKE', "%{$search}%")
-                        ->orWhere('user_name', 'LIKE', "%{$search}%")
-                        ->orWhere('email', 'LIKE', "%{$search}%")
-                        ->orWhere('phone', 'LIKE', "%{$search}%");
-                  });
-            });
-        }
-        
-        // Get factories
-        $factories = $query->get();
-        
-        // Create CSV file
-        $fileName = 'factories_export_' . now()->format('Y-m-d_H-i-s') . '.csv';
-        $tempDir = storage_path('app/temp');
-        
-        // Ensure directory exists
-        if (!file_exists($tempDir)) {
-            mkdir($tempDir, 0755, true);
-        }
-        
-        $filePath = $tempDir . '/' . $fileName;
-        $file = fopen($filePath, 'w');
-        
-        // CSV Headers
-        fputcsv($file, [
-            'ID',
-            'Factory Name',
-            'Owner Name',
-            'Username',
-            'Email',
-            'Phone',
-            'Status',
-            'Verified',
-            'Registration Date',
-            'Address',
-            'City'
-        ]);
-        
-        // Add data rows
-        foreach ($factories as $factory) {
-            $mainAddress = $factory->addresses->where('is_main', true)->first();
-            $city = $mainAddress && $mainAddress->city ? $mainAddress->city->name_en : '';
-            $address = $mainAddress ? $mainAddress->address : '';
+        try {
+            // Build query with filters
+            $query = Factory::with(['user', 'addresses.city']);
             
+            if (isset($filters['active_status']) && $filters['active_status'] !== '') {
+                $query->where('active_status', $filters['active_status']);
+            }
+            
+            if (isset($filters['is_verified']) && $filters['is_verified'] !== '') {
+                $query->whereHas('user', function($q) use ($filters) {
+                    $q->where('is_verified', $filters['is_verified']);
+                });
+            }
+            
+            if (!empty($filters['city_id'])) {
+                $query->whereHas('addresses', function($q) use ($filters) {
+                    $q->where('city_id', $filters['city_id']);
+                });
+            }
+            
+            if (!empty($filters['search'])) {
+                $search = $filters['search'];
+                $query->where(function($q) use ($search) {
+                    $q->where('factory_name', 'LIKE', "%{$search}%")
+                      ->orWhereHas('user', function($uq) use ($search) {
+                          $uq->where('first_name', 'LIKE', "%{$search}%")
+                            ->orWhere('last_name', 'LIKE', "%{$search}%")
+                            ->orWhere('user_name', 'LIKE', "%{$search}%")
+                            ->orWhere('email', 'LIKE', "%{$search}%")
+                            ->orWhere('phone', 'LIKE', "%{$search}%");
+                      });
+                });
+            }
+            
+            // Get factories
+            $factories = $query->get();
+            
+            // Create CSV file
+            $fileName = 'factories_export_' . now()->format('Y-m-d_H-i-s') . '.csv';
+            $tempDir = storage_path('app/temp');
+            
+            // Ensure directory exists
+            if (!file_exists($tempDir)) {
+                mkdir($tempDir, 0755, true);
+            }
+            
+            $filePath = $tempDir . '/' . $fileName;
+            $file = fopen($filePath, 'w');
+            
+            // CSV Headers
             fputcsv($file, [
-                $factory->id,
-                $factory->factory_name,
-                $factory->user->first_name . ' ' . $factory->user->last_name,
-                $factory->user->user_name,
-                $factory->user->email,
-                $factory->user->phone,
-                $factory->active_status ? 'Active' : 'Inactive',
-                $factory->user->is_verified ? 'Yes' : 'No',
-                $factory->registration_date->format('Y-m-d'),
-                $address,
-                $city
+                'ID',
+                'Factory Name',
+                'Owner Name',
+                'Username',
+                'Email',
+                'Phone',
+                'Status',
+                'Verified',
+                'Registration Date',
+                'Address',
+                'City'
             ]);
+            
+            // Add data rows
+            foreach ($factories as $factory) {
+                $mainAddress = $factory->addresses->where('is_main', true)->first();
+                $city = $mainAddress && $mainAddress->city ? $mainAddress->city->name_en : '';
+                $address = $mainAddress ? $mainAddress->address : '';
+                
+                fputcsv($file, [
+                    $factory->id,
+                    $factory->factory_name,
+                    $factory->user->first_name . ' ' . $factory->user->last_name,
+                    $factory->user->user_name,
+                    $factory->user->email,
+                    $factory->user->phone,
+                    $factory->active_status ? 'Active' : 'Inactive',
+                    $factory->user->is_verified ? 'Yes' : 'No',
+                    $factory->registration_date->format('Y-m-d'),
+                    $address,
+                    $city
+                ]);
+            }
+            
+            fclose($file);
+            
+            return [
+                'file_path' => $filePath,
+                'file_name' => $fileName,
+            ];
+        } catch (\Exception $e) {
+            throw new FactoryException(__('messages.factories_export_failed'), null, $e->getMessage());
         }
-        
-        fclose($file);
-        
-        return [
-            'file_path' => $filePath,
-            'file_name' => $fileName,
-            'message' => LanguageHelper::getMessage(
-                'تم تصدير بيانات المصانع بنجاح',
-                'Factories data exported successfully'
-            )
-        ];
     }
     
     /**
@@ -534,95 +495,96 @@ class FactoriesManagementService
      *
      * @param string $period
      * @return array
+     * @throws FactoryException
      */
     public function getFactoryStatistics(string $period = 'month'): array
     {
-        $now = Carbon::now();
-        
-        // Determine start date based on period
-        switch ($period) {
-            case 'day':
-                $startDate = $now->copy()->startOfDay();
-                $groupFormat = 'H';
-                break;
-            case 'week':
-                $startDate = $now->copy()->startOfWeek();
-                $groupFormat = 'Y-m-d';
-                break;
-            case 'year':
-                $startDate = $now->copy()->startOfYear();
-                $groupFormat = 'Y-m';
-                break;
-            case 'month':
-            default:
-                $startDate = $now->copy()->startOfMonth();
-                $groupFormat = 'Y-m-d';
-        }
-        
-        // Registrations over time
-        $registrations = DB::table('factories')
-            ->select(
-                DB::raw("DATE_FORMAT(registration_date, '%{$groupFormat}') as date"),
-                DB::raw('COUNT(*) as count')
-            )
-            ->where('registration_date', '>=', $startDate)
-            ->groupBy('date')
-            ->orderBy('date')
-            ->get();
-        
-        // Verifications over time
-        $verifications = DB::table('verification_requests')
-            ->select(
-                DB::raw("DATE_FORMAT(processed_at, '%{$groupFormat}') as date"),
-                DB::raw('COUNT(CASE WHEN status = "approved" THEN 1 END) as approved'),
-                DB::raw('COUNT(CASE WHEN status = "rejected" THEN 1 END) as rejected')
-            )
-            ->where('processed_at', '>=', $startDate)
-            ->groupBy('date')
-            ->orderBy('date')
-            ->get();
-        
-        // General stats
-        $totalFactories = Factory::count();
-        $activeFactories = Factory::where('active_status', true)->count();
-        $verifiedFactories = Factory::whereHas('user', function($query) {
-            $query->where('is_verified', true);
-        })->count();
-        $pendingVerification = DB::table('verification_requests')
-            ->where('status', 'pending')
-            ->count();
-        
-        // City distribution
-        $citiesDistribution = DB::table('factory_addresses')
-            ->join('cities', 'factory_addresses.city_id', '=', 'cities.id')
-            ->select('cities.name_en', 'cities.name_ar', DB::raw('COUNT(*) as count'))
-            ->groupBy('cities.id', 'cities.name_en', 'cities.name_ar')
-            ->orderByDesc('count')
-            ->limit(10)
-            ->get();
-        
-        return [
-            'statistics' => [
-                'registrations' => $registrations,
-                'verifications' => $verifications,
-                'totals' => [
-                    'total_factories' => $totalFactories,
-                    'active_factories' => $activeFactories,
-                    'verified_factories' => $verifiedFactories,
-                    'pending_verification' => $pendingVerification,
+        try {
+            $now = Carbon::now();
+            
+            // Determine start date based on period
+            switch ($period) {
+                case 'day':
+                    $startDate = $now->copy()->startOfDay();
+                    $groupFormat = 'H';
+                    break;
+                case 'week':
+                    $startDate = $now->copy()->startOfWeek();
+                    $groupFormat = 'Y-m-d';
+                    break;
+                case 'year':
+                    $startDate = $now->copy()->startOfYear();
+                    $groupFormat = 'Y-m';
+                    break;
+                case 'month':
+                default:
+                    $startDate = $now->copy()->startOfMonth();
+                    $groupFormat = 'Y-m-d';
+            }
+            
+            // Registrations over time
+            $registrations = DB::table('factories')
+                ->select(
+                    DB::raw("DATE_FORMAT(registration_date, '%{$groupFormat}') as date"),
+                    DB::raw('COUNT(*) as count')
+                )
+                ->where('registration_date', '>=', $startDate)
+                ->groupBy('date')
+                ->orderBy('date')
+                ->get();
+            
+            // Verifications over time
+            $verifications = DB::table('verification_requests')
+                ->select(
+                    DB::raw("DATE_FORMAT(processed_at, '%{$groupFormat}') as date"),
+                    DB::raw('COUNT(CASE WHEN status = "approved" THEN 1 END) as approved'),
+                    DB::raw('COUNT(CASE WHEN status = "rejected" THEN 1 END) as rejected')
+                )
+                ->where('processed_at', '>=', $startDate)
+                ->groupBy('date')
+                ->orderBy('date')
+                ->get();
+            
+            // General stats
+            $totalFactories = Factory::count();
+            $activeFactories = Factory::where('active_status', true)->count();
+            $verifiedFactories = Factory::whereHas('user', function($query) {
+                $query->where('is_verified', true);
+            })->count();
+            $pendingVerification = DB::table('verification_requests')
+                ->where('status', 'pending')
+                ->count();
+            
+            // City distribution
+            $citiesDistribution = DB::table('factory_addresses')
+                ->join('cities', 'factory_addresses.city_id', '=', 'cities.id')
+                ->select('cities.name_en', 'cities.name_ar', DB::raw('COUNT(*) as count'))
+                ->groupBy('cities.id', 'cities.name_en', 'cities.name_ar')
+                ->orderByDesc('count')
+                ->limit(10)
+                ->get();
+            
+            return [
+                'statistics' => [
+                    'registrations' => $registrations,
+                    'verifications' => $verifications,
+                    'totals' => [
+                        'total_factories' => $totalFactories,
+                        'active_factories' => $activeFactories,
+                        'verified_factories' => $verifiedFactories,
+                        'pending_verification' => $pendingVerification,
+                    ],
+                    'cities_distribution' => $citiesDistribution,
+                    'period_info' => [
+                        'period' => $period,
+                        'start_date' => $startDate->format('Y-m-d'),
+                        'end_date' => $now->format('Y-m-d')
+                    ]
                 ],
-                'cities_distribution' => $citiesDistribution,
-                'period_info' => [
-                    'period' => $period,
-                    'start_date' => $startDate->format('Y-m-d'),
-                    'end_date' => $now->format('Y-m-d')
-                ]
-            ],
-            'message' => LanguageHelper::getMessage(
-                'تم جلب إحصائيات المصانع بنجاح',
-                'Factory statistics fetched successfully'
-            )
-        ];
+            ];
+        } catch (\Exception $e) {
+            throw new FactoryException(__('messages.factory_statistics_fetch_failed'), null, $e->getMessage());
+        }
     }
     
     /**
@@ -630,26 +592,27 @@ class FactoriesManagementService
      *
      * @param int $factoryId
      * @return array
+     * @throws FactoryException
      */
     public function getFactoryCommercialRecords(int $factoryId): array
     {
-        // Find factory
-        $factory = Factory::with(['user'])->findOrFail($factoryId);
-        
-        // Get commercial records
-        $commercialRecords = FactoryFile::where('factory_user_id', $factory->user->id)
-            ->where('file_type', 'commercial_record')
-            ->orderBy('uploaded_at', 'desc')
-            ->get();
+        try {
+            // Find factory
+            $factory = Factory::with(['user'])->findOrFail($factoryId);
             
-        return [
-            'factory' => $factory,
-            'commercial_records' => $commercialRecords,
-            'message' => LanguageHelper::getMessage(
-                'تم جلب السجلات التجارية بنجاح',
-                'Commercial records fetched successfully'
-            )
-        ];
+            // Get commercial records
+            $commercialRecords = FactoryFile::where('factory_user_id', $factory->user->id)
+                ->where('file_type', 'commercial_record')
+                ->orderBy('uploaded_at', 'desc')
+                ->get();
+                
+            return [
+                'factory' => $factory,
+                'commercial_records' => $commercialRecords,
+            ];
+        } catch (\Exception $e) {
+            throw new FactoryException(__('messages.commercial_records_fetch_failed'), null, $e->getMessage());
+        }
     }
     
     /**
@@ -657,26 +620,27 @@ class FactoriesManagementService
      *
      * @param int $factoryId
      * @return array
+     * @throws FactoryException
      */
     public function getFactoryNotifications(int $factoryId): array
     {
-        // Find factory
-        $factory = Factory::with(['user'])->findOrFail($factoryId);
-        
-        // Get notifications
-        $notifications = DB::table('notifications')
-            ->where('user_id', $factory->user->id)
-            ->orderBy('created_at', 'desc')
-            ->get();
+        try {
+            // Find factory
+            $factory = Factory::with(['user'])->findOrFail($factoryId);
             
-        return [
-            'factory' => $factory,
-            'notifications' => $notifications,
-            'message' => LanguageHelper::getMessage(
-                'تم جلب الإشعارات بنجاح',
-                'Notifications fetched successfully'
-            )
-        ];
+            // Get notifications
+            $notifications = DB::table('notifications')
+                ->where('user_id', $factory->user->id)
+                ->orderBy('created_at', 'desc')
+                ->get();
+                
+            return [
+                'factory' => $factory,
+                'notifications' => $notifications,
+            ];
+        } catch (\Exception $e) {
+            throw new FactoryException(__('messages.notifications_fetch_failed'), null, $e->getMessage());
+        }
     }
     
     /**
@@ -687,6 +651,7 @@ class FactoriesManagementService
      * @param string $message
      * @param string $type
      * @return array
+     * @throws FactoryException
      */
     public function sendFactoryNotification(int $factoryId, string $title, string $message, string $type = 'admin_message'): array
     {
@@ -714,14 +679,10 @@ class FactoriesManagementService
             return [
                 'factory' => $factory,
                 'notification' => $notification,
-                'message' => LanguageHelper::getMessage(
-                    'تم إرسال الإشعار بنجاح',
-                    'Notification sent successfully'
-                )
             ];
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             DB::rollBack();
-            throw $e;
+            throw new FactoryException(__('messages.notification_send_failed'), null, $e->getMessage());
         }
     }
     
@@ -731,64 +692,61 @@ class FactoriesManagementService
      * @param int $factoryId
      * @param array $filters
      * @return array
+     * @throws FactoryException
      */
     public function getFactoryEmployees(int $factoryId, array $filters = []): array
     {
-        // Find factory
-        $factory = Factory::findOrFail($factoryId);
-        
-        // Build query
-        $query = FactoryUser::where('factory_id', $factoryId)
-            ->where('is_admin', false);
-        
-        // Apply filters
-        if (isset($filters['is_active']) && $filters['is_active'] !== '') {
-            $query->where('is_active', $filters['is_active']);
-        }
-        
-        if (isset($filters['is_blocked']) && $filters['is_blocked'] !== '') {
-            if ($filters['is_blocked'] === 'true') {
-                $query->where('is_blocked', 'true');
-            } else {
-                $query->where(function($q) {
-                    $q->whereNull('is_blocked')
-                      ->orWhere('is_blocked', '!=', 'true');
+        try {
+            // Find factory
+            $factory = Factory::findOrFail($factoryId);
+            
+            // Build query
+            $query = FactoryUser::where('factory_id', $factoryId)
+                ->where('is_admin', false);
+            
+            // Apply filters
+            if (isset($filters['is_active']) && $filters['is_active'] !== '') {
+                $query->where('is_active', $filters['is_active']);
+            }
+            
+            if (isset($filters['is_blocked']) && $filters['is_blocked'] !== '') {
+                if ($filters['is_blocked'] === 'true') {
+                    $query->where('is_blocked', 'true');
+                } else {
+                    $query->where(function($q) {
+                        $q->whereNull('is_blocked')
+                          ->orWhere('is_blocked', '!=', 'true');
+                    });
+                }
+            }
+            
+            if (!empty($filters['search'])) {
+                $search = $filters['search'];
+                $query->where(function($q) use ($search) {
+                    $q->where('first_name', 'LIKE', "%{$search}%")
+                      ->orWhere('last_name', 'LIKE', "%{$search}%")
+                      ->orWhere('user_name', 'LIKE', "%{$search}%")
+                      ->orWhere('email', 'LIKE', "%{$search}%")
+                      ->orWhere('phone', 'LIKE', "%{$search}%");
                 });
             }
+            
+            // Sort options
+            $sortBy = $filters['sort_by'] ?? 'created_at';
+            $sortDir = $filters['sort_dir'] ?? 'desc';
+            $query->orderBy($sortBy, $sortDir);
+            
+            // Paginate
+            $perPage = $filters['per_page'] ?? 10;
+            $employees = $query->paginate($perPage);
+            
+            return [
+                'factory' => $factory,
+                'employees' => $employees,
+            ];
+        } catch (\Exception $e) {
+            throw new FactoryException(__('messages.factory_employees_fetch_failed'), null, $e->getMessage());
         }
-        
-        if (!empty($filters['search'])) {
-            $search = $filters['search'];
-            $query->where(function($q) use ($search) {
-                $q->where('first_name', 'LIKE', "%{$search}%")
-                  ->orWhere('last_name', 'LIKE', "%{$search}%")
-                  ->orWhere('user_name', 'LIKE', "%{$search}%")
-                  ->orWhere('email', 'LIKE', "%{$search}%")
-                  ->orWhere('phone', 'LIKE', "%{$search}%");
-            });
-        }
-        
-        // Sort options
-        $sortBy = $filters['sort_by'] ?? 'created_at';
-        $sortDir = $filters['sort_dir'] ?? 'desc';
-        $query->orderBy($sortBy, $sortDir);
-        
-        // Paginate
-        $perPage = $filters['per_page'] ?? 10;
-        $employees = $query->paginate($perPage);
-        
-        return [
-            'factory' => $factory,
-            'employees' => $employees,
-            'total' => $employees->total(),
-            'per_page' => $employees->perPage(),
-            'current_page' => $employees->currentPage(),
-            'last_page' => $employees->lastPage(),
-            'message' => LanguageHelper::getMessage(
-                'تم جلب موظفي المصنع بنجاح',
-                'Factory employees fetched successfully'
-            )
-        ];
     }
     
     /**
@@ -799,6 +757,7 @@ class FactoriesManagementService
      * @param string $message
      * @param string $type
      * @return array
+     * @throws FactoryException
      */
     public function sendEmployeeNotification(int $userId, string $title, string $message, string $type = 'admin_message'): array
     {
@@ -826,14 +785,10 @@ class FactoriesManagementService
             return [
                 'user' => $user,
                 'notification' => $notification,
-                'message' => LanguageHelper::getMessage(
-                    'تم إرسال الإشعار بنجاح',
-                    'Notification sent successfully'
-                )
             ];
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             DB::rollBack();
-            throw $e;
+            throw new FactoryException(__('messages.notification_send_failed'), null, $e->getMessage());
         }
     }
     
@@ -842,214 +797,98 @@ class FactoriesManagementService
      *
      * @param int $factoryId
      * @return array
+     * @throws FactoryException
      */
     public function getFactoryAddresses(int $factoryId): array
     {
-        // Find factory
-        $factory = Factory::findOrFail($factoryId);
-        
-        // Get addresses
-        $addresses = FactoryAddress::with(['city'])
-            ->where('factory_id', $factoryId)
-            ->get();
+        try {
+            // Find factory
+            $factory = Factory::findOrFail($factoryId);
             
-        return [
-            'factory' => $factory,
-            'addresses' => $addresses,
-            'message' => LanguageHelper::getMessage(
-                'تم جلب عناوين المصنع بنجاح',
-                'Factory addresses fetched successfully'
-            )
-        ];
+            // Get addresses
+            $addresses = FactoryAddress::with(['city'])
+                ->where('factory_id', $factoryId)
+                ->get();
+                
+            return [
+                'factory' => $factory,
+                'addresses' => $addresses,
+            ];
+        } catch (\Exception $e) {
+            throw new FactoryException(__('messages.factory_addresses_fetch_failed'), null, $e->getMessage());
+        }
     }
     
     /**
-     * Get all factory users.
+     * Update factory status.
      *
-     * @param array $filters
+     * @param int $factoryId
+     * @param bool $activeStatus
+     * @param string|null $notes
      * @return array
+     * @throws FactoryException
      */
-    public function getAllFactoryUsers(array $filters = []): array
+    public function updateFactoryStatus(int $factoryId, bool $activeStatus, ?string $notes = null): array
     {
-        // Build query
-        $query = FactoryUser::with(['factory']);
-        
-        // Apply filters
-        if (isset($filters['is_active']) && $filters['is_active'] !== '') {
-            $query->where('is_active', $filters['is_active']);
-        }
-        
-        if (isset($filters['is_verified']) && $filters['is_verified'] !== '') {
-            $query->where('is_verified', $filters['is_verified']);
-        }
-        
-        if (isset($filters['is_blocked']) && $filters['is_blocked'] !== '') {
-            if ($filters['is_blocked'] === 'true') {
-                $query->where('is_blocked', 'true');
+        try {
+            DB::beginTransaction();
+            
+            // Find factory
+            $factory = Factory::with(['user'])->findOrFail($factoryId);
+            
+            // Update status
+            $factory->active_status = $activeStatus;
+            $factory->save();
+            
+            // Log status change
+            DB::table('factory_status_logs')->insert([
+                'factory_id' => $factoryId,
+                'status' => $activeStatus ? 'activated' : 'deactivated',
+                'notes' => $notes,
+                'admin_id' => auth()->id(), 
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            
+            // If deactivating, block all factory users
+            if (!$activeStatus) {
+                // Block factory admin
+                $factory->user->is_blocked = 'true';
+                $factory->user->block_reason = $notes ?? __('messages.factory_deactivated');
+                $factory->user->save();
+                
+                // Revoke tokens
+                $factory->user->tokens()->delete();
             } else {
-                $query->where(function($q) {
-                    $q->whereNull('is_blocked')
-                      ->orWhere('is_blocked', '!=', 'true');
-                });
+                // Unblock factory admin if factory was previously deactivated
+                $factory->user->is_blocked = null;
+                $factory->user->block_reason = null;
+                $factory->user->save();
             }
-        }
-        
-        if (isset($filters['is_admin']) && $filters['is_admin'] !== '') {
-            $query->where('is_admin', $filters['is_admin']);
-        }
-        
-        if (!empty($filters['factory_id'])) {
-            $query->where('factory_id', $filters['factory_id']);
-        }
-        
-        if (!empty($filters['search'])) {
-            $search = $filters['search'];
-            $query->where(function($q) use ($search) {
-                $q->where('first_name', 'LIKE', "%{$search}%")
-                ->orWhere('last_name', 'LIKE', "%{$search}%")
-                ->orWhere('user_name', 'LIKE', "%{$search}%")
-                ->orWhere('email', 'LIKE', "%{$search}%")
-                ->orWhere('phone', 'LIKE', "%{$search}%");
-          });
-      }
-      
-      // Sort options
-      $sortBy = $filters['sort_by'] ?? 'created_at';
-      $sortDir = $filters['sort_dir'] ?? 'desc';
-      $query->orderBy($sortBy, $sortDir);
-      
-      // Paginate
-      $perPage = $filters['per_page'] ?? 10;
-      $users = $query->paginate($perPage);
-      
-      return [
-          'users' => $users,
-          'total' => $users->total(),
-          'per_page' => $users->perPage(),
-          'current_page' => $users->currentPage(),
-          'last_page' => $users->lastPage(),
-          'message' => LanguageHelper::getMessage(
-              'تم جلب مستخدمي المصانع بنجاح',
-              'Factory users fetched successfully'
-          )
-      ];
-  }
-  
-  /**
-   * Get factory user details.
-   *
-   * @param int $userId
-   * @return array
-   */
-  public function getFactoryUserDetails(int $userId): array
-  {
-      // Find user
-      $user = FactoryUser::with(['factory'])->findOrFail($userId);
-      
-      // Get user files
-      $files = FactoryFile::where('factory_user_id', $userId)->get();
-      
-      // Get activity logs if available
-      $activityLogs = DB::table('activity_logs')
-          ->where('user_id', $userId)
-          ->where('user_type', 'factory')
-          ->orderBy('created_at', 'desc')
-          ->limit(50)
-          ->get();
-          
-      return [
-          'user' => $user,
-          'files' => $files,
-          'activity_logs' => $activityLogs,
-          'message' => LanguageHelper::getMessage(
-              'تم جلب تفاصيل المستخدم بنجاح',
-              'User details fetched successfully'
-          )
-      ];
-  }
-  
-  /**
-   * Update factory status.
-   *
-   * @param int $factoryId
-   * @param bool $activeStatus
-   * @param string|null $notes
-   * @return array
-   */
-  public function updateFactoryStatus(int $factoryId, bool $activeStatus, ?string $notes = null): array
-  {
-      try {
-          DB::beginTransaction();
-          
-          // Find factory
-          $factory = Factory::with(['user'])->findOrFail($factoryId);
-          
-          // Update status
-          $factory->active_status = $activeStatus;
-          $factory->save();
-          
-          // Log status change
-          DB::table('factory_status_logs')->insert([
-              'factory_id' => $factoryId,
-              'status' => $activeStatus ? 'activated' : 'deactivated',
-              'notes' => $notes,
-              'admin_id' => auth()->id(), 
-              'created_at' => now(),
-              'updated_at' => now(),
-          ]);
-          
-          // If deactivating, block all factory users
-          if (!$activeStatus) {
-              // Block factory admin
-              $factory->user->is_blocked = 'true';
-              $factory->user->block_reason = $notes ?? LanguageHelper::getMessage(
-                  'تم تعطيل المصنع', 
-                  'Factory has been deactivated'
-              );
-              $factory->user->save();
-              
-              // Revoke tokens
-              $factory->user->tokens()->delete();
-          } else {
-              // Unblock factory admin if factory was previously deactivated
-              $factory->user->is_blocked = null;
-              $factory->user->block_reason = null;
-              $factory->user->save();
-          }
-          
-          // Create notification
-          $notificationTitle = $activeStatus ? 
-              LanguageHelper::getMessage('تم تفعيل المصنع', 'Factory Activated') : 
-              LanguageHelper::getMessage('تم تعطيل المصنع', 'Factory Deactivated');
-              
-          $notificationBody = $activeStatus ? 
-              LanguageHelper::getMessage('تم تفعيل مصنعك بنجاح.', 'Your factory has been activated successfully.') : 
-              LanguageHelper::getMessage(
-                  'تم تعطيل مصنعك.' . ($notes ? " السبب: {$notes}" : ''),
-                  'Your factory has been deactivated.' . ($notes ? " Reason: {$notes}" : '')
-              );
-              
-          DB::table('notifications')->insert([
-              'user_id' => $factory->user->id,
-              'title' => $notificationTitle,
-              'body' => $notificationBody,
-              'type' => $activeStatus ? 'factory_activated' : 'factory_deactivated',
-              'read' => false,
-              'created_at' => now(),
-          ]);
-          
-          DB::commit();
-          
-          return [
-              'factory' => $factory,
-              'message' => LanguageHelper::getMessage(
-                  $activeStatus ? 'تم تفعيل المصنع بنجاح' : 'تم تعطيل المصنع بنجاح',
-                  $activeStatus ? 'Factory activated successfully' : 'Factory deactivated successfully'
-              )
-          ];
-      } catch (Exception $e) {
-          DB::rollBack();
-          throw $e;
-      }
-  }
-}
+            
+            // Create notification
+            $notificationTitle = $activeStatus ? 
+                __('messages.factory_activated_title') : 
+                __('messages.factory_deactivated_title');
+                
+            $notificationBody = $activeStatus ? 
+                __('messages.factory_activated_body') : 
+                __('messages.factory_deactivated_body', ['reason' => $notes]);
+                
+            DB::table('notifications')->insert([
+                'user_id' => $factory->user->id,
+                'title' => $notificationTitle,
+                'body' => $notificationBody,
+                'type' => $activeStatus ? 'factory_activated' : 'factory_deactivated',
+                'read' => false,
+                'created_at' => now(),
+            ]);
+            
+            DB::commit();
+            
+            return [
+                'factory' => $factory
+            ];
+        } catch (\Exception $e) {
+            DB::rollBack();
+        }}}
