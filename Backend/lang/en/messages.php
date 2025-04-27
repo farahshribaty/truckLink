@@ -124,4 +124,83 @@ return [
  'factory_employees_fetched' => 'Factory employees fetched successfully',
  'factory_employees_fetch_failed' => 'Failed to fetch factory employees',
  'employee_notification_sent' => 'Notification sent to employee successfully',
+
+  // Common Error Messages
+  'server_error' => 'A server error occurred',
+  'not_found' => 'The requested page does not exist',
+  'method_not_allowed' => 'Method not allowed',
+  'error' => 'An error occurred',
+  'record_not_found' => 'Record not found',
+
+  // Authentication/Authorization Errors
+  'not_authorized' => 'You are not authorized to perform this action',
+  'authentication_failed' => 'Authentication failed',
+  'account_inactive' => 'Account is inactive. Please contact admin',
+  'account_blocked' => 'Account is blocked',
+  'contact_admin' => 'Please contact admin',
+  'current_password_incorrect' => 'Current password is incorrect',
+  
+  // Registration and Account Validation
+  'username_taken' => 'Username is already taken',
+  'email_taken' => 'Email is already in use',
+  'phone_taken' => 'Phone number is already in use',
+  'first_name_required' => 'First name is required',
+  'last_name_required' => 'Last name is required',
+  'user_name_required' => 'Username is required',
+  'email_required' => 'Email is required',
+  'phone_required' => 'Phone number is required',
+  'password_required' => 'Password is required',
+  'user_not_found' => 'User not found',
+  
+  // Factory Verification/Status
+  'factory_error' => 'An error occurred in factory management',
+  'factory_verified' => 'Factory verified successfully',
+  'factory_verification_rejected' => 'Factory verification was rejected',
+  'factory_not_activated' => 'Factory is not activated',
+  'factory_not_verified' => 'Factory is not verified',
+  'factory_blocked' => 'Factory is blocked',
+  'factory_not_active' => 'Factory is not active. Please activate the factory first',
+  'factory_not_found' => 'Factory not found',
+  'factory_activated' => 'Factory activated successfully',
+  'factory_deactivated' => 'Factory deactivated',
+  'factory_verified_title' => 'Factory Verified',
+  'factory_verified_body' => 'Your factory has been verified successfully and your account is now active',
+  'factory_rejected_title' => 'Factory Verification Rejected',
+  'factory_rejected_body' => 'Your factory verification was rejected. Please review the reason and contact administration',
+  'factory_activated_title' => 'Factory Activated',
+  'factory_activated_body' => 'Your factory has been activated successfully',
+  'factory_deactivated_title' => 'Factory Deactivated',
+  'factory_deactivated_body' => 'Your factory has been deactivated',
+  'factory_and_account_verified' => 'Your factory and account have been successfully verified',
+  'upload_commercial_record_required' => 'Please upload your factory commercial record to verify your account',
+  'commercial_record_under_review' => 'Commercial record has been uploaded and your account is under review by administration',
+  
+  // File Management
+  'document_invalid_type' => 'Invalid file type',
+  'document_invalid_content' => 'Invalid file content',
+  'document_size_exceeded' => 'File size exceeded',
+  'too_many_commercial_records' => 'Maximum number of commercial records exceeded',
+  'invalid_file' => 'Invalid file',
+  'file_limit_exceeded' => 'File limit exceeded',
+  'file_upload_failed' => 'Failed to upload file',
+  'file_download_failed' => 'Failed to download file',
+  
+  // Permissions
+  'employee_operation_failed' => 'Employee operation failed',
+  'address_operation_failed' => 'Address operation failed',
+  'no_permission_create_employees' => 'You do not have permission to create employees',
+  'no_permission_change_employee_status' => 'You do not have permission to change employee status',
+  'no_permission_view_factory_statistics' => 'You do not have permission to view factory statistics',
+  
+  // Status Updates
+  'employee_activated' => 'Employee account activated successfully',
+  'employee_deactivated' => 'Employee account deactivated successfully',
+  'cannot_delete_with_active_shipments' => 'Cannot delete account while there are active shipments',
+  
+  // Verification Process
+  'verification_request_failed' => 'Verification request failed',
+  'verification_rejected' => 'Verification request was rejected',
+  'token_invalid' => 'This password reset token is invalid',
+  'token_expired' => 'This password reset token has expired',
+  'token_invalid_or_expired' => 'This password reset token is invalid or has expired',
 ];

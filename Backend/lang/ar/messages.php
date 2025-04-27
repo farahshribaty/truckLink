@@ -131,5 +131,84 @@ return [
     'factory_employees_fetched' => 'تم جلب موظفي المصنع بنجاح',
     'factory_employees_fetch_failed' => 'فشل في جلب موظفي المصنع',
     'employee_notification_sent' => 'تم إرسال الإشعار للموظف بنجاح',
+
+    // Common Error Messages
+    'server_error' => 'حدث خطأ في الخادم',
+    'not_found' => 'الصفحة المطلوبة غير موجودة',
+    'method_not_allowed' => 'طريقة الطلب غير مسموح بها',
+    'error' => 'حدث خطأ',
+    'record_not_found' => 'السجل غير موجود',
+
+    // Authentication/Authorization Errors
+    'not_authorized' => 'ليس لديك صلاحية للقيام بهذه العملية',
+    'authentication_failed' => 'فشل في عملية المصادقة',
+    'account_inactive' => 'الحساب غير نشط. يرجى التواصل مع الإدارة',
+    'account_blocked' => 'الحساب محظور',
+    'contact_admin' => 'يرجى التواصل مع الإدارة',
+    'current_password_incorrect' => 'كلمة المرور الحالية غير صحيحة',
+    
+    // Registration and Account Validation
+    'username_taken' => 'اسم المستخدم مستخدم بالفعل',
+    'email_taken' => 'البريد الإلكتروني مستخدم بالفعل',
+    'phone_taken' => 'رقم الهاتف مستخدم بالفعل',
+    'first_name_required' => 'الاسم الأول مطلوب',
+    'last_name_required' => 'الاسم الأخير مطلوب',
+    'user_name_required' => 'اسم المستخدم مطلوب',
+    'email_required' => 'البريد الإلكتروني مطلوب',
+    'phone_required' => 'رقم الهاتف مطلوب',
+    'password_required' => 'كلمة المرور مطلوبة',
+    'user_not_found' => 'المستخدم غير موجود',
+    
+    // Factory Verification/Status
+    'factory_error' => 'حدث خطأ في إدارة المصنع',
+    'factory_verified' => 'تم التحقق من المصنع بنجاح',
+    'factory_verification_rejected' => 'تم رفض التحقق من المصنع',
+    'factory_not_activated' => 'المصنع غير مفعل',
+    'factory_not_verified' => 'المصنع غير متحقق منه',
+    'factory_blocked' => 'المصنع محظور',
+    'factory_not_active' => 'المصنع غير نشط. يرجى تفعيل المصنع أولاً',
+    'factory_not_found' => 'المصنع غير موجود',
+    'factory_activated' => 'تم تفعيل المصنع بنجاح',
+    'factory_deactivated' => 'تم تعطيل المصنع',
+    'factory_verified_title' => 'تم التحقق من المصنع',
+    'factory_verified_body' => 'تم التحقق من المصنع بنجاح والحساب مفعل الآن',
+    'factory_rejected_title' => 'تم رفض التحقق من المصنع',
+    'factory_rejected_body' => 'تم رفض التحقق من المصنع. يرجى مراجعة السبب والتواصل مع الإدارة',
+    'factory_activated_title' => 'تم تفعيل المصنع',
+    'factory_activated_body' => 'تم تفعيل مصنعك بنجاح',
+    'factory_deactivated_title' => 'تم تعطيل المصنع',
+    'factory_deactivated_body' => 'تم تعطيل مصنعك',
+    'factory_and_account_verified' => 'تم تفعيل المصنع وحسابك بنجاح',
+    'upload_commercial_record_required' => 'يرجى رفع السجل التجاري للمصنع لتفعيل حسابك',
+    'commercial_record_under_review' => 'تم رفع السجل التجاري وحسابك قيد المراجعة من قبل الإدارة',
+    
+    // File Management
+    'document_invalid_type' => 'نوع الملف غير صالح',
+    'document_invalid_content' => 'محتوى الملف غير صالح',
+    'document_size_exceeded' => 'حجم الملف تجاوز الحد المسموح به',
+    'too_many_commercial_records' => 'تجاوزت الحد الأقصى لعدد السجلات التجارية',
+    'invalid_file' => 'الملف غير صالح',
+    'file_limit_exceeded' => 'تجاوزت الحد الأقصى لعدد الملفات',
+    'file_upload_failed' => 'فشل في رفع الملف',
+    'file_download_failed' => 'فشل في تنزيل الملف',
+    
+    // Permissions
+    'employee_operation_failed' => 'فشل في عملية الموظف',
+    'address_operation_failed' => 'فشل في عملية العنوان',
+    'no_permission_create_employees' => 'ليس لديك صلاحية لإنشاء موظفين',
+    'no_permission_change_employee_status' => 'ليس لديك صلاحية لتغيير حالة الموظفين',
+    'no_permission_view_factory_statistics' => 'ليس لديك صلاحية لعرض إحصائيات المصنع',
+    
+    // Status Updates
+    'employee_activated' => 'تم تفعيل حساب الموظف بنجاح',
+    'employee_deactivated' => 'تم تعطيل حساب الموظف بنجاح',
+    'cannot_delete_with_active_shipments' => 'لا يمكن حذف الحساب بينما توجد شحنات نشطة',
+    
+    // Verification Process
+    'verification_request_failed' => 'فشل في طلب التحقق',
+    'verification_rejected' => 'تم رفض طلب التحقق',
+    'token_invalid' => 'رمز إعادة التعيين غير صالح',
+    'token_expired' => 'رمز إعادة التعيين منتهي الصلاحية',
+    'token_invalid_or_expired' => 'رمز إعادة التعيين غير صالح أو منتهي الصلاحية',
     
 ];
