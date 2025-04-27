@@ -24,7 +24,7 @@ return [
     'user_authenticated' => 'المستخدم مصرح به',
     'authentication_check_failed' => 'فشل في التحقق من المصادقة',
     
-'super_admin_created' => 'تم إنشاء المشرف بنجاح',
+    'super_admin_created' => 'تم إنشاء المشرف بنجاح',
     'super_admin_creation_failed' => 'فشل في إنشاء المشرف',
     'admins_fetched' => 'تم جلب المشرفين بنجاح',
     'admins_fetch_failed' => 'فشل في جلب المشرفين',

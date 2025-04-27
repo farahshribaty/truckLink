@@ -4,17 +4,18 @@ namespace App\Http\Controllers\ShippingCompany;
 
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\ShippingCompany\CompanyInformationRequset;
+use App\Http\Requests\ShippingCompany\FileRequest;
+use App\Http\Requests\ShippingCompany\ForgetPasswordRequest;
 use App\Http\Requests\ShippingCompany\LoginRequest;
 use App\Http\Requests\ShippingCompany\RegisterRequest;
+use App\Http\Requests\ShippingCompany\ResetPasswordRequest;
 use App\Http\Resources\ShippingCompany\UserResource;
 use App\Services\ShippingCompany\AuthService;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use App\Services\ShippingCompany\FileService;
 
 class AuthController extends Controller
 {
-    public function __construct(private AuthService $authService) {
+    public function __construct(private AuthService $authService , private FileService $fileService) {
     }
     
     public function register(RegisterRequest $request )
@@ -25,8 +26,6 @@ class AuthController extends Controller
         $user = $this->authService->register($userData, $companyData);
         return ResponseHelper::success(data: new UserResource($user));
     }
-
-   
 
     public function login(LoginRequest $request)
     {
@@ -49,5 +48,26 @@ class AuthController extends Controller
         return ResponseHelper::success(data: new UserResource($user));
     }
 
+    public function makeVerifyRequest(FileRequest $request)
+    {
+        $company = auth()->user()->shippingCompany;
+        $record = $this->fileService->uploadFile($request->file('file') , $request->fileType ,$company->id);
+        if($record){
+            $this->authService->makeVerifyRequest(auth()->user());
+        }
+        return ResponseHelper::success(data : $record);
+    }
+
+    public function forgetPassword(ForgetPasswordRequest $request)
+    {
+        $this->authService->forgetPassword($request->validated());
+        return ResponseHelper::success('passwords.sent');
+    }
+    
+    public function resetPassword(ResetPasswordRequest $request)
+    {
+        $this->authService->resetPassword($request->validated());
+        return ResponseHelper::success('passwords.reset');
+    }
 
 }

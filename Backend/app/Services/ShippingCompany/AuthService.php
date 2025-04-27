@@ -3,10 +3,12 @@
 namespace App\Services\ShippingCompany;
 
 use App\Models\ShippingCompany;
-use App\Models\ShippingCompanyFile;
+use Illuminate\Support\Str;
 use App\Models\ShippingCompanyUser;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Validation\ValidationException;
 use Laravel\Passport\Exceptions\AuthenticationException;
 
 class AuthService{
@@ -33,5 +35,48 @@ class AuthService{
         }
         $accessToken = $user->createToken('accessToken')->accessToken;
         return $accessToken;
+    }
+
+    public function makeVerifyRequest($user){
+        $user->is_active = true;
+        //still need to make the reqeusts table for the shipping company 
+        //and after that create the request
+    }
+
+    public function forgetPassword(array $data): void
+    {
+        $status = Password::broker('shipping_company_users')->sendResetLink(
+            ['email' => $data['email']]
+        );
+
+        if ($status !== Password::RESET_LINK_SENT) {
+            throw ValidationException::withMessages([
+                'email' => [trans($status)],
+            ]);
+        }
+    }
+
+    public function resetPassword(array $data): void
+    {
+        $status = Password::broker('shipping_company_users')->reset(
+            [
+                'email' => $data['email'],
+                'password' => $data['password'],
+                'token' => $data['token'],
+            ],    
+            function (ShippingCompanyUser $user, string $password) {
+                $user->forceFill([
+                    'password' => Hash::make($password)
+                ])->setRememberToken(Str::random(60));
+
+                $user->save();
+                event(new PasswordReset($user));
+            }
+        );
+        if ($status !== Password::PASSWORD_RESET) {
+            throw ValidationException::withMessages([
+                'email' => [__($status)],
+            ]);
+        }
     }
 }
