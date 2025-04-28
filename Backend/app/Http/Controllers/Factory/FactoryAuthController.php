@@ -100,9 +100,16 @@ class FactoryAuthController extends Controller
             'email' => $request->email
         ]);
         
-        return ResponseHelper::success('messages.password_reset_link_sent', [
-            'email' => $result['email'] ?? $request->email
-        ]);
+        if ($result['success'] === true) {
+            return ResponseHelper::success($result['message'] ?? 'messages.password_reset_link_sent', [
+                'email' => $result['email'] ?? $request->email
+            ]);
+        } else {
+            return ResponseHelper::error($result['message'] ?? 'messages.password_reset_link_failed', [
+                'email' => $result['email'] ?? $request->email,
+                'error' => $result['error'] ?? null
+            ]);
+        }
     }
     
     /**
