@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Notifications\CustomResetPassword;
+use Illuminate\Auth\Passwords\CanResetPassword;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -11,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ShippingCompanyUser extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable , CanResetPassword;
 
     /**
      * The table associated with the model.
@@ -68,6 +70,11 @@ class ShippingCompanyUser extends Authenticatable
         'is_company' => 'boolean',
         'password' => 'hashed',
     ];
+    
+    public function sendPasswordResetNotification($token)
+    {
+        $this->notify(new CustomResetPassword($token));
+    }
 
     /**
      * Get the shipping company associated with the user.
