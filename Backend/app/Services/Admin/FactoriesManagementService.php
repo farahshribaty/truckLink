@@ -2,7 +2,6 @@
 
 namespace App\Services\Admin;
 
-use App\Exceptions\Admin\FactoryException;
 use App\Models\Factory;
 use App\Models\FactoryUser;
 use App\Models\FactoryFile;
@@ -12,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 use App\Notifications\FactoryVerifiedNotification;
+use Exception;
 
 class FactoriesManagementService
 {
@@ -26,23 +26,31 @@ class FactoriesManagementService
      * Get all factories pending verification.
      *
      * @param array $options Pagination and filtering options
-     * @return \Illuminate\Pagination\LengthAwarePaginator
-     * @throws FactoryException
+     * @return array
      */
-    public function getPendingVerifications(array $options = [])
+    public function getPendingVerifications(array $options = []): array
     {
         try {
             $perPage = $options['per_page'] ?? 10;
             
             // Get pending verification requests
-            return Factory::with(['user', 'addresses'])
+            $factories = Factory::with(['user', 'addresses'])
                 ->where('active_status', true)
                 ->whereHas('user', function($query) {
                     $query->where('is_verified', false);
                 })
                 ->paginate($perPage);
-        } catch (\Exception $e) {
-            throw new FactoryException(__('messages.fetch_verification_requests_failed'), null, $e->getMessage());
+                
+            return [
+                'success' => true,
+                'factories' => $factories
+            ];
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'message' => __('messages.fetch_verification_requests_failed'),
+                'error' => $e->getMessage()
+            ];
         }
     }
 
@@ -50,10 +58,9 @@ class FactoriesManagementService
      * Get all factories with filtering.
      *
      * @param array $filters Filter parameters
-     * @return \Illuminate\Pagination\LengthAwarePaginator
-     * @throws FactoryException
+     * @return array
      */
-    public function getAllFactories(array $filters = [])
+    public function getAllFactories(array $filters = []): array
     {
         try {
             $query = Factory::with(['user', 'addresses']);
@@ -97,9 +104,18 @@ class FactoriesManagementService
             
             // Pagination
             $perPage = $filters['per_page'] ?? 10;
-            return $query->paginate($perPage);
-        } catch (\Exception $e) {
-            throw new FactoryException(__('messages.factories_fetch_failed'), null, $e->getMessage());
+            $factories = $query->paginate($perPage);
+            
+            return [
+                'success' => true,
+                'factories' => $factories
+            ];
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'message' => __('messages.factories_fetch_failed'),
+                'error' => $e->getMessage()
+            ];
         }
     }
 
@@ -108,7 +124,6 @@ class FactoriesManagementService
      *
      * @param int $factoryId
      * @return array
-     * @throws FactoryException
      */
     public function getFactoryDetails(int $factoryId): array
     {
@@ -119,7 +134,14 @@ class FactoriesManagementService
                 'employees' => function($query) {
                     $query->where('is_admin', false);
                 }
-            ])->findOrFail($factoryId);
+            ])->find($factoryId);
+            
+            if (!$factory) {
+                return [
+                    'success' => false,
+                    'message' => __('messages.factory_not_found')
+                ];
+            }
             
             // Get commercial records
             $commercialRecords = FactoryFile::where('factory_user_id', $factory->user->id)
@@ -131,6 +153,7 @@ class FactoriesManagementService
             $isVerified = $factory->user->is_verified;
             
             return [
+                'success' => true,
                 'factory' => $factory,
                 'commercial_records' => $commercialRecords,
                 'verification_status' => [
@@ -139,8 +162,12 @@ class FactoriesManagementService
                     'has_commercial_records' => $commercialRecords->isNotEmpty(),
                 ],
             ];
-        } catch (\Exception $e) {
-            throw new FactoryException(__('messages.factory_details_fetch_failed'), null, $e->getMessage());
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'message' => __('messages.factory_details_fetch_failed'),
+                'error' => $e->getMessage()
+            ];
         }
     }
 
@@ -151,7 +178,6 @@ class FactoriesManagementService
      * @param bool $approved
      * @param string|null $notes
      * @return array
-     * @throws FactoryException
      */
     public function verifyFactory(int $factoryId, bool $approved, ?string $notes = null): array
     {
@@ -159,10 +185,26 @@ class FactoriesManagementService
             DB::beginTransaction();
             
             // Find factory
-            $factory = Factory::findOrFail($factoryId);
+            $factory = Factory::find($factoryId);
+            
+            if (!$factory) {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => __('messages.factory_not_found')
+                ];
+            }
             
             // Find admin user
             $admin = $factory->user;
+            
+            if (!$admin) {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => __('messages.factory_admin_not_found')
+                ];
+            }
             
             if ($approved) {
                 // Mark admin as verified
@@ -199,12 +241,18 @@ class FactoriesManagementService
             DB::commit();
             
             return [
+                'success' => true,
                 'factory' => $factory,
                 'admin' => $admin,
+                'message' => $approved ? __('messages.factory_verified') : __('messages.factory_verification_rejected'),
             ];
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             DB::rollBack();
-            throw new FactoryException(__('messages.verification_process_failed'), null, $e->getMessage());
+            return [
+                'success' => false,
+                'message' => __('messages.verification_process_failed'),
+                'error' => $e->getMessage()
+            ];
         }
     }
 
@@ -214,7 +262,6 @@ class FactoriesManagementService
      * @param int $userId
      * @param string|null $reason
      * @return array
-     * @throws FactoryException
      */
     public function blockFactoryUser(int $userId, ?string $reason = null): array
     {
@@ -222,7 +269,15 @@ class FactoriesManagementService
             DB::beginTransaction();
             
             // Find user
-            $user = FactoryUser::findOrFail($userId);
+            $user = FactoryUser::find($userId);
+            
+            if (!$user) {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => __('messages.user_not_found')
+                ];
+            }
             
             // Block user
             $user->is_blocked = 'true';
@@ -238,11 +293,17 @@ class FactoriesManagementService
             DB::commit();
             
             return [
+                'success' => true,
                 'user' => $user,
+                'message' => __('messages.user_blocked_success')
             ];
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             DB::rollBack();
-            throw new FactoryException(__('messages.user_block_failed'), null, $e->getMessage());
+            return [
+                'success' => false,
+                'message' => __('messages.user_block_failed'),
+                'error' => $e->getMessage()
+            ];
         }
     }
 
@@ -251,7 +312,6 @@ class FactoriesManagementService
      *
      * @param int $userId
      * @return array
-     * @throws FactoryException
      */
     public function unblockFactoryUser(int $userId): array
     {
@@ -259,7 +319,15 @@ class FactoriesManagementService
             DB::beginTransaction();
             
             // Find user
-            $user = FactoryUser::findOrFail($userId);
+            $user = FactoryUser::find($userId);
+            
+            if (!$user) {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => __('messages.user_not_found')
+                ];
+            }
             
             // Unblock user
             $user->is_blocked = null;
@@ -272,11 +340,17 @@ class FactoriesManagementService
             DB::commit();
             
             return [
+                'success' => true,
                 'user' => $user,
+                'message' => __('messages.user_unblocked_success')
             ];
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             DB::rollBack();
-            throw new FactoryException(__('messages.user_unblock_failed'), null, $e->getMessage());
+            return [
+                'success' => false,
+                'message' => __('messages.user_unblock_failed'),
+                'error' => $e->getMessage()
+            ];
         }
     }
 
@@ -314,7 +388,7 @@ class FactoriesManagementService
             ]);
             
             Log::info("Verification notification sent to factory admin {$admin->id} for factory {$admin->factory->id}");
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             Log::error("Failed to send verification notification to factory admin {$admin->id}: " . $e->getMessage());
         }
     }
@@ -352,7 +426,7 @@ class FactoriesManagementService
             ]);
             
             Log::info("Rejection notification sent to factory admin {$admin->id} for factory {$admin->factory->id}");
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             Log::error("Failed to send rejection notification to factory admin {$admin->id}: " . $e->getMessage());
         }
     }
@@ -362,13 +436,19 @@ class FactoriesManagementService
      *
      * @param int $factoryId
      * @return array
-     * @throws FactoryException
      */
     public function getFactoryRejectionHistory(int $factoryId): array
     {
         try {
             // Find factory
-            $factory = Factory::with(['user'])->findOrFail($factoryId);
+            $factory = Factory::with(['user'])->find($factoryId);
+            
+            if (!$factory) {
+                return [
+                    'success' => false,
+                    'message' => __('messages.factory_not_found')
+                ];
+            }
             
             // Get rejection history
             $rejections = DB::table('factory_rejections')
@@ -377,11 +457,16 @@ class FactoriesManagementService
                 ->get();
                 
             return [
+                'success' => true,
                 'factory' => $factory,
                 'rejections' => $rejections,
             ];
-        } catch (\Exception $e) {
-            throw new FactoryException(__('messages.rejection_history_fetch_failed'), null, $e->getMessage());
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'message' => __('messages.rejection_history_fetch_failed'),
+                'error' => $e->getMessage()
+            ];
         }
     }
     
@@ -390,7 +475,6 @@ class FactoriesManagementService
      *
      * @param array $filters
      * @return array
-     * @throws FactoryException
      */
     public function exportFactoriesData(array $filters = []): array
     {
@@ -437,11 +521,23 @@ class FactoriesManagementService
             
             // Ensure directory exists
             if (!file_exists($tempDir)) {
-                mkdir($tempDir, 0755, true);
+                if (!mkdir($tempDir, 0755, true)) {
+                    return [
+                        'success' => false,
+                        'message' => __('messages.directory_creation_failed')
+                    ];
+                }
             }
             
             $filePath = $tempDir . '/' . $fileName;
             $file = fopen($filePath, 'w');
+            
+            if (!$file) {
+                return [
+                    'success' => false,
+                    'message' => __('messages.file_creation_failed')
+                ];
+            }
             
             // CSV Headers
             fputcsv($file, [
@@ -482,11 +578,16 @@ class FactoriesManagementService
             fclose($file);
             
             return [
+                'success' => true,
                 'file_path' => $filePath,
                 'file_name' => $fileName,
             ];
-        } catch (\Exception $e) {
-            throw new FactoryException(__('messages.factories_export_failed'), null, $e->getMessage());
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'message' => __('messages.factories_export_failed'),
+                'error' => $e->getMessage()
+            ];
         }
     }
     
@@ -495,7 +596,6 @@ class FactoriesManagementService
      *
      * @param string $period
      * @return array
-     * @throws FactoryException
      */
     public function getFactoryStatistics(string $period = 'month'): array
     {
@@ -565,6 +665,7 @@ class FactoriesManagementService
                 ->get();
             
             return [
+                'success' => true,
                 'statistics' => [
                     'registrations' => $registrations,
                     'verifications' => $verifications,
@@ -582,8 +683,12 @@ class FactoriesManagementService
                     ]
                 ],
             ];
-        } catch (\Exception $e) {
-            throw new FactoryException(__('messages.factory_statistics_fetch_failed'), null, $e->getMessage());
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'message' => __('messages.factory_statistics_fetch_failed'),
+                'error' => $e->getMessage()
+            ];
         }
     }
     
@@ -592,13 +697,19 @@ class FactoriesManagementService
      *
      * @param int $factoryId
      * @return array
-     * @throws FactoryException
      */
     public function getFactoryCommercialRecords(int $factoryId): array
     {
         try {
             // Find factory
-            $factory = Factory::with(['user'])->findOrFail($factoryId);
+            $factory = Factory::with(['user'])->find($factoryId);
+            
+            if (!$factory) {
+                return [
+                    'success' => false,
+                    'message' => __('messages.factory_not_found')
+                ];
+            }
             
             // Get commercial records
             $commercialRecords = FactoryFile::where('factory_user_id', $factory->user->id)
@@ -607,11 +718,16 @@ class FactoriesManagementService
                 ->get();
                 
             return [
+                'success' => true,
                 'factory' => $factory,
                 'commercial_records' => $commercialRecords,
             ];
-        } catch (\Exception $e) {
-            throw new FactoryException(__('messages.commercial_records_fetch_failed'), null, $e->getMessage());
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'message' => __('messages.commercial_records_fetch_failed'),
+                'error' => $e->getMessage()
+            ];
         }
     }
     
@@ -620,13 +736,19 @@ class FactoriesManagementService
      *
      * @param int $factoryId
      * @return array
-     * @throws FactoryException
      */
     public function getFactoryNotifications(int $factoryId): array
     {
         try {
             // Find factory
-            $factory = Factory::with(['user'])->findOrFail($factoryId);
+            $factory = Factory::with(['user'])->find($factoryId);
+            
+            if (!$factory) {
+                return [
+                    'success' => false,
+                    'message' => __('messages.factory_not_found')
+                ];
+            }
             
             // Get notifications
             $notifications = DB::table('notifications')
@@ -635,11 +757,16 @@ class FactoriesManagementService
                 ->get();
                 
             return [
+                'success' => true,
                 'factory' => $factory,
                 'notifications' => $notifications,
             ];
-        } catch (\Exception $e) {
-            throw new FactoryException(__('messages.notifications_fetch_failed'), null, $e->getMessage());
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'message' => __('messages.notifications_fetch_failed'),
+                'error' => $e->getMessage()
+            ];
         }
     }
     
@@ -651,7 +778,6 @@ class FactoriesManagementService
      * @param string $message
      * @param string $type
      * @return array
-     * @throws FactoryException
      */
     public function sendFactoryNotification(int $factoryId, string $title, string $message, string $type = 'admin_message'): array
     {
@@ -659,7 +785,15 @@ class FactoriesManagementService
             DB::beginTransaction();
             
             // Find factory
-            $factory = Factory::with(['user'])->findOrFail($factoryId);
+            $factory = Factory::with(['user'])->find($factoryId);
+            
+            if (!$factory) {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => __('messages.factory_not_found')
+                ];
+            }
             
             // Create notification
             $notificationId = DB::table('notifications')->insertGetId([
@@ -677,12 +811,18 @@ class FactoriesManagementService
             DB::commit();
             
             return [
+                'success' => true,
                 'factory' => $factory,
                 'notification' => $notification,
+                'message' => __('messages.notification_sent_successfully')
             ];
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             DB::rollBack();
-            throw new FactoryException(__('messages.notification_send_failed'), null, $e->getMessage());
+            return [
+                'success' => false,
+                'message' => __('messages.notification_send_failed'),
+                'error' => $e->getMessage()
+            ];
         }
     }
     
@@ -692,13 +832,19 @@ class FactoriesManagementService
      * @param int $factoryId
      * @param array $filters
      * @return array
-     * @throws FactoryException
      */
     public function getFactoryEmployees(int $factoryId, array $filters = []): array
     {
         try {
             // Find factory
-            $factory = Factory::findOrFail($factoryId);
+            $factory = Factory::find($factoryId);
+            
+            if (!$factory) {
+                return [
+                    'success' => false,
+                    'message' => __('messages.factory_not_found')
+                ];
+            }
             
             // Build query
             $query = FactoryUser::where('factory_id', $factoryId)
@@ -741,15 +887,20 @@ class FactoriesManagementService
             $employees = $query->paginate($perPage);
             
             return [
+                'success' => true,
                 'factory' => $factory,
                 'employees' => $employees,
             ];
-        } catch (\Exception $e) {
-            throw new FactoryException(__('messages.factory_employees_fetch_failed'), null, $e->getMessage());
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'message' => __('messages.factory_employees_fetch_failed'),
+                'error' => $e->getMessage()
+            ];
         }
     }
     
-    /**
+      /**
      * Send notification to employee.
      *
      * @param int $userId
@@ -757,7 +908,6 @@ class FactoriesManagementService
      * @param string $message
      * @param string $type
      * @return array
-     * @throws FactoryException
      */
     public function sendEmployeeNotification(int $userId, string $title, string $message, string $type = 'admin_message'): array
     {
@@ -765,7 +915,15 @@ class FactoriesManagementService
             DB::beginTransaction();
             
             // Find user
-            $user = FactoryUser::findOrFail($userId);
+            $user = FactoryUser::find($userId);
+            
+            if (!$user) {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => __('messages.user_not_found')
+                ];
+            }
             
             // Create notification
             $notificationId = DB::table('notifications')->insertGetId([
@@ -783,12 +941,18 @@ class FactoriesManagementService
             DB::commit();
             
             return [
+                'success' => true,
                 'user' => $user,
                 'notification' => $notification,
+                'message' => __('messages.notification_sent_successfully')
             ];
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             DB::rollBack();
-            throw new FactoryException(__('messages.notification_send_failed'), null, $e->getMessage());
+            return [
+                'success' => false,
+                'message' => __('messages.notification_send_failed'),
+                'error' => $e->getMessage()
+            ];
         }
     }
     
@@ -797,13 +961,19 @@ class FactoriesManagementService
      *
      * @param int $factoryId
      * @return array
-     * @throws FactoryException
      */
     public function getFactoryAddresses(int $factoryId): array
     {
         try {
             // Find factory
-            $factory = Factory::findOrFail($factoryId);
+            $factory = Factory::find($factoryId);
+            
+            if (!$factory) {
+                return [
+                    'success' => false,
+                    'message' => __('messages.factory_not_found')
+                ];
+            }
             
             // Get addresses
             $addresses = FactoryAddress::with(['city'])
@@ -811,11 +981,16 @@ class FactoriesManagementService
                 ->get();
                 
             return [
+                'success' => true,
                 'factory' => $factory,
                 'addresses' => $addresses,
             ];
-        } catch (\Exception $e) {
-            throw new FactoryException(__('messages.factory_addresses_fetch_failed'), null, $e->getMessage());
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'message' => __('messages.factory_addresses_fetch_failed'),
+                'error' => $e->getMessage()
+            ];
         }
     }
     
@@ -826,7 +1001,6 @@ class FactoriesManagementService
      * @param bool $activeStatus
      * @param string|null $notes
      * @return array
-     * @throws FactoryException
      */
     public function updateFactoryStatus(int $factoryId, bool $activeStatus, ?string $notes = null): array
     {
@@ -834,7 +1008,15 @@ class FactoriesManagementService
             DB::beginTransaction();
             
             // Find factory
-            $factory = Factory::with(['user'])->findOrFail($factoryId);
+            $factory = Factory::with(['user'])->find($factoryId);
+            
+            if (!$factory) {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => __('messages.factory_not_found')
+                ];
+            }
             
             // Update status
             $factory->active_status = $activeStatus;
@@ -887,8 +1069,13 @@ class FactoriesManagementService
             DB::commit();
             
             return [
-                'factory' => $factory
+                'success' => true,
+                'factory' => $factory,
+                'message' => $activeStatus ? 
+                    __('messages.factory_activated_successfully') : 
+                    __('messages.factory_deactivated_successfully')
             ];
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             DB::rollBack();
+            
         }}}

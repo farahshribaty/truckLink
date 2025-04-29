@@ -120,7 +120,7 @@ class AdminFactoryManagementController extends Controller
     /**
      * Get factory details.
      */
-    public function getFactoryDetails(int $factoryId)
+    public function getFactoryDetails($factoryId)
     {
         $result = $this->factoriesManagementService->getFactoryDetails($factoryId);
         

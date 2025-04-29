@@ -4,6 +4,7 @@ namespace api;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\AdminFactoryManagementController;
 use App\Http\Controllers\Admin\AdminAuthController;
+use App\Http\Controllers\TransferredMaterialController;
 
 
 Route::prefix('admin/factories')->middleware(['auth:api'])->group(function () {
@@ -70,4 +71,9 @@ Route::prefix('admin/auth')->group(function () {
             Route::delete('/admins/{adminId}', [AdminAuthController::class, 'deleteAdmin']);
         });
     });
+});
+
+Route::prefix('/admin')->middleware(['auth:api'])->group(function () {
+    Route::apiResource('materials', TransferredMaterialController::class);
+
 });

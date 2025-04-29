@@ -4,9 +4,6 @@ namespace App\Exceptions\Admin;
 
 use App\Exceptions\AppException;
 
-/**
- * خطأ في تسجيل الدخول
- */
 class LoginFailedException extends AppException
 {
     public function __construct($message = 'messages.login_failed', $data = null, $devMessage = null)
@@ -15,9 +12,6 @@ class LoginFailedException extends AppException
     }
 }
 
-/**
- * خطأ في تسجيل الخروج
- */
 class LogoutFailedException extends AppException
 {
     public function __construct($message = 'messages.logout_failed', $data = null, $devMessage = null)

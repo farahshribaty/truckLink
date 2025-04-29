@@ -210,5 +210,21 @@ return [
     'token_invalid' => 'رمز إعادة التعيين غير صالح',
     'token_expired' => 'رمز إعادة التعيين منتهي الصلاحية',
     'token_invalid_or_expired' => 'رمز إعادة التعيين غير صالح أو منتهي الصلاحية',
+
+
+
+    'materials_fetched' => 'تم جلب فئات المواد بنجاح',
+    'material_fetched' => 'تم جلب فئة المواد بنجاح',
+    'material_created' => 'تم إنشاء فئة المواد بنجاح',
+    'material_updated' => 'تم تحديث فئة المواد بنجاح',
+    'material_deleted' => 'تم حذف فئة المواد بنجاح',
+    'material_not_found' => 'فئة المواد غير موجودة',
+    'material_already_exists' => 'يوجد فئة مواد بنفس الاسم بالفعل',
+    'material_in_use' => 'لا يمكن حذف فئة المواد لأنها مستخدمة في شحنات',
+    'material_name_required' => 'اسم فئة المواد مطلوب',
+    'material_name_too_long' => 'اسم فئة المواد طويل جدًا',
+    'material_creation_failed' => 'فشل إنشاء فئة المواد',
+    'material_update_failed' => 'فشل تحديث فئة المواد',
+    'material_deletion_failed' => 'فشل حذف فئة المواد',
     
 ];
