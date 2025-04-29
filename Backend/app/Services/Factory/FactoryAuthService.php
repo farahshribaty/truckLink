@@ -902,6 +902,13 @@ class FactoryAuthService
                     'message' => __('messages.factory_not_active')
                 ];
             }
+            if (!$admin->is_verified) {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => __('messages.factory_not_verified')
+                ];
+            }
             
             // Extract validated data from request
             $userData = $request->validated();

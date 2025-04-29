@@ -60,12 +60,17 @@ class AdminFactoryManagementController extends Controller
             $request->validated('approved'),
             $request->validated('notes')
         );
-        
+    
+        if (!($result['success'] ?? false)) {
+            return ResponseHelper::error($result['message'] ?? 'Unknown error');
+        }
+    
         return ResponseHelper::success('messages.factory_verification_success', [
             'factory' => new FactoryResource($result['factory']),
             'admin' => new FactoryUserResource($result['admin']),
         ]);
     }
+    
     
     /**
      * Block a factory user.

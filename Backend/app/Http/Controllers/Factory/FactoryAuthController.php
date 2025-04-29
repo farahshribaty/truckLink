@@ -33,44 +33,24 @@ class FactoryAuthController extends Controller
      */
     public function register(RegisterRequest $request)
     {
-        // Prepare user data
-        $userData = [
-            'first_name' => $request->first_name,
-            'last_name' => $request->last_name,
-            'user_name' => $request->user_name,
-            'email' => $request->email,
-            'phone' => $request->phone,
-            'password' => $request->password,
-        ];
-        
-        // Prepare factory data
-        $factoryData = [
-            'factory_name' => $request->factory_name,
-        ];
-        
-        // Register the factory
-        $result = $this->factoryAuthService->register(
-            $userData,
-            $factoryData,
-            $request->hasFile('commercial_record') ? $request->file('commercial_record') : null
-        );
-        
+        $userData = $request->userData(); 
+        $factoryData = $request->factoryData();
+        $commercialRecord = $request->file('commercial_record');
+    
+        $result = $this->factoryAuthService->register($userData, $factoryData, $commercialRecord);
+    
         return ResponseHelper::success('messages.factory_registered_success', [
             'user' => new FactoryUserResource($result['user']),
             'token' => $result['token']
         ]);
     }
     
-    /**
-     * Login a factory user.
-     */
     public function login(LoginRequest $request)
     {
-        $result = $this->factoryAuthService->login(
-            $request->username,
-            $request->password
-        );
-        
+        $credentials = $request->validated();
+    
+        $result = $this->factoryAuthService->login($credentials['username'], $credentials['password']);
+    
         return ResponseHelper::success('messages.login_success', [
             'user' => new FactoryUserResource($result['user']),
             'factory' => $result['factory'] ? new FactoryUserResource($result['factory']) : null,
@@ -78,6 +58,7 @@ class FactoryAuthController extends Controller
             'token' => $result['token']
         ]);
     }
+    
     
     /**
      * Logout the authenticated user.
@@ -314,13 +295,18 @@ class FactoryAuthController extends Controller
     public function registerEmployee(EmployeeRequest $request)
     {
         $admin = Auth::guard('factory')->user();
-        
+    
         $result = $this->factoryAuthService->registerEmployee($admin, $request);
-        
+    
+        if (!$result['success']) {
+            return ResponseHelper::error($result['message']);
+        }
+    
         return ResponseHelper::success('messages.employee_created', [
             'user' => new FactoryUserResource($result['user'])
         ]);
     }
+    
     
     /**
      * Update an employee.
