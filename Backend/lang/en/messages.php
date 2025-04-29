@@ -203,4 +203,60 @@ return [
   'token_invalid' => 'This password reset token is invalid',
   'token_expired' => 'This password reset token has expired',
   'token_invalid_or_expired' => 'This password reset token is invalid or has expired',
+
+
+
+    'deleted-successfully' => 'The record has been deleted successfully.',
+
+    // رسائل خاصة بـ transferred_materials
+    'materials_fetched' => 'Material categories fetched successfully.',
+    'material_fetched' => 'Material category details fetched successfully.',
+    'material_created' => 'Material category created successfully.',
+    'material_updated' => 'Material category updated successfully.',
+    'material_deleted' => 'Material category deleted successfully.',
+    'material_not_found' => 'Material category not found.',
+    'material_already_exists' => 'A material category with this name already exists.',
+    'material_in_use' => 'Cannot delete this material category as it is being used in shipments.',
+    'material_name_required' => 'Material category name is required.',
+    'material_name_too_long' => 'Material category name is too long (maximum 45 characters).',
+    'material_creation_failed' => 'Failed to create material category.',
+    'material_update_failed' => 'Failed to update material category.',
+    'material_deletion_failed' => 'Failed to delete material category.',
+    'materials_fetch_failed' => 'Failed to fetch material categories.',
+    'material_fetch_failed' => 'Failed to fetch material category details.',
+
+
+
+
+    'door_to_door' => 'Door-to-door',
+    'partial' => 'Partial',
+    'status_pending' => 'Pending',
+    'status_in_progress' => 'In Progress',
+    'status_completed' => 'Completed',
+    'status_cancelled' => 'Cancelled',
+
+    // رسائل لـ shipment
+    'shipment_request_created' => 'Shipment request created successfully.',
+    'shipment_request_updated' => 'Shipment request updated successfully.',
+    'shipment_request_deleted' => 'Shipment request deleted successfully.',
+    'shipment_request_fetched' => 'Shipment request details fetched successfully.',
+    'shipment_requests_fetched' => 'Shipment requests fetched successfully.',
+    'shipment_request_creation_failed' => 'Failed to create shipment request.',
+    'shipment_request_update_failed' => 'Failed to update shipment request.',
+    'shipment_request_deletion_failed' => 'Failed to delete shipment request.',
+    'shipment_request_not_found' => 'Shipment request not found.',
+    'cannot_edit_shipment_with_offers' => 'Cannot edit a shipment request that has offers.',
+    'cannot_delete_shipment_with_offers' => 'Cannot delete a shipment request that has offers.',
+    'recipients_required' => 'At least one recipient is required.',
+    'only_one_recipient_for_door_to_door' => 'Only one recipient is allowed for door-to-door shipments.',
+    'at_least_one_recipient_required' => 'At least one recipient is required.',
+    'city_not_found' => 'The specified city was not found.',
+    'shipments_required' => 'At least one shipment item is required.',
+    'at_least_one_shipment_required' => 'At least one shipment item is required.',
+    'category_not_found' => 'The specified category was not found.',
+    'shipment_offers_fetched' => 'Shipment offers fetched successfully.',
+    'door_to_door_only_one_recipient' => 'Door-to-door shipments can only have one recipient.',
+
+
+
 ];

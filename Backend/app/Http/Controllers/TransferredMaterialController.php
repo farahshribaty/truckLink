@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Exceptions\AppException;
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\Admin\MaterialRequest;
 use App\Services\TransferredMaterialService;
@@ -41,15 +40,10 @@ class TransferredMaterialController extends Controller
      */
     public function store(MaterialRequest $request)
     {
-        try {
-            $material = $this->materialService->createMaterial($request->validated());
-            
-            return ResponseHelper::success('messages.material_created', [
-                'material' => $material
-            ]);
-        } catch (AppException $e) {
-            return ResponseHelper::error($e->getMessage());
-        }
+        $material = $this->materialService->createMaterial($request->validated());
+        return ResponseHelper::success('messages.material_created', [
+            'material' => $material
+        ]);
     }
     
     /**
@@ -57,15 +51,10 @@ class TransferredMaterialController extends Controller
      */
     public function show($id)
     {
-        try {
-            $material = $this->materialService->getMaterialById($id);
-            
-            return ResponseHelper::success('messages.material_fetched', [
-                'material' => $material
-            ]);
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            return ResponseHelper::error('messages.material_not_found', null, [], 404);
-        }
+        $material = $this->materialService->getMaterialById($id);
+        return ResponseHelper::success('messages.material_fetched', [
+            'material' => $material
+        ]);
     }
     
     /**
@@ -73,17 +62,10 @@ class TransferredMaterialController extends Controller
      */
     public function update(MaterialRequest $request, $id)
     {
-        try {
-            $material = $this->materialService->updateMaterial($id, $request->validated());
-            
-            return ResponseHelper::success('messages.material_updated', [
-                'material' => $material
-            ]);
-        } catch (AppException $e) {
-            return ResponseHelper::error($e->getMessage());
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            return ResponseHelper::error('messages.material_not_found', null, [], 404);
-        }
+        $material = $this->materialService->updateMaterial($id, $request->validated());
+        return ResponseHelper::success('messages.material_updated', [
+            'material' => $material
+        ]);
     }
     
     /**
@@ -91,15 +73,8 @@ class TransferredMaterialController extends Controller
      */
     public function destroy($id)
     {
-        try {
-            $this->materialService->deleteMaterial($id);
-            
-            return ResponseHelper::success('messages.material_deleted');
-        } catch (AppException $e) {
-            return ResponseHelper::error($e->getMessage());
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            return ResponseHelper::error('messages.material_not_found', null, [], 404);
-        }
+        $this->materialService->deleteMaterial($id);
+        return ResponseHelper::success('messages.material_deleted');
     }
     
     /**
@@ -108,7 +83,6 @@ class TransferredMaterialController extends Controller
     public function getDropdownOptions()
     {
         $materials = $this->materialService->getMaterialsForDropdown();
-        
         return ResponseHelper::success('messages.materials_fetched', [
             'materials' => $materials
         ]);

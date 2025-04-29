@@ -2,10 +2,11 @@
 
 namespace App\Services;
 
+use App\Exceptions\AppException;
 use App\Models\TransferredMaterial;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use App\Exceptions\AppException;
 
 class TransferredMaterialService
 {
@@ -17,19 +18,24 @@ class TransferredMaterialService
      */
     public function getAllMaterials(array $filters = [])
     {
-        $query = TransferredMaterial::query();
-        
-        // Apply search filter if provided
-        if (isset($filters['search']) && !empty($filters['search'])) {
-            $query->where('name', 'like', '%' . $filters['search'] . '%');
+        try {
+            $query = TransferredMaterial::query();
+            
+            // Apply search filter if provided
+            if (isset($filters['search']) && !empty($filters['search'])) {
+                $query->where('name', 'like', '%' . $filters['search'] . '%');
+            }
+            
+            // Apply sorting
+            $sortBy = $filters['sort_by'] ?? 'id';
+            $sortDirection = $filters['sort_direction'] ?? 'asc';
+            $query->orderBy($sortBy, $sortDirection);
+            
+            return $query->paginate($filters['per_page'] ?? 15);
+        } catch (\Exception $e) {
+            Log::error("Error fetching materials: " . $e->getMessage());
+            throw new AppException(__('messages.materials_fetch_failed'), null, $e);
         }
-        
-        // Apply sorting
-        $sortBy = $filters['sort_by'] ?? 'id';
-        $sortDirection = $filters['sort_direction'] ?? 'asc';
-        $query->orderBy($sortBy, $sortDirection);
-        
-        return $query->paginate($filters['per_page'] ?? 15);
     }
     
     /**
@@ -37,11 +43,18 @@ class TransferredMaterialService
      *
      * @param int $id
      * @return TransferredMaterial
-     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException
+     * @throws AppException
      */
     public function getMaterialById(int $id): TransferredMaterial
     {
-        return TransferredMaterial::findOrFail($id);
+        try {
+            return TransferredMaterial::findOrFail($id);
+        } catch (ModelNotFoundException $e) {
+            throw new AppException(__('messages.material_not_found'), null, $e, 404);
+        } catch (\Exception $e) {
+            Log::error("Error fetching material: " . $e->getMessage());
+            throw new AppException(__('messages.material_fetch_failed'), null, $e);
+        }
     }
     
     /**
@@ -99,7 +112,7 @@ class TransferredMaterialService
             
             // Check if new name conflicts with existing material
             if (isset($data['name']) && $data['name'] !== $material->name) {
-                if (TransferredMaterial::where('name', $data['name'])->exists()) {
+                if (TransferredMaterial::where('name', $data['name'])->where('id', '!=', $id)->exists()) {
                     throw new AppException(__('messages.material_already_exists'));
                 }
             }
@@ -114,6 +127,9 @@ class TransferredMaterialService
             Log::info("Material updated: {$material->id} - {$material->name}");
             
             return $material->fresh();
+        } catch (ModelNotFoundException $e) {
+            DB::rollBack();
+            throw new AppException(__('messages.material_not_found'), null, $e, 404);
         } catch (AppException $e) {
             DB::rollBack();
             throw $e;
@@ -152,6 +168,9 @@ class TransferredMaterialService
             Log::info("Material deleted: {$id}");
             
             return true;
+        } catch (ModelNotFoundException $e) {
+            DB::rollBack();
+            throw new AppException(__('messages.material_not_found'), null, $e, 404);
         } catch (AppException $e) {
             DB::rollBack();
             throw $e;
@@ -166,11 +185,17 @@ class TransferredMaterialService
      * Get materials for dropdown (without pagination).
      *
      * @return \Illuminate\Support\Collection
+     * @throws AppException
      */
     public function getMaterialsForDropdown()
     {
-        return TransferredMaterial::select('id', 'name')
-            ->orderBy('name')
-            ->get();
+        try {
+            return TransferredMaterial::select('id', 'name')
+                ->orderBy('name')
+                ->get();
+        } catch (\Exception $e) {
+            Log::error("Error fetching materials for dropdown: " . $e->getMessage());
+            throw new AppException(__('messages.materials_fetch_failed'), null, $e);
+        }
     }
 }

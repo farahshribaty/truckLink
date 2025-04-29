@@ -167,5 +167,7 @@ class Handler extends ExceptionHandler
                 return ResponseHelper::error($message, null, ['error' => $devMessage], 500);
             }
         });
+
+        
     }
 }

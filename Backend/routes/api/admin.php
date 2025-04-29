@@ -75,5 +75,6 @@ Route::prefix('admin/auth')->group(function () {
 
 Route::prefix('/admin')->middleware(['auth:api'])->group(function () {
     Route::apiResource('materials', TransferredMaterialController::class);
+    Route::post('/materials/{materialId}', [TransferredMaterialController::class, 'update']);
 
 });
