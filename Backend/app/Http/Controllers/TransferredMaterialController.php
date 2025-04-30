@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\Admin\MaterialRequest;
+use App\Http\Resources\ShippingCompany\MaterialResource;
 use App\Services\TransferredMaterialService;
 use Illuminate\Http\Request;
 
@@ -21,18 +22,10 @@ class TransferredMaterialController extends Controller
      */
     public function index(Request $request)
     {
-        $filters = $request->only(['search', 'sort_by', 'sort_direction', 'per_page']);
-        $materials = $this->materialService->getAllMaterials($filters);
+        $filters = $request->only(['search', 'sort_by', 'sort_direction']);
+        $materials = $this->materialService->getAllMaterials($filters)->paginate($request->perPage);
         
-        return ResponseHelper::success('messages.materials_fetched', [
-            'materials' => $materials->items(),
-            'pagination' => [
-                'total' => $materials->total(),
-                'per_page' => $materials->perPage(),
-                'current_page' => $materials->currentPage(),
-                'last_page' => $materials->lastPage(),
-            ],
-        ]);
+        return ResponseHelper::success('messages.materials_fetched', MaterialResource::collection($materials));
     }
     
     /**
@@ -41,9 +34,7 @@ class TransferredMaterialController extends Controller
     public function store(MaterialRequest $request)
     {
         $material = $this->materialService->createMaterial($request->validated());
-        return ResponseHelper::success('messages.material_created', [
-            'material' => $material
-        ]);
+        return ResponseHelper::success('messages.material_created', $material);
     }
     
     /**
@@ -52,9 +43,7 @@ class TransferredMaterialController extends Controller
     public function show($id)
     {
         $material = $this->materialService->getMaterialById($id);
-        return ResponseHelper::success('messages.material_fetched', [
-            'material' => $material
-        ]);
+        return ResponseHelper::success('messages.material_fetched' ,new MaterialResource($material));
     }
     
     /**
@@ -63,9 +52,7 @@ class TransferredMaterialController extends Controller
     public function update(MaterialRequest $request, $id)
     {
         $material = $this->materialService->updateMaterial($id, $request->validated());
-        return ResponseHelper::success('messages.material_updated', [
-            'material' => $material
-        ]);
+        return ResponseHelper::success('messages.material_updated', $material);
     }
     
     /**
@@ -83,8 +70,6 @@ class TransferredMaterialController extends Controller
     public function getDropdownOptions()
     {
         $materials = $this->materialService->getMaterialsForDropdown();
-        return ResponseHelper::success('messages.materials_fetched', [
-            'materials' => $materials
-        ]);
+        return ResponseHelper::success('messages.materials_fetched', $materials);
     }
 }
