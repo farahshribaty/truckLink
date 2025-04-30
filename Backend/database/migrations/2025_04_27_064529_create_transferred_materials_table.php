@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('transferred__materials', function (Blueprint $table) {
+        Schema::create('transferred_materials', function (Blueprint $table) {
             $table->id();
             $table->string('name', 45);
             $table->timestamps();

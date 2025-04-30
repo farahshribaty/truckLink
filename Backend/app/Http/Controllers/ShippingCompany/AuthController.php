@@ -22,15 +22,17 @@ class AuthController extends Controller
     {
         $userData = $request->userData();
         $companyData = $request->companyData();
+        $companyMaterial = $request->companyMaterial();
 
-        $user = $this->authService->register($userData, $companyData);
-        return ResponseHelper::success(data: new UserResource($user));
+        [$user , $accessToken] = $this->authService->register($userData, $companyData , $companyMaterial);
+        $user->load('shippingCompany');
+        return ResponseHelper::success(data: ['user' => new UserResource($user) ,'accessToken' => $accessToken]);
     }
 
     public function login(LoginRequest $request)
     {
         $accessToken = $this->authService->login($request->validated());
-        return ResponseHelper::success(data: ['access-token' => $accessToken]);
+        return ResponseHelper::success(data: ['accessToken' => $accessToken]);
     }
 
     public function logout()
