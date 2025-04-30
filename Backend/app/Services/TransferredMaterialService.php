@@ -18,25 +18,19 @@ class TransferredMaterialService
      */
     public function getAllMaterials(array $filters = [])
     {
-        try {
-            $query = TransferredMaterial::query();
-            
-            // Apply search filter if provided
-            if (isset($filters['search']) && !empty($filters['search'])) {
-                $query->where('name', 'like', '%' . $filters['search'] . '%');
-            }
-            
-            // Apply sorting
-            $sortBy = $filters['sort_by'] ?? 'id';
-            $sortDirection = $filters['sort_direction'] ?? 'asc';
-            $query->orderBy($sortBy, $sortDirection);
-            
-            return $query->paginate($filters['per_page'] ?? 15);
-        } catch (\Exception $e) {
-            Log::error("Error fetching materials: " . $e->getMessage());
-            throw new AppException(__('messages.materials_fetch_failed'), null, $e);
+        $query = TransferredMaterial::query();
+    
+        if (!empty($filters['search'])) {
+            $query->where('name', 'like', '%' . $filters['search'] . '%');
         }
+    
+        $sortBy = $filters['sort_by'] ?? 'id';
+        $sortDirection = $filters['sort_direction'] ?? 'asc';
+        $query->orderBy($sortBy, $sortDirection);
+    
+        return $query;
     }
+    
     
     /**
      * Get material by ID.

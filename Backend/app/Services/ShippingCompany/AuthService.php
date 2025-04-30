@@ -3,6 +3,7 @@
 namespace App\Services\ShippingCompany;
 
 use App\Models\ShippingCompany;
+use App\Models\ShippingCompanyMaterial;
 use Illuminate\Support\Str;
 use App\Models\ShippingCompanyUser;
 use Illuminate\Auth\Events\PasswordReset;
@@ -13,7 +14,7 @@ use Laravel\Passport\Exceptions\AuthenticationException;
 
 class AuthService{
 
-    public function register(array $userData ,array $companyData): ShippingCompanyUser
+    public function register(array $userData ,array $companyData , array $companyMaterial)
     {
         $user = ShippingCompanyUser::create($userData);
 
@@ -24,7 +25,10 @@ class AuthService{
         $companyData['shipping_company_user_id'] = $user->id;
     
         $company = ShippingCompany::create($companyData);
-        return $user;
+        $company->materials()->sync($companyMaterial);
+        $accessToken = $user->createToken('accessToken')->accessToken;
+
+        return [$user , $accessToken];
     }
 
     public function login(array $credentials)

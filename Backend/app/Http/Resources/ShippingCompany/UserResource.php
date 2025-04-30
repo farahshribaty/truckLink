@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources\ShippingCompany;
 
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class UserResource extends JsonResource
@@ -15,7 +14,6 @@ class UserResource extends JsonResource
             'name' => $this->first_name . ' ' . $this->last_name,
             'email' => $this->email,
             'phone' => $this->phone,
-            'location' => $this->location,
             'user_name' => $this->user_name,
             'company' => CompanyInfoResource::make($this->whenLoaded('shippingCompany')),
         ];

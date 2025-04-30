@@ -32,12 +32,7 @@ class ShippingCompany extends Model
         'end_day',
         'start_hour',
         'end_hour',
-        'contact_numbers',
         'shipping_type',
-    ];
-
-    protected $casts = [
-        'contact_numbers' => 'array'
     ];
 
     /**
@@ -69,6 +64,12 @@ class ShippingCompany extends Model
     public function branches(): HasMany
     {
         return $this->hasMany(Branch::class, 'shipping_company_id');
+    }
+
+    public function materials()
+    {
+        return $this->belongsToMany(TransferredMaterial::class, 'shipping_company_materials')
+                    ->withTimestamps();
     }
 
     /**

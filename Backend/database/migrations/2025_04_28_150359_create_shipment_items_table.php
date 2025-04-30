@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('shipment_request_id')->constrained('shipment_requests')->onDelete('cascade');
             $table->string('name');
-            $table->foreignId('category_id')->constrained('transferred__materials');
+            $table->foreignId('category_id')->constrained('transferred_materials');
             $table->text('description')->nullable();
             $table->string('image')->nullable();
             $table->boolean('is_breakable')->default(false);
