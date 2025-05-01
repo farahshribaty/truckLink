@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('shipment_request_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('shipment_request_id')->constrained('shipment_requests')->onDelete('cascade');
-            $table->foreignId('transferred_materials_id')->constrained('transferred__materials')->onDelete('cascade');
+            $table->foreignId('transferred_materials_id')->constrained('transferred_materials')->onDelete('cascade');
             $table->string('product_name');
             $table->string('product_image')->nullable();
             $table->text('description')->nullable();

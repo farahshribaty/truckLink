@@ -98,7 +98,7 @@ class UpdateShipmentRequestRequest extends FormRequest
             'shipments' => 'sometimes|array|min:1',
             'shipments.*.id' => 'sometimes|exists:shipment_request_items,id',
             'shipments.*.product_name' => 'required|string|max:100',
-            'shipments.*.category_id' => 'required|exists:transferred__materials,id',
+            'shipments.*.category_id' => 'required|exists:transferred_materials,id',
             'shipments.*.description' => 'nullable|string|max:500',
             'shipments.*.image' => 'nullable|file|mimes:jpg,jpeg,png|max:5120', // 5MB
             'shipments.*.is_fragile' => 'required|boolean',

@@ -30,7 +30,7 @@ class TransferredMaterial extends Model
      */
     public function shipmentItems()
     {
-        return $this->hasMany(ShipmentItem::class, 'category_id');
+        return $this->hasMany(ShipmentRequestItem::class, 'category_id');
     }
     public function shippingCompanies()
     {
