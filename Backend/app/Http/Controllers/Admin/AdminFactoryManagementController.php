@@ -44,9 +44,10 @@ class AdminFactoryManagementController extends Controller
         
         $factories = $this->factoriesManagementService->getPendingVerifications($options);
         
+        // The service now directly returns a paginator instead of an array with 'success' key
         return ResponseHelper::success(
             'messages.pending_verifications_fetched', 
-            ['factories' => FactoryResource::collection($factories)]
+            ['factories' => FactoryResource::collection($factories), ]
         );
     }
     

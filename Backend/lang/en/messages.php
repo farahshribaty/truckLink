@@ -259,4 +259,46 @@ return [
 
 
 
+    'shipment_request_details' => 'Shipment request details',
+    'shipment_requests_list' => 'Shipment requests list',
+    'marketplace' => 'Marketplace shipment requests',
+    
+    // Validation messages
+    'factory_address_required' => 'Factory address is required',
+    'factory_address_invalid' => 'Factory address is invalid',
+    'customs_document_required' => 'Customs document is required',
+    'customs_document_format_invalid' => 'Customs document format is invalid. Supported formats: PDF, JPG, JPEG, PNG',
+    'shipping_type_required' => 'Shipping type is required',
+    'shipping_type_invalid' => 'Shipping type is invalid. Must be either "door-to-door" or "partial"',
+    'is_express_required' => 'Express shipping option is required',
+    'is_express_invalid' => 'Express shipping value is invalid',
+    
+    // Recipient messages
+    'receiver_name_required' => 'Recipient name is required',
+    'receiver_phone_required' => 'Recipient phone number is required',
+    'receiver_national_id_required' => 'Recipient national ID is required',
+    'receiver_city_required' => 'Recipient city is required',
+    'receiver_city_invalid' => 'Recipient city is invalid',
+    'receiver_latitude_required' => 'Recipient location latitude is required',
+    'receiver_longitude_required' => 'Recipient location longitude is required',
+    'receiver_name_invalid' => 'Recipient name is invalid',
+    'receiver_phone_invalid' => 'Recipient phone number is invalid',
+    'receiver_national_id_invalid' => 'Recipient national ID is invalid',
+    'receiver_latitude_invalid' => 'Recipient location latitude is invalid',
+    'receiver_longitude_invalid' => 'Recipient location longitude is invalid',
+    
+    // Shipment items messages
+    'shipments_must_be_array' => 'Shipments must be an array',
+    'shipments_at_least_one' => 'At least one shipment item is required',
+    'shipment_name_required' => 'Shipment name is required',
+    'shipment_category_required' => 'Shipment category is required',
+    'shipment_category_invalid' => 'Shipment category is invalid',
+    'shipment_fragile_status_required' => 'Fragile status is required',
+    'shipment_fragile_status_invalid' => 'Fragile status value is invalid',
+    'shipment_item_not_found' => 'Shipment item not found',
+    
+    // Other messages
+    'no_permission' => 'You do not have permission to perform this action',
+    'item_not_found' => 'Item not found',
+    'offers_exist' => 'Cannot edit or delete shipment request because it has offers',
 ];

@@ -2,393 +2,383 @@
 
 namespace App\Services\Factory;
 
-use App\Exceptions\Factory\FactoryException;
-use App\Models\Factory;
 use App\Models\ShipmentRequest;
-use App\Models\ShipmentRecipient;
-use App\Models\ShipmentItem;
-use Illuminate\Http\UploadedFile;
+use App\Models\ShipmentRequestItem;
+use App\Models\FactoryUser;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 
 class ShipmentRequestService
 {
     /**
      * Create a new shipment request.
      *
-     * @param Factory $factory
+     * @param FactoryUser $user
      * @param array $data
      * @return ShipmentRequest
-     * @throws FactoryException
      */
-    public function createShipmentRequest(Factory $factory, array $data): ShipmentRequest
+    public function store(FactoryUser $user, array $data)
     {
+        DB::beginTransaction();
         try {
-            DB::beginTransaction();
+            // Upload customs document
+            $customsDocumentPath = $this->uploadCustomsDocument($user, $data['customs_document']);
             
-            // Check if factory is verified
-            if (!$factory->user->is_verified) {
-                throw new FactoryException(__('messages.factory_not_verified'));
-            }
-            
-            // Check if the factory_address_id belongs to the factory
-            $factoryAddressExists = $factory->addresses()->where('id', $data['factory_address_id'])->exists();
-            if (!$factoryAddressExists) {
-                throw new FactoryException(__('messages.factory_address_not_found'));
-            }
-            
-            // Upload customs declaration if provided
-            $customsDeclarationPath = null;
-            if (isset($data['customs_declaration']) && $data['customs_declaration'] instanceof UploadedFile) {
-                $customsDeclarationPath = $this->uploadFile(
-                    $data['customs_declaration'], 
-                    'shipment_requests/customs_declarations', 
-                    'customs_decl'
-                );
-            }
-            
-            // Validate for door-to-door shipments (request_type = 0) - only one recipient allowed
-            if ($data['request_type'] == 0 && count($data['recipients']) > 1) {
-                throw new FactoryException(__('messages.door_to_door_only_one_recipient'));
-            }
-            
-            // Create the shipment request
-            $shipmentRequest = ShipmentRequest::create([
-                'factory_id' => $factory->id,
+            // Create shipment request
+            $requestData = [
+                'factory_id' => $user->factory->id,
                 'factory_address_id' => $data['factory_address_id'],
-                'customs_declaration' => $customsDeclarationPath,
-                'request_type' => $data['request_type'],
-                'is_instant' => $data['is_instant'],
-                'status' => 'pending',
-            ]);
+                'customs_document' => $customsDocumentPath,
+                'shipping_type' => $data['shipping_type'],
+                'is_express' => $data['is_express'],
+                'receiver_name' => $data['receiver_name'],
+                'receiver_phone' => $data['receiver_phone'],
+                'receiver_national_id' => $data['receiver_national_id'],
+                'receiver_city_id' => $data['receiver_city_id'],
+                'receiver_latitude' => $data['receiver_latitude'],
+                'receiver_longitude' => $data['receiver_longitude'],
+                'status' => ShipmentRequest::STATUS_PENDING,
+            ];
             
-            // Process recipients
-            foreach ($data['recipients'] as $recipientData) {
-                $this->createRecipientWithShipments($shipmentRequest, $recipientData);
-            }
+            $shipmentRequest = ShipmentRequest::create($requestData);
             
-            // Log the shipment request creation
-            Log::info("Shipment request created. ID: {$shipmentRequest->id}, Factory: {$factory->id}, Type: {$data['request_type']}");
+            // Process shipment items
+            $this->processShipmentItems($shipmentRequest, $data['shipments']);
             
             DB::commit();
             
-            return $shipmentRequest->fresh(['recipients.shipments.category', 'recipients.city', 'factoryAddress']);
-        } catch (FactoryException $e) {
-            DB::rollBack();
-            throw $e;
+            return $shipmentRequest->fresh(['items', 'factoryAddress', 'receiverCity']);
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error("Error creating shipment request: " . $e->getMessage());
-            throw new FactoryException(__('messages.shipment_request_creation_failed'), null, $e->getMessage());
+            Log::error('Error creating shipment request: ' . $e->getMessage());
+            throw $e;
         }
     }
     
     /**
      * Update an existing shipment request.
      *
-     * @param ShipmentRequest $shipmentRequest
+     * @param FactoryUser $user
+     * @param int $id
      * @param array $data
      * @return ShipmentRequest
-     * @throws FactoryException
      */
-    public function updateShipmentRequest(ShipmentRequest $shipmentRequest, array $data): ShipmentRequest
+    public function update(FactoryUser $user, int $id, array $data)
     {
+        DB::beginTransaction();
         try {
-            DB::beginTransaction();
-            
-            // Check if shipment request has offers
-            if ($shipmentRequest->hasOffers()) {
-                throw new FactoryException(__('messages.cannot_edit_shipment_with_offers'));
+            $shipmentRequest = ShipmentRequest::where('id', $id)
+                ->where('factory_id', $user->factory->id)
+                ->firstOrFail();
+                
+            // Check if the request can be edited
+            if (!$shipmentRequest->canBeEdited()) {
+                throw new \Exception('This shipment request cannot be edited because offers have been made.');
             }
             
-            // Check if the request type is changing and validate recipient count
-            if (isset($data['request_type']) && $data['request_type'] != $shipmentRequest->request_type) {
-                if ($data['request_type'] == 0 && count($data['recipients']) > 1) {
-                    throw new FactoryException(__('messages.door_to_door_only_one_recipient'));
-                }
-            }
-            
-            // Check if the factory_address_id belongs to the factory if provided
-            if (isset($data['factory_address_id'])) {
-                $factoryAddressExists = $shipmentRequest->factory->addresses()
-                    ->where('id', $data['factory_address_id'])
-                    ->exists();
-                    
-                if (!$factoryAddressExists) {
-                    throw new FactoryException(__('messages.factory_address_not_found'));
-                }
-            }
-            
-            // Handle customs declaration update if provided
-            if (isset($data['customs_declaration']) && $data['customs_declaration'] instanceof UploadedFile) {
-                // Delete old customs declaration if exists
-                if ($shipmentRequest->customs_declaration && Storage::exists($shipmentRequest->customs_declaration)) {
-                    Storage::delete($shipmentRequest->customs_declaration);
+            // Upload new customs document if provided
+            if (isset($data['customs_document']) && $data['customs_document'] instanceof UploadedFile) {
+                // Delete old customs document if exists
+                if ($shipmentRequest->customs_document) {
+                    Storage::delete($shipmentRequest->customs_document);
                 }
                 
-                // Upload new customs declaration
-                $customsDeclarationPath = $this->uploadFile(
-                    $data['customs_declaration'], 
-                    'shipment_requests/customs_declarations', 
-                    'customs_decl'
-                );
-                
-                $data['customs_declaration'] = $customsDeclarationPath;
+                $customsDocumentPath = $this->uploadCustomsDocument($user, $data['customs_document']);
+                $data['customs_document'] = $customsDocumentPath;
             } else {
-                // Keep the existing value if not provided
-                unset($data['customs_declaration']);
+                // Remove from data array if not updating
+                unset($data['customs_document']);
             }
             
-            // Update the shipment request fields
-            $shipmentRequest->update([
-                'factory_address_id' => $data['factory_address_id'] ?? $shipmentRequest->factory_address_id,
-                'customs_declaration' => $data['customs_declaration'] ?? $shipmentRequest->customs_declaration,
-                'request_type' => $data['request_type'] ?? $shipmentRequest->request_type,
-                'is_instant' => $data['is_instant'] ?? $shipmentRequest->is_instant,
-            ]);
+            // Update shipment request
+            $shipmentRequest->update($data);
             
-            // If recipients data is provided, update recipients
-            if (isset($data['recipients']) && is_array($data['recipients'])) {
-                // Delete all existing shipment items and their images
-                foreach ($shipmentRequest->recipients as $recipient) {
-                    foreach ($recipient->shipments as $shipment) {
-                        // Delete shipment images if they exist
-                        if ($shipment->image && Storage::exists($shipment->image)) {
-                            Storage::delete($shipment->image);
-                        }
-                    }
-                }
-                
-                // Delete all existing recipients (cascade will delete shipment items)
-                $shipmentRequest->recipients()->delete();
-                
-                // Create new recipients with shipments
-                foreach ($data['recipients'] as $recipientData) {
-                    $this->createRecipientWithShipments($shipmentRequest, $recipientData);
-                }
+            // Process shipment items if provided
+            if (isset($data['shipments']) && is_array($data['shipments'])) {
+                $this->processShipmentItems($shipmentRequest, $data['shipments'], true);
             }
-            
-            // Log the shipment request update
-            Log::info("Shipment request updated. ID: {$shipmentRequest->id}");
             
             DB::commit();
             
-            return $shipmentRequest->fresh(['recipients.shipments.category', 'recipients.city', 'factoryAddress']);
-        } catch (FactoryException $e) {
-            DB::rollBack();
-            throw $e;
+            return $shipmentRequest->fresh(['items', 'factoryAddress', 'receiverCity']);
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error("Error updating shipment request: " . $e->getMessage());
-            throw new FactoryException(__('messages.shipment_request_update_failed'), null, $e->getMessage());
+            Log::error('Error updating shipment request: ' . $e->getMessage());
+            throw $e;
         }
     }
     
     /**
      * Delete a shipment request.
      *
-     * @param ShipmentRequest $shipmentRequest
+     * @param FactoryUser $user
+     * @param int $id
      * @return bool
-     * @throws FactoryException
      */
-    public function deleteShipmentRequest(ShipmentRequest $shipmentRequest): bool
+    public function delete(FactoryUser $user, int $id)
     {
+        DB::beginTransaction();
         try {
-            DB::beginTransaction();
-            
-            // Check if shipment request has offers
-            if ($shipmentRequest->hasOffers()) {
-                throw new FactoryException(__('messages.cannot_delete_shipment_with_offers'));
+            $shipmentRequest = ShipmentRequest::where('id', $id)
+                ->where('factory_id', $user->factory->id)
+                ->firstOrFail();
+                
+            // Check if the request can be deleted
+            if (!$shipmentRequest->canBeDeleted()) {
+                throw new \Exception('This shipment request cannot be deleted because offers have been made.');
             }
             
-            // Delete customs declaration if exists
-            if ($shipmentRequest->customs_declaration && Storage::exists($shipmentRequest->customs_declaration)) {
-                Storage::delete($shipmentRequest->customs_declaration);
+            // Delete customs document
+            if ($shipmentRequest->customs_document) {
+                Storage::delete($shipmentRequest->customs_document);
             }
             
-            // Delete all shipment images
-            foreach ($shipmentRequest->recipients as $recipient) {
-                foreach ($recipient->shipments as $shipment) {
-                    if ($shipment->image && Storage::exists($shipment->image)) {
-                        Storage::delete($shipment->image);
-                    }
+            // Delete shipment items images
+            foreach ($shipmentRequest->items as $item) {
+                if ($item->product_image) {
+                    Storage::delete($item->product_image);
                 }
             }
             
-            // Delete shipment request (cascade will handle recipients and items)
+            // Delete shipment request (items will be cascade deleted)
             $shipmentRequest->delete();
-            
-            // Log the shipment request deletion
-            Log::info("Shipment request deleted. ID: {$shipmentRequest->id}");
             
             DB::commit();
             
             return true;
-        } catch (FactoryException $e) {
-            DB::rollBack();
-            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error("Error deleting shipment request: " . $e->getMessage());
-            throw new FactoryException(__('messages.shipment_request_deletion_failed'), null, $e->getMessage());
+            Log::error('Error deleting shipment request: ' . $e->getMessage());
+            throw $e;
         }
     }
     
     /**
-     * Create a recipient with shipment items.
+     * Get a single shipment request by ID.
      *
-     * @param ShipmentRequest $shipmentRequest
-     * @param array $recipientData
-     * @return ShipmentRecipient
+     * @param FactoryUser $user
+     * @param int $id
+     * @return ShipmentRequest
      */
-    private function createRecipientWithShipments(ShipmentRequest $shipmentRequest, array $recipientData): ShipmentRecipient
+    public function getById(FactoryUser $user, int $id)
     {
-        // Create recipient
-        $recipient = ShipmentRecipient::create([
-            'shipment_request_id' => $shipmentRequest->id,
-            'full_name' => $recipientData['full_name'],
-            'contact_number' => $recipientData['contact_number'],
-            'national_id' => $recipientData['national_id'],
-            'city_id' => $recipientData['city_id'],
-            'latitude' => $recipientData['latitude'],
-            'longitude' => $recipientData['longitude'],
-        ]);
+        $query = ShipmentRequest::with(['items', 'factoryAddress', 'receiverCity', 'factory']);
         
-        // Create shipment items for this recipient
-        if (isset($recipientData['shipments']) && is_array($recipientData['shipments'])) {
-            foreach ($recipientData['shipments'] as $shipmentData) {
-                // Handle shipment image upload if provided
-                $imagePath = null;
-                if (isset($shipmentData['image_file']) && $shipmentData['image_file'] instanceof UploadedFile) {
-                    $imagePath = $this->uploadFile(
-                        $shipmentData['image_file'], 
-                        "shipment_requests/{$shipmentRequest->id}/items", 
-                        'item_img'
-                    );
-                }
-                
-                // Create shipment item
-                ShipmentItem::create([
-                    'shipment_recipient_id' => $recipient->id,
-                    'name' => $shipmentData['name'],
-                    'category_id' => $shipmentData['category_id'],
-                    'description' => $shipmentData['description'] ?? null,
-                    'image' => $imagePath,
-                    'is_breakable' => $shipmentData['is_breakable'],
-                ]);
-            }
+        // If the user is a factory user, they can only see their own requests
+        if ($user->is_factory) {
+            $query->where('factory_id', $user->factory->id);
         }
         
-        return $recipient;
-    }
-    
-    /**
-     * Upload a file to storage.
-     *
-     * @param UploadedFile $file
-     * @param string $path
-     * @param string $prefix
-     * @return string
-     */
-    private function uploadFile(UploadedFile $file, string $path, string $prefix): string
-    {
-        // Create secure filename
-        $safeFilename = $prefix . '_' . time() . '_' . Str::random(10) . '.' . $file->getClientOriginalExtension();
-        
-        // Store file
-        $filePath = $file->storeAs($path, $safeFilename, 'public');
-        
-        return $filePath;
+        return $query->findOrFail($id);
     }
     
     /**
      * Get all shipment requests for a factory.
      *
-     * @param Factory $factory
+     * @param FactoryUser $user
      * @param array $filters
      * @return \Illuminate\Pagination\LengthAwarePaginator
      */
-    public function getFactoryShipmentRequests(Factory $factory, array $filters = [])
+    public function getAll(FactoryUser $user, array $filters = [])
     {
-        $query = ShipmentRequest::where('factory_id', $factory->id)
-            ->with(['factoryAddress', 'recipients']);
-            
-        // Apply status filter if provided
+        $query = ShipmentRequest::with(['factory', 'factoryAddress']);
+        
+        // Factory users can only see their own requests
+        if ($user->is_factory) {
+            $query->where('factory_id', $user->factory->id);
+        }
+        
+        // Apply filters
         if (isset($filters['status'])) {
             $query->where('status', $filters['status']);
         }
         
-        // Apply request type filter if provided
-        if (isset($filters['request_type']) && in_array($filters['request_type'], [0, 1])) {
-            $query->where('request_type', $filters['request_type']);
+        if (isset($filters['type'])) {
+            $query->where('shipping_type', $filters['type']);
         }
         
-        // Apply is_instant filter if provided
-        if (isset($filters['is_instant']) && in_array($filters['is_instant'], [0, 1])) {
-            $query->where('is_instant', (bool)$filters['is_instant']);
+        if (isset($filters['is_express'])) {
+            $query->where('is_express', filter_var($filters['is_express'], FILTER_VALIDATE_BOOLEAN));
         }
         
-        // Apply date range filter if provided
-        if (isset($filters['from_date'])) {
-            $query->whereDate('created_at', '>=', $filters['from_date']);
-        }
-        
-        if (isset($filters['to_date'])) {
-            $query->whereDate('created_at', '<=', $filters['to_date']);
-        }
-        
-        return $query->orderBy('created_at', 'desc')
-            ->paginate($filters['per_page'] ?? 15);
+        return $query->latest()->paginate(15);
     }
     
     /**
-     * Get shipment request detail.
+     * Get the marketplace of public shipment requests.
      *
-     * @param int $shipmentRequestId
-     * @param Factory $factory
-     * @return ShipmentRequest
-     * @throws FactoryException
+     * @param array $filters
+     * @return \Illuminate\Pagination\LengthAwarePaginator
      */
-    public function getShipmentRequestDetail(int $shipmentRequestId, Factory $factory): ShipmentRequest
+    public function getMarketplace(array $filters = [])
     {
-        $shipmentRequest = ShipmentRequest::with([
-                'recipients.shipments.category', 
-                'recipients.city', 
-                'factoryAddress',
-                'shippingOffers.shippingCompany'
-            ])
-            ->where('id', $shipmentRequestId)
-            ->where('factory_id', $factory->id)
-            ->first();
-            
-        if (!$shipmentRequest) {
-            throw new FactoryException(__('messages.shipment_request_not_found'));
+        $query = ShipmentRequest::with(['factory'])
+            ->where('status', ShipmentRequest::STATUS_PENDING);
+        
+        // Apply filters
+        if (isset($filters['type'])) {
+            $query->where('shipping_type', $filters['type']);
         }
         
-        return $shipmentRequest;
+        if (isset($filters['is_express'])) {
+            $query->where('is_express', filter_var($filters['is_express'], FILTER_VALIDATE_BOOLEAN));
+        }
+        
+        if (isset($filters['city_id'])) {
+            $query->whereHas('factoryAddress', function ($q) use ($filters) {
+                $q->where('city_id', $filters['city_id']);
+            });
+        }
+        
+        return $query->latest()->paginate(15);
     }
     
     /**
-     * Get shipping offers for a shipment request.
-     * 
-     * @param int $shipmentRequestId
-     * @param Factory $factory
-     * @return ShipmentRequest
-     * @throws FactoryException
+     * Upload customs document.
+     *
+     * @param FactoryUser $user
+     * @param UploadedFile $file
+     * @return string
      */
-    public function getShipmentRequestOffers(int $shipmentRequestId, Factory $factory): ShipmentRequest
+    private function uploadCustomsDocument(FactoryUser $user, UploadedFile $file)
     {
-        $shipmentRequest = ShipmentRequest::with(['shippingOffers.shippingCompany'])
-            ->where('id', $shipmentRequestId)
-            ->where('factory_id', $factory->id)
-            ->first();
+        $extension = $file->getClientOriginalExtension();
+        $filename = 'customs_doc_' . time() . '_' . Str::random(10) . '.' . $extension;
+        $path = 'factory_files/' . $user->factory->id . '/customs_documents';
+        
+        return $file->storeAs($path, $filename, 'public');
+    }
+    
+    /**
+     * Process shipment items (create, update, delete).
+     *
+     * @param ShipmentRequest $shipmentRequest
+     * @param array $items
+     * @param bool $isUpdate
+     * @return void
+     */
+    private function processShipmentItems(ShipmentRequest $shipmentRequest, array $items, bool $isUpdate = false)
+    {
+        // If update, handle existing items differently
+        if ($isUpdate) {
+            // Get existing item IDs
+            $existingItemIds = $shipmentRequest->items->pluck('id')->toArray();
+            $updatedItemIds = [];
             
-        if (!$shipmentRequest) {
-            throw new FactoryException(__('messages.shipment_request_not_found'));
+            foreach ($items as $item) {
+                // Handle existing items
+                if (isset($item['id'])) {
+                    $updatedItemIds[] = $item['id'];
+                    
+                    // Check if this item should be deleted
+                    if (isset($item['delete']) && $item['delete']) {
+                        $existingItem = ShipmentRequestItem::find($item['id']);
+                        if ($existingItem) {
+                            // Delete product image if exists
+                            if ($existingItem->product_image) {
+                                Storage::delete($existingItem->product_image);
+                            }
+                            $existingItem->delete();
+                        }
+                        continue;
+                    }
+                    
+                    // Update existing item
+                    $itemData = [
+                        'product_name' => $item['product_name'],
+                        'transferred_materials_id' => $item['category_id'],
+                        'description' => $item['description'] ?? null,
+                        'is_fragile' => $item['is_fragile'],
+                    ];
+                    
+                    // Handle product image update
+                    if (isset($item['image']) && $item['image'] instanceof UploadedFile) {
+                        $existingItem = ShipmentRequestItem::find($item['id']);
+                        
+                        // Delete old image if exists
+                        if ($existingItem && $existingItem->product_image) {
+                            Storage::delete($existingItem->product_image);
+                        }
+                        
+                        $imagePath = $this->uploadProductImage($shipmentRequest, $item['image']);
+                        $itemData['product_image'] = $imagePath;
+                    }
+                    
+                    ShipmentRequestItem::where('id', $item['id'])
+                        ->where('shipment_request_id', $shipmentRequest->id)
+                        ->update($itemData);
+                }
+                // Handle new items
+                else {
+                    $this->createShipmentItem($shipmentRequest, $item);
+                }
+            }
+            
+            // Delete items that weren't updated or marked for deletion
+            $itemsToDelete = array_diff($existingItemIds, $updatedItemIds);
+            if (!empty($itemsToDelete)) {
+                $itemsToDeleteObjects = ShipmentRequestItem::whereIn('id', $itemsToDelete)->get();
+                
+                foreach ($itemsToDeleteObjects as $itemToDelete) {
+                    // Delete product image if exists
+                    if ($itemToDelete->product_image) {
+                        Storage::delete($itemToDelete->product_image);
+                    }
+                }
+                
+                ShipmentRequestItem::whereIn('id', $itemsToDelete)->delete();
+            }
+        }
+        // For new shipment requests, simply create all items
+        else {
+            foreach ($items as $item) {
+                $this->createShipmentItem($shipmentRequest, $item);
+            }
+        }
+    }
+    
+    /**
+     * Create a new shipment item.
+     *
+     * @param ShipmentRequest $shipmentRequest
+     * @param array $item
+     * @return ShipmentRequestItem
+     */
+    private function createShipmentItem(ShipmentRequest $shipmentRequest, array $item)
+    {
+        $itemData = [
+            'shipment_request_id' => $shipmentRequest->id,
+            'transferred_materials_id' => $item['category_id'],
+            'product_name' => $item['product_name'],
+            'description' => $item['description'] ?? null,
+            'is_fragile' => $item['is_fragile'],
+        ];
+        
+        // Handle product image if provided
+        if (isset($item['image']) && $item['image'] instanceof UploadedFile) {
+            $imagePath = $this->uploadProductImage($shipmentRequest, $item['image']);
+            $itemData['product_image'] = $imagePath;
         }
         
-        return $shipmentRequest;
+        return ShipmentRequestItem::create($itemData);
+    }
+    
+    /**
+     * Upload product image.
+     *
+     * @param ShipmentRequest $shipmentRequest
+     * @param UploadedFile $file
+     * @return string
+     */
+    private function uploadProductImage(ShipmentRequest $shipmentRequest, UploadedFile $file)
+    {
+        $extension = $file->getClientOriginalExtension();
+        $filename = 'product_img_' . time() . '_' . Str::random(10) . '.' . $extension;
+        $path = 'factory_files/' . $shipmentRequest->factory_id . '/shipment_items';
+        
+        return $file->storeAs($path, $filename, 'public');
     }
 }

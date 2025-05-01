@@ -24,7 +24,7 @@ class AdminResource extends JsonResource
             'is_super_admin' => (bool) $this->is_super_admin,
             'is_active' => (bool) $this->is_active,
             'last_login_at' => $this->when(!is_null($this->last_login_at), function () {
-                return $this->last_login_at->toIso8601String();
+                return $this->last_login_at;
             }),
    
         ];

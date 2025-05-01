@@ -24,9 +24,8 @@ class NotificationResource extends JsonResource
             'type' => $this->type,
             'read' => (bool) $this->read,
             'data' => json_decode($this->data, true),
-            'created_at' => Carbon::parse($this->created_at)->toIso8601String(),
             'updated_at' => $this->when($this->updated_at, function() {
-                return Carbon::parse($this->updated_at)->toIso8601String();
+                return Carbon::parse($this->updated_at);
             }),
         ];
     }

@@ -27,8 +27,7 @@ class FactoryUserResource extends JsonResource
             'is_active' => (bool) $this->is_active,
             'is_blocked' => $this->is_blocked === 'true',
             'block_reason' => $this->when($this->is_blocked === 'true', $this->block_reason),
-            'created_at' => $this->created_at->toIso8601String(),
-            'updated_at' => $this->updated_at->toIso8601String(),
+  
             
             // Relationships
             'factory' => $this->whenLoaded('factory', function() {

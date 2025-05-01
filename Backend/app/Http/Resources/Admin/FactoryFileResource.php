@@ -19,16 +19,12 @@ class FactoryFileResource extends JsonResource
             'id' => $this->id,
             'factory_user_id' => $this->factory_user_id,
             'file_type' => $this->file_type,
-            'file_name' => $this->file_name,
+            'file_name' => $this->file_name ?? basename($this->file_path),
             'file_path' => $this->file_path,
-            'mime_type' => $this->mime_type,
-            'file_size' => $this->file_size,
-            'uploaded_at' => $this->uploaded_at->toIso8601String(),
-      
-            
-            // URLs for download and view
-            'download_url' => route('admin.factory.document.download', $this->id),
-            'view_url' => route('admin.factory.document.view', $this->id),
+            'mime_type' => $this->mime_type ?? 'application/octet-stream',
+            'file_size' => $this->file_size ?? 0,
+            'uploaded_at' => $this->uploaded_at,
+
         ];
     }
 }

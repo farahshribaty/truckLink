@@ -36,7 +36,7 @@ class FactoryUserResource extends JsonResource
                 return [
                     'id' => $this->factory->id,
                     'factory_name' => $this->factory->factory_name,
-                    'registration_date' => $this->factory->registration_date->toIso8601String(),
+                    'registration_date' => $this->factory->registration_date,
                     'active_status' => (bool) $this->factory->active_status,
                 ];
             }),

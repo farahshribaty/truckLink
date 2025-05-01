@@ -9,27 +9,51 @@ class ShipmentRequest extends Model
 {
     use HasFactory;
 
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
     protected $fillable = [
         'factory_id',
         'factory_address_id',
-        'customs_declaration',
-        'request_type',
-        'is_instant',
+        'customs_document',
+        'shipping_type',
+        'is_express',
+        'receiver_name',
+        'receiver_phone',
+        'receiver_national_id',
+        'receiver_city_id',
+        'receiver_latitude',
+        'receiver_longitude',
         'status',
-        'recipient_full_name',
-        'recipient_contact_number',
-        'recipient_national_id',
-        'recipient_city_id',
-        'recipient_latitude',
-        'recipient_longitude',
     ];
 
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
     protected $casts = [
-        'request_type' => 'integer',
-        'is_instant' => 'boolean',
-        'recipient_latitude' => 'decimal:8',
-        'recipient_longitude' => 'decimal:8',
+        'is_express' => 'boolean',
+        'receiver_latitude' => 'float',
+        'receiver_longitude' => 'float',
     ];
+
+    /**
+     * Shipping Type Constants
+     */
+    const TYPE_PARTIAL = 'partial';
+    const TYPE_DOOR_TO_DOOR = 'door-to-door';
+
+    /**
+     * Status Constants
+     */
+    const STATUS_PENDING = 'pending';
+    const STATUS_PROCESSING = 'processing';
+    const STATUS_ACCEPTED = 'accepted';
+    const STATUS_COMPLETED = 'completed';
+    const STATUS_CANCELLED = 'cancelled';
 
     /**
      * Get the factory that owns the shipment request.
@@ -40,50 +64,134 @@ class ShipmentRequest extends Model
     }
 
     /**
-     * Get the factory address used for this shipment.
+     * Get the factory address associated with the shipment request.
      */
     public function factoryAddress()
     {
-        return $this->belongsTo(FactoryAddress::class, 'factory_address_id');
+        return $this->belongsTo(FactoryAddress::class);
     }
 
     /**
-     * Get the city of the recipient.
+     * Get the receiver city associated with the shipment request.
      */
-    public function recipientCity()
+    public function receiverCity()
     {
-        return $this->belongsTo(City::class, 'recipient_city_id');
+        return $this->belongsTo(City::class, 'receiver_city_id');
     }
 
     /**
-     * Get the shipment items for this request.
+     * Get the items for the shipment request.
      */
-    public function shipments()
+    public function items()
     {
-        return $this->hasMany(ShipmentItem::class);
+        return $this->hasMany(ShipmentRequestItem::class);
     }
 
     /**
-     * Get the shipping offers for the shipment request.
+     * Scope a query to only include pending shipment requests.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @return \Illuminate\Database\Eloquent\Builder
      */
-    public function shippingOffers()
+    public function scopePending($query)
     {
-        return $this->hasMany(ShippingOffer::class);
+        return $query->where('status', self::STATUS_PENDING);
     }
 
     /**
-     * Check if the shipment request has any shipping offers.
+     * Scope a query to only include accepted shipment requests.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @return \Illuminate\Database\Eloquent\Builder
      */
-    public function hasOffers()
+    public function scopeAccepted($query)
     {
-        return $this->shippingOffers()->exists();
+        return $query->where('status', self::STATUS_ACCEPTED);
     }
 
     /**
-     * Check if the shipment request has any accepted offer.
+     * Scope a query to filter by shipping type.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @param string $type
+     * @return \Illuminate\Database\Eloquent\Builder
      */
-    public function hasAcceptedOffer()
+    public function scopeByShippingType($query, $type)
     {
-        return $this->shippingOffers()->where('is_accepted', true)->exists();
+        return $query->where('shipping_type', $type);
+    }
+
+    /**
+     * Scope a query to filter by express status.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @param bool $isExpress
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeByExpressStatus($query, $isExpress)
+    {
+        return $query->where('is_express', $isExpress);
+    }
+
+    /**
+     * Check if the shipment request can be edited.
+     * Can be edited only if no offers exist.
+     *
+     * @return bool
+     */
+    public function canBeEdited()
+    {
+        // Check if offers exist (assuming there's an offers relationship)
+        if (method_exists($this, 'offers')) {
+            return !$this->offers()->exists();
+        }
+        
+        return true;
+    }
+
+    /**
+     * Check if the shipment request can be deleted.
+     * Can be deleted only if no offers exist.
+     *
+     * @return bool
+     */
+    public function canBeDeleted()
+    {
+        // Check if offers exist (assuming there's an offers relationship)
+        if (method_exists($this, 'offers')) {
+            return !$this->offers()->exists();
+        }
+        
+        return true;
+    }
+
+    /**
+     * Check if the shipment request is partial.
+     *
+     * @return bool
+     */
+    public function isPartial()
+    {
+        return $this->shipping_type === self::TYPE_PARTIAL;
+    }
+
+    /**
+     * Check if the shipment request is door to door.
+     *
+     * @return bool
+     */
+    public function isDoorToDoor()
+    {
+        return $this->shipping_type === self::TYPE_DOOR_TO_DOOR;
+    }
+
+    /**
+     * Check if the shipment request is express.
+     * 
+     * @return bool
+     */
+    public function isExpress()
+    {
+        return $this->is_express;
     }
 }

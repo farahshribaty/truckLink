@@ -26,7 +26,7 @@ class EmployeeRequest extends FormRequest
     {
         return [
             'user_name' => ['required', 'string', 'max:255', 'unique:factory_users,user_name'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'min:8'],
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'phone' => ['sometimes', 'string', 'regex:/^(09|\\+?963)[0-9]{8}$/', 'unique:factory_users,phone'],
@@ -50,7 +50,6 @@ class EmployeeRequest extends FormRequest
                 'user_name.unique' => 'اسم المستخدم مستخدم بالفعل',
                 'password.required' => 'كلمة المرور مطلوبة',
                 'password.min' => 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل',
-                'password.confirmed' => 'تأكيد كلمة المرور غير متطابق',
                 'first_name.required' => 'الاسم الأول مطلوب',
                 'last_name.required' => 'الاسم الأخير مطلوب',
                 'phone.regex' => 'رقم الهاتف غير صالح، يجب أن يكون رقم سوري',
@@ -65,7 +64,6 @@ class EmployeeRequest extends FormRequest
             'user_name.unique' => 'Username is already taken',
             'password.required' => 'Password is required',
             'password.min' => 'Password must be at least 8 characters',
-            'password.confirmed' => 'Password confirmation does not match',
             'first_name.required' => 'First name is required',
             'last_name.required' => 'Last name is required',
             'phone.regex' => 'Phone number is invalid, must be a Syrian number',
