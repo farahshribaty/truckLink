@@ -30,7 +30,6 @@ class ShippingCompanyUser extends Authenticatable
         'last_name',
         'email',
         'phone',
-        'location',
         'user_name',
         'password',
         'is_active',

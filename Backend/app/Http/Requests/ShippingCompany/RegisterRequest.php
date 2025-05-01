@@ -8,6 +8,14 @@ use Illuminate\Support\Arr;
 class RegisterRequest extends FormRequest
 {
 
+    public function prepareForValidation()
+    {
+        if (is_string($this->materials)) {
+            $this->merge([
+                'materials' => json_decode($this->materials, true),
+            ]);
+        }
+    }
     /**
      * Get the validation rules that apply to the request.
      *
@@ -20,7 +28,6 @@ class RegisterRequest extends FormRequest
             'last_name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:shipping_company_users,email',
             'phone' => ['required', 'string', 'regex:/^(09|\+?963)[0-9]{8}$/', 'unique:shipping_company_users,phone'],
-            'location' => 'required|string|max:45',
             'user_name' => 'required|string|max:255|unique:shipping_company_users,user_name',
             'password' => 'required|string|min:8|confirmed',
             'company_name' => 'required|string|max:45',
@@ -30,8 +37,9 @@ class RegisterRequest extends FormRequest
             'end_day' => 'required|integer|between:1,7|gte:start_day',
             'start_hour' => 'required|date_format:H:i',
             'end_hour' => 'required|date_format:H:i|after:start_hour',
-            'contact_numbers' => 'required|min:1',
-            'shipping_type' => 'required|in:0,1,2',      
+            'shipping_type' => 'required|in:0,1,2',   
+            'materials' => 'required|array|min:1',
+            'materials.*' => 'integer|exists:transferred_materials,id',
         ];
     }
     public function userData(): array
@@ -41,7 +49,6 @@ class RegisterRequest extends FormRequest
             'last_name',
             'email',
             'phone',
-            'location',
             'user_name',
             'password',
         ]);
@@ -57,8 +64,12 @@ class RegisterRequest extends FormRequest
             'end_day',
             'start_hour',
             'end_hour',
-            'contact_numbers',
             'shipping_type',
         ]);
     }
+    public function companyMaterial(): array
+    {
+        return Arr::get($this->validated(), 'materials', []);
+    }
+
 }

@@ -2,10 +2,10 @@
 
 namespace App\Providers;
 
+use App\Customize\CustomPaginator;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\ServiceProvider;
-use Laravel\Passport\Passport;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -21,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Paginator::useBootstrapFive();
+        $this->app->alias(CustomPaginator::class, LengthAwarePaginator::class);
     }
 }

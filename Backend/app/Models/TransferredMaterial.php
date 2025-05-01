@@ -14,7 +14,7 @@ class TransferredMaterial extends Model
      * 
      * @var string
      */
-    protected $table = 'transferred__materials';
+    protected $table = 'transferred_materials';
 
     /**
      * The attributes that are mass assignable.
@@ -32,17 +32,9 @@ class TransferredMaterial extends Model
     {
         return $this->hasMany(ShipmentItem::class, 'category_id');
     }
-
-    /**
-     * Get shipping companies that handle this material type.
-     */
     public function shippingCompanies()
     {
-        return $this->belongsToMany(
-            ShippingCompany::class,
-            'shipping_company__materials',
-            'transferred__materials_id',
-            'shipping_company_id'
-        );
+        return $this->belongsToMany(ShippingCompany::class, 'shipping_company_materials');
     }
+
 }
