@@ -3,6 +3,7 @@ namespace api;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Factory\FactoryAuthController;
 use App\Http\Controllers\Factory\FactoryDocumentController;
+use App\Http\Controllers\Factory\ShipmentRequestController;
 
 /*
 |--------------------------------------------------------------------------
@@ -36,7 +37,8 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
     
     // Commercial record upload
     Route::post('/commercial-record', [FactoryAuthController::class, 'uploadCommercialRecord']);
-    
+
+ 
     // Address management
     Route::prefix('address')->group(function () {
         Route::post('/', [FactoryAuthController::class, 'addAddress']);
@@ -48,7 +50,7 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
     Route::prefix('employee')->group(function () {
         Route::get('/', [FactoryAuthController::class, 'getEmployees']);
         Route::post('/', [FactoryAuthController::class, 'registerEmployee']);
-        Route::put('/{employeeId}', [FactoryAuthController::class, 'updateEmployee']);
+        Route::post('/{employeeId}', [FactoryAuthController::class, 'updateEmployee']);
         Route::delete('/{employeeId}', [FactoryAuthController::class, 'deleteEmployee']);
         Route::post('/{employeeId}/status', [FactoryAuthController::class, 'setEmployeeActiveStatus']);
     });
@@ -58,6 +60,16 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
         Route::get('/{fileId}/view', [FactoryDocumentController::class, 'viewDocument']);
         Route::post('/upload', [FactoryDocumentController::class, 'uploadDocument']);
         Route::delete('/{fileId}', [FactoryDocumentController::class, 'deleteDocument']);
+    });
+
+    // Shipment Requests
+    Route::prefix('shipment-requests')->group(function () {
+        Route::get('/', [ShipmentRequestController::class, 'index'])->name('shipment-requests.index');
+        Route::post('/', [ShipmentRequestController::class, 'store'])->name('shipment-requests.store');
+        Route::get('/marketplace', [ShipmentRequestController::class, 'marketplace'])->name('shipment-requests.marketplace');
+        Route::get('/{id}', [ShipmentRequestController::class, 'show'])->name('shipment-requests.show');
+        Route::put('/{id}', [ShipmentRequestController::class, 'update'])->name('shipment-requests.update');
+        Route::delete('/{id}', [ShipmentRequestController::class, 'destroy'])->name('shipment-requests.destroy');
     });
 });
 

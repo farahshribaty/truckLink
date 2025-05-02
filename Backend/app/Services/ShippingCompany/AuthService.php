@@ -2,27 +2,41 @@
 
 namespace App\Services\ShippingCompany;
 
+use App\Enums\AccountStatus;
+use App\Enums\RequestStatus;
 use App\Models\ShippingCompany;
-use App\Models\ShippingCompanyFile;
+use Illuminate\Support\Str;
 use App\Models\ShippingCompanyUser;
-use Illuminate\Support\Facades\Auth;
+use App\Models\VerificationRequest;
+use Exception;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Laravel\Passport\Exceptions\AuthenticationException;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Validation\ValidationException;
 
 class AuthService{
 
-    public function register(array $userData ,array $companyData): ShippingCompanyUser
+    public function __construct(private FileService $fileService) {
+    }
+
+    public function register(array $userData ,array $companyData , array $companyMaterial)
     {
         $user = ShippingCompanyUser::create($userData);
-
+        $user->is_company = true;
+        
         if (isset($companyData['company_image'])) {
             $companyData['company_image'] = $companyData['company_image']->store('company_images', 'public');
         }
     
         $companyData['shipping_company_user_id'] = $user->id;
-    
+        
         $company = ShippingCompany::create($companyData);
-        return $user;
+        $company->materials()->sync($companyMaterial);
+        $accessToken = $user->createToken('accessToken')->accessToken;
+
+        return [$user , $accessToken];
     }
 
     public function login(array $credentials)
@@ -31,7 +45,85 @@ class AuthService{
         if (!$user || !Hash::check($credentials['password'], $user->password)) {
             throw new AuthenticationException(__('messages.invalid_credentials'));
         }
+        if ($user->account_status === AccountStatus::BLOCKED) {
+            throw new Exception(__('messages.blocked_account'));
+        }
         $accessToken = $user->createToken('accessToken')->accessToken;
         return $accessToken;
+    }
+
+    public function handleVerificationRequest($file, string $fileType, $company, $user)
+    {
+        DB::beginTransaction();
+
+        try {
+            $existingRequest = VerificationRequest::where('company_id', $company->id)->latest()->first();
+
+            if ($existingRequest && !in_array($existingRequest->status, ['rejected'])) {
+                throw new \DomainException(__('messages.already-exists'));
+            }
+
+            $uploadedFile = $this->fileService->uploadFile($file, $fileType, $company->id);
+            $newRequest = VerificationRequest::create([
+                'company_id'   => $company->id,
+                'status'       => RequestStatus::getLabel(0), // e.g. pending
+                'submitted_at' => now(),
+            ]);
+
+            if (!$user->account_status === AccountStatus::ACTIVE) {
+                $user->update(['account_status' => AccountStatus::ACTIVE->value]);
+            }
+
+            // (Optional) Event or Notification here
+            // event(new NewVerificationRequestSubmitted($newRequest));
+
+            DB::commit();
+
+            return [
+                'file' => $uploadedFile,
+                'company' => $company,
+                'verification_request' => $newRequest
+            ];
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
+    }
+
+    public function forgetPassword(array $data): void
+    {
+        $status = Password::broker('shipping_company_users')->sendResetLink(
+            ['email' => $data['email']]
+        );
+
+        if ($status !== Password::RESET_LINK_SENT) {
+            throw ValidationException::withMessages([
+                'email' => [trans($status)],
+            ]);
+        }
+    }
+
+    public function resetPassword(array $data): void
+    {
+        $status = Password::broker('shipping_company_users')->reset(
+            [
+                'email' => $data['email'],
+                'password' => $data['password'],
+                'token' => $data['token'],
+            ],    
+            function (ShippingCompanyUser $user, string $password) {
+                $user->forceFill([
+                    'password' => Hash::make($password)
+                ])->setRememberToken(Str::random(60));
+
+                $user->save();
+                event(new PasswordReset($user));
+            }
+        );
+        if ($status !== Password::PASSWORD_RESET) {
+            throw ValidationException::withMessages([
+                'email' => [__($status)],
+            ]);
+        }
     }
 }

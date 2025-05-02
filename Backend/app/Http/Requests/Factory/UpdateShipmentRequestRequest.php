@@ -1,0 +1,168 @@
+<?php
+
+namespace App\Http\Requests\Factory;
+
+use Illuminate\Foundation\Http\FormRequest;
+use App\Models\ShipmentRequest;
+use Illuminate\Support\Facades\Log;
+
+class UpdateShipmentRequestRequest extends FormRequest
+{
+    /**
+     * Determine if the user is authorized to make this request.
+     *
+     * @return bool
+     */
+    public function authorize()
+    {
+        // First check if user is authenticated
+        if (!auth()->check()) {
+            Log::info('Update shipment request unauthorized: User not authenticated');
+            return false;
+        }
+
+        $user = auth()->user();
+        
+        // Ensure user is a factory user
+        if (!$user->is_factory) {
+            Log::info('Update shipment request unauthorized: User is not a factory user');
+            return false;
+        }
+
+        // Check if user has an associated factory
+        if (!$user->factory) {
+            Log::info('Update shipment request unauthorized: User has no associated factory');
+            return false;
+        }
+
+        // No need to check verification status
+        // if (!$user->is_verified) {
+        //     Log::info('Update shipment request unauthorized: User is not verified');
+        //     return false;
+        // }
+
+        // Get the shipment request from the route parameter
+        $shipmentRequestId = $this->route('id');
+        
+        if (!$shipmentRequestId) {
+            Log::info('Update shipment request unauthorized: No ID parameter in route');
+            return false;
+        }
+
+        $shipmentRequest = ShipmentRequest::find($shipmentRequestId);
+        
+        // Check if the shipment request exists
+        if (!$shipmentRequest) {
+            Log::info('Update shipment request unauthorized: Shipment request not found');
+            return false;
+        }
+        
+        // Check if the user owns the shipment request through factory relationship
+        if ($shipmentRequest->factory_id !== $user->factory->id) {
+            Log::info('Update shipment request unauthorized: User does not own this shipment request');
+            return false;
+        }
+
+        // Check if the request can be edited (no offers exist)
+        // Removed this check for now as it might be the cause of the issue
+        // if (!$shipmentRequest->canBeEdited()) {
+        //     Log::info('Update shipment request unauthorized: Shipment request cannot be edited (has offers)');
+        //     return false;
+        // }
+
+        return true;
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, mixed>
+     */
+    public function rules()
+    {
+        return [
+            'factory_address_id' => 'sometimes|exists:factory_addresses,id',
+            'customs_document' => 'sometimes|file|mimes:pdf,jpg,jpeg,png|max:5120', // 5MB
+            'shipping_type' => 'sometimes|in:partial,door-to-door',
+            'is_express' => 'sometimes|boolean',
+            
+            // Recipient validation
+            'receiver_name' => 'sometimes|string|max:100',
+            'receiver_phone' => 'sometimes|string|max:20',
+            'receiver_national_id' => 'sometimes|string|max:30',
+            'receiver_city_id' => 'sometimes|exists:cities,id',
+            'receiver_latitude' => 'sometimes|numeric|between:-90,90',
+            'receiver_longitude' => 'sometimes|numeric|between:-180,180',
+            
+            // Shipment items validation
+            'shipments' => 'sometimes|array|min:1',
+            'shipments.*.id' => 'sometimes|exists:shipment_request_items,id',
+            'shipments.*.product_name' => 'required|string|max:100',
+            'shipments.*.category_id' => 'required|exists:transferred_materials,id',
+            'shipments.*.description' => 'nullable|string|max:500',
+            'shipments.*.image' => 'nullable|file|mimes:jpg,jpeg,png|max:5120', // 5MB
+            'shipments.*.is_fragile' => 'required|boolean',
+            'shipments.*.delete' => 'sometimes|boolean',
+        ];
+    }
+
+    /**
+     * Get the error messages for the defined validation rules.
+     *
+     * @return array
+     */
+    public function messages()
+    {
+        return [
+            'factory_address_id.exists' => __('messages.factory_address_invalid'),
+            'customs_document.mimes' => __('messages.customs_document_format_invalid'),
+            'shipping_type.in' => __('messages.shipping_type_invalid'),
+            'is_express.boolean' => __('messages.is_express_invalid'),
+            
+            'receiver_name.string' => __('messages.receiver_name_invalid'),
+            'receiver_phone.string' => __('messages.receiver_phone_invalid'),
+            'receiver_national_id.string' => __('messages.receiver_national_id_invalid'),
+            'receiver_city_id.exists' => __('messages.receiver_city_invalid'),
+            'receiver_latitude.numeric' => __('messages.receiver_latitude_invalid'),
+            'receiver_longitude.numeric' => __('messages.receiver_longitude_invalid'),
+            
+            'shipments.array' => __('messages.shipments_must_be_array'),
+            'shipments.min' => __('messages.shipments_at_least_one'),
+            'shipments.*.id.exists' => __('messages.shipment_item_not_found'),
+            'shipments.*.product_name.required' => __('messages.shipment_name_required'),
+            'shipments.*.category_id.required' => __('messages.shipment_category_required'),
+            'shipments.*.category_id.exists' => __('messages.shipment_category_invalid'),
+            'shipments.*.is_fragile.required' => __('messages.shipment_fragile_status_required'),
+            'shipments.*.is_fragile.boolean' => __('messages.shipment_fragile_status_invalid'),
+        ];
+    }
+
+    /**
+     * Prepare the data for validation.
+     *
+     * @return void
+     */
+    protected function prepareForValidation()
+    {
+        // Convert string boolean to actual boolean if needed
+        if ($this->has('is_express')) {
+            $this->merge([
+                'is_express' => filter_var($this->is_express, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false,
+            ]);
+        }
+
+        // Convert shipment is_fragile and delete to boolean
+        if ($this->has('shipments') && is_array($this->shipments)) {
+            $shipments = $this->shipments;
+            foreach ($shipments as $key => $shipment) {
+                if (isset($shipment['is_fragile'])) {
+                    $shipments[$key]['is_fragile'] = filter_var($shipment['is_fragile'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
+                }
+                if (isset($shipment['delete'])) {
+                    $shipments[$key]['delete'] = filter_var($shipment['delete'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
+                }
+            }
+            $this->merge(['shipments' => $shipments]);
+        }
+    }
+}

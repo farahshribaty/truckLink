@@ -37,7 +37,26 @@ class RegisterRequest extends FormRequest
             'lang' => ['sometimes', 'string', 'in:en,ar'],
         ];
     }
-
+    public function userData(): array
+    {
+        return [
+            'first_name' => $this->first_name,
+            'last_name' => $this->last_name,
+            'user_name' => $this->user_name,
+            'email' => $this->email,
+            'phone' => $this->phone,
+            'password' => $this->password,
+            'is_admin' => true, 
+        ];
+    }
+    
+    public function factoryData(): array
+    {
+        return [
+            'factory_name' => $this->factory_name,
+        ];
+    }
+    
     /**
      * Get the error messages for the defined validation rules.
      *

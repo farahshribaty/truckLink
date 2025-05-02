@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('verification_requests', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('factory_id')->constrained('factories')->onDelete('cascade');
+            $table->foreignId('factory_id')->nullable()->default(null)->constrained('factories')->onDelete('cascade');
             $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
             $table->timestamp('submitted_at');
             $table->timestamp('processed_at')->nullable();

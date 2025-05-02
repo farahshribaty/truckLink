@@ -15,6 +15,7 @@ return [
     'logout_failed'                 => 'Failed to logout',
     'user_authenticated'            => 'User is authenticated',
     'authentication_check_failed'   => 'Failed to check authentication',
+    'blocked_account'               => 'This account is blocked',
     
  // Admin Management
  'super_admin_created' => 'Super admin created successfully',
@@ -124,4 +125,181 @@ return [
  'factory_employees_fetched' => 'Factory employees fetched successfully',
  'factory_employees_fetch_failed' => 'Failed to fetch factory employees',
  'employee_notification_sent' => 'Notification sent to employee successfully',
+
+  // Common Error Messages
+  'server_error' => 'A server error occurred',
+  'not_found' => 'The requested page does not exist',
+  'method_not_allowed' => 'Method not allowed',
+  'error' => 'An error occurred',
+  'record_not_found' => 'Record not found',
+
+  // Authentication/Authorization Errors
+  'not_authorized' => 'You are not authorized to perform this action',
+  'authentication_failed' => 'Authentication failed',
+  'account_inactive' => 'Account is inactive. Please contact admin',
+  'account_blocked' => 'Account is blocked',
+  'contact_admin' => 'Please contact admin',
+  'current_password_incorrect' => 'Current password is incorrect',
+  
+  // Registration and Account Validation
+  'username_taken' => 'Username is already taken',
+  'email_taken' => 'Email is already in use',
+  'phone_taken' => 'Phone number is already in use',
+  'first_name_required' => 'First name is required',
+  'last_name_required' => 'Last name is required',
+  'user_name_required' => 'Username is required',
+  'email_required' => 'Email is required',
+  'phone_required' => 'Phone number is required',
+  'password_required' => 'Password is required',
+  'user_not_found' => 'User not found',
+  
+  // Factory Verification/Status
+  'factory_error' => 'An error occurred in factory management',
+  'factory_verified' => 'Factory verified successfully',
+  'factory_verification_rejected' => 'Factory verification was rejected',
+  'factory_not_activated' => 'Factory is not activated',
+  'factory_not_verified' => 'Factory is not verified',
+  'factory_blocked' => 'Factory is blocked',
+  'factory_not_active' => 'Factory is not active. Please activate the factory first',
+  'factory_not_found' => 'Factory not found',
+  'factory_activated' => 'Factory activated successfully',
+  'factory_deactivated' => 'Factory deactivated',
+  'factory_verified_title' => 'Factory Verified',
+  'factory_verified_body' => 'Your factory has been verified successfully and your account is now active',
+  'factory_rejected_title' => 'Factory Verification Rejected',
+  'factory_rejected_body' => 'Your factory verification was rejected. Please review the reason and contact administration',
+  'factory_activated_title' => 'Factory Activated',
+  'factory_activated_body' => 'Your factory has been activated successfully',
+  'factory_deactivated_title' => 'Factory Deactivated',
+  'factory_deactivated_body' => 'Your factory has been deactivated',
+  'factory_and_account_verified' => 'Your factory and account have been successfully verified',
+  'upload_commercial_record_required' => 'Please upload your factory commercial record to verify your account',
+  'commercial_record_under_review' => 'Commercial record has been uploaded and your account is under review by administration',
+  
+  // File Management
+  'document_invalid_type' => 'Invalid file type',
+  'document_invalid_content' => 'Invalid file content',
+  'document_size_exceeded' => 'File size exceeded',
+  'too_many_commercial_records' => 'Maximum number of commercial records exceeded',
+  'invalid_file' => 'Invalid file',
+  'file_limit_exceeded' => 'File limit exceeded',
+  'file_upload_failed' => 'Failed to upload file',
+  'file_download_failed' => 'Failed to download file',
+  
+  // Permissions
+  'employee_operation_failed' => 'Employee operation failed',
+  'address_operation_failed' => 'Address operation failed',
+  'no_permission_create_employees' => 'You do not have permission to create employees',
+  'no_permission_change_employee_status' => 'You do not have permission to change employee status',
+  'no_permission_view_factory_statistics' => 'You do not have permission to view factory statistics',
+  
+  // Status Updates
+  'employee_activated' => 'Employee account activated successfully',
+  'employee_deactivated' => 'Employee account deactivated successfully',
+  'cannot_delete_with_active_shipments' => 'Cannot delete account while there are active shipments',
+  
+  // Verification Process
+  'verification_request_failed' => 'Verification request failed',
+  'verification_rejected' => 'Verification request was rejected',
+  'token_invalid' => 'This password reset token is invalid',
+  'token_expired' => 'This password reset token has expired',
+  'token_invalid_or_expired' => 'This password reset token is invalid or has expired',
+
+
+
+    'deleted-successfully' => 'The record has been deleted successfully.',
+
+    // رسائل خاصة بـ transferred_materials
+    'materials_fetched' => 'Material categories fetched successfully.',
+    'material_fetched' => 'Material category details fetched successfully.',
+    'material_created' => 'Material category created successfully.',
+    'material_updated' => 'Material category updated successfully.',
+    'material_deleted' => 'Material category deleted successfully.',
+    'material_not_found' => 'Material category not found.',
+    'material_already_exists' => 'A material category with this name already exists.',
+    'material_in_use' => 'Cannot delete this material category as it is being used in shipments.',
+    'material_name_required' => 'Material category name is required.',
+    'material_name_too_long' => 'Material category name is too long (maximum 45 characters).',
+    'material_creation_failed' => 'Failed to create material category.',
+    'material_update_failed' => 'Failed to update material category.',
+    'material_deletion_failed' => 'Failed to delete material category.',
+    'materials_fetch_failed' => 'Failed to fetch material categories.',
+    'material_fetch_failed' => 'Failed to fetch material category details.',
+
+
+
+
+    'door_to_door' => 'Door-to-door',
+    'partial' => 'Partial',
+    'status_pending' => 'Pending',
+    'status_in_progress' => 'In Progress',
+    'status_completed' => 'Completed',
+    'status_cancelled' => 'Cancelled',
+
+    // رسائل لـ shipment
+    'shipment_request_created' => 'Shipment request created successfully.',
+    'shipment_request_updated' => 'Shipment request updated successfully.',
+    'shipment_request_deleted' => 'Shipment request deleted successfully.',
+    'shipment_request_fetched' => 'Shipment request details fetched successfully.',
+    'shipment_requests_fetched' => 'Shipment requests fetched successfully.',
+    'shipment_request_creation_failed' => 'Failed to create shipment request.',
+    'shipment_request_update_failed' => 'Failed to update shipment request.',
+    'shipment_request_deletion_failed' => 'Failed to delete shipment request.',
+    'shipment_request_not_found' => 'Shipment request not found.',
+    'cannot_edit_shipment_with_offers' => 'Cannot edit a shipment request that has offers.',
+    'cannot_delete_shipment_with_offers' => 'Cannot delete a shipment request that has offers.',
+    'recipients_required' => 'At least one recipient is required.',
+    'only_one_recipient_for_door_to_door' => 'Only one recipient is allowed for door-to-door shipments.',
+    'at_least_one_recipient_required' => 'At least one recipient is required.',
+    'city_not_found' => 'The specified city was not found.',
+    'shipments_required' => 'At least one shipment item is required.',
+    'at_least_one_shipment_required' => 'At least one shipment item is required.',
+    'category_not_found' => 'The specified category was not found.',
+    'shipment_offers_fetched' => 'Shipment offers fetched successfully.',
+    'door_to_door_only_one_recipient' => 'Door-to-door shipments can only have one recipient.',
+
+
+
+    'shipment_request_details' => 'Shipment request details',
+    'shipment_requests_list' => 'Shipment requests list',
+    'marketplace' => 'Marketplace shipment requests',
+    
+    // Validation messages
+    'factory_address_required' => 'Factory address is required',
+    'factory_address_invalid' => 'Factory address is invalid',
+    'customs_document_required' => 'Customs document is required',
+    'customs_document_format_invalid' => 'Customs document format is invalid. Supported formats: PDF, JPG, JPEG, PNG',
+    'shipping_type_required' => 'Shipping type is required',
+    'shipping_type_invalid' => 'Shipping type is invalid. Must be either "door-to-door" or "partial"',
+    'is_express_required' => 'Express shipping option is required',
+    'is_express_invalid' => 'Express shipping value is invalid',
+    
+    // Recipient messages
+    'receiver_name_required' => 'Recipient name is required',
+    'receiver_phone_required' => 'Recipient phone number is required',
+    'receiver_national_id_required' => 'Recipient national ID is required',
+    'receiver_city_required' => 'Recipient city is required',
+    'receiver_city_invalid' => 'Recipient city is invalid',
+    'receiver_latitude_required' => 'Recipient location latitude is required',
+    'receiver_longitude_required' => 'Recipient location longitude is required',
+    'receiver_name_invalid' => 'Recipient name is invalid',
+    'receiver_phone_invalid' => 'Recipient phone number is invalid',
+    'receiver_national_id_invalid' => 'Recipient national ID is invalid',
+    'receiver_latitude_invalid' => 'Recipient location latitude is invalid',
+    'receiver_longitude_invalid' => 'Recipient location longitude is invalid',
+    
+    // Shipment items messages
+    'shipments_must_be_array' => 'Shipments must be an array',
+    'shipments_at_least_one' => 'At least one shipment item is required',
+    'shipment_name_required' => 'Shipment name is required',
+    'shipment_category_required' => 'Shipment category is required',
+    'shipment_category_invalid' => 'Shipment category is invalid',
+    'shipment_fragile_status_required' => 'Fragile status is required',
+    'shipment_fragile_status_invalid' => 'Fragile status value is invalid',
+    'shipment_item_not_found' => 'Shipment item not found',
+    
+    // Other messages
+    'no_permission' => 'You do not have permission to perform this action',
+    'item_not_found' => 'Item not found',
+    'offers_exist' => 'Cannot edit or delete shipment request because it has offers',
 ];

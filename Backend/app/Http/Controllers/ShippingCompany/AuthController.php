@@ -2,36 +2,40 @@
 
 namespace App\Http\Controllers\ShippingCompany;
 
+use App\Enums\RequestStatus;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\ShippingCompany\CompanyInformationRequset;
+use App\Http\Requests\ShippingCompany\FileRequest;
+use App\Http\Requests\ShippingCompany\ForgetPasswordRequest;
 use App\Http\Requests\ShippingCompany\LoginRequest;
 use App\Http\Requests\ShippingCompany\RegisterRequest;
+use App\Http\Requests\ShippingCompany\ResetPasswordRequest;
 use App\Http\Resources\ShippingCompany\UserResource;
+use App\Models\VerificationRequest;
 use App\Services\ShippingCompany\AuthService;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use App\Services\ShippingCompany\FileService;
+use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
-    public function __construct(private AuthService $authService) {
+    public function __construct(private AuthService $authService , private FileService $fileService) {
     }
     
     public function register(RegisterRequest $request )
     {
         $userData = $request->userData();
         $companyData = $request->companyData();
+        $companyMaterial = $request->companyMaterial();
 
-        $user = $this->authService->register($userData, $companyData);
-        return ResponseHelper::success(data: new UserResource($user));
+        [$user , $accessToken] = $this->authService->register($userData, $companyData , $companyMaterial);
+        $user->load('shippingCompany');
+        return ResponseHelper::success(data: ['user' => new UserResource($user) ,'accessToken' => $accessToken]);
     }
-
-   
 
     public function login(LoginRequest $request)
     {
-        $accessToken = $this->authService->login($request->validated());
-        return ResponseHelper::success(data: ['access-token' => $accessToken]);
+            $accessToken = $this->authService->login($request->validated());
+            return ResponseHelper::success(data: ['accessToken' => $accessToken]);
     }
 
     public function logout()
@@ -49,5 +53,34 @@ class AuthController extends Controller
         return ResponseHelper::success(data: new UserResource($user));
     }
 
+    public function makeVerifyRequest(FileRequest $request)
+    {
+        $user = auth()->user();
+        $company = $user->shippingCompany;
+
+        try {
+            $result = $this->authService->handleVerificationRequest($request->file('file'),$request->fileType,
+                $company,$user);
+
+            return ResponseHelper::success(data: $result);
+        } catch (\DomainException $e) {
+            return ResponseHelper::error($e->getMessage(), 409);
+        } catch (\Exception $e) {
+            Log::error('Verification request failed', ['error' => $e->getMessage()]);
+            return ResponseHelper::error('messages.failed', 500);
+        }
+    }   
+
+    public function forgetPassword(ForgetPasswordRequest $request)
+    {
+        $this->authService->forgetPassword($request->validated());
+        return ResponseHelper::success('passwords.sent');
+    }
+    
+    public function resetPassword(ResetPasswordRequest $request)
+    {
+        $this->authService->resetPassword($request->validated());
+        return ResponseHelper::success('passwords.reset');
+    }
 
 }

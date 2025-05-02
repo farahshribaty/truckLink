@@ -27,7 +27,6 @@ class CompanyInfoResource extends JsonResource
                 'start' => $this->resource['start_hour'],
                 'end' => $this->resource['end_hour'],
             ],
-            'contact_numbers' => $this->resource['contact_numbers'],
             'shipping_type' => ShippingType::getLabel($this->resource['shipping_type']),
         ];
     }
