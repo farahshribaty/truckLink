@@ -22,38 +22,49 @@ class FactoriesManagementService
     {
     }
 
-    /**
-     * Get all factories pending verification.
+  /**
+     * Get factories with pending verifications.
      *
-     * @param array $options Pagination and filtering options
-     * @return array
+     * @param array $options
+     * @return \Illuminate\Pagination\LengthAwarePaginator
      */
-    public function getPendingVerifications(array $options = []): array
+    public function getPendingVerifications(array $options = [])
     {
         try {
             $perPage = $options['per_page'] ?? 10;
             
             // Get pending verification requests
-            $factories = Factory::with(['user', 'addresses'])
+            $factories = Factory::with(['user'])
                 ->where('active_status', true)
                 ->whereHas('user', function($query) {
                     $query->where('is_verified', false);
                 })
                 ->paginate($perPage);
                 
-            return [
-                'success' => true,
-                'factories' => $factories
-            ];
+            // Manually load the commercial records for each factory user
+            foreach ($factories as $factory) {
+                if ($factory->user) {
+                    $commercialRecords = FactoryFile::where('factory_user_id', $factory->user->id)
+                        ->where('file_type', 'commercial_record')
+                        ->orderBy('created_at', 'desc')
+                        ->get();
+                        
+                    // Manually attach the commercial records to each factory
+                    $factory->commercial_records = $commercialRecords;
+                }
+            }
+            
+            return $factories;
+                
         } catch (Exception $e) {
-            return [
-                'success' => false,
-                'message' => __('messages.fetch_verification_requests_failed'),
-                'error' => $e->getMessage()
-            ];
+            // Log the error
+            Log::error('Error fetching pending verifications: ' . $e->getMessage());
+            
+            // Return an empty collection
+            return Factory::where('id', 0)->paginate($perPage);
         }
     }
-
+    
     /**
      * Get all factories with filtering.
      *

@@ -227,5 +227,52 @@ return [
     'material_creation_failed' => 'فشل إنشاء فئة المواد',
     'material_update_failed' => 'فشل تحديث فئة المواد',
     'material_deletion_failed' => 'فشل حذف فئة المواد',
+
+
+    'shipment_request_created' => 'تم إنشاء طلب الشحن بنجاح',
+    'shipment_request_updated' => 'تم تحديث طلب الشحن بنجاح',
+    'shipment_request_deleted' => 'تم حذف طلب الشحن بنجاح',
+    'shipment_request_details' => 'تفاصيل طلب الشحن',
+    'shipment_requests_list' => 'قائمة طلبات الشحن',
+    'marketplace' => 'قائمة طلبات الشحن في السوق',
+    
+    // رسائل التحقق
+    'factory_address_required' => 'عنوان المصنع مطلوب',
+    'factory_address_invalid' => 'عنوان المصنع غير صالح',
+    'customs_document_required' => 'وثيقة الجمارك مطلوبة',
+    'customs_document_format_invalid' => 'صيغة وثيقة الجمارك غير صالحة. الصيغ المدعومة: PDF, JPG, JPEG, PNG',
+    'shipping_type_required' => 'نوع الشحن مطلوب',
+    'shipping_type_invalid' => 'نوع الشحن غير صالح. يجب أن يكون إما "door-to-door" أو "partial"',
+    'is_express_required' => 'خيار الشحن السريع مطلوب',
+    'is_express_invalid' => 'قيمة خيار الشحن السريع غير صالحة',
+    
+    // رسائل المستلم
+    'receiver_name_required' => 'اسم المستلم مطلوب',
+    'receiver_phone_required' => 'رقم هاتف المستلم مطلوب',
+    'receiver_national_id_required' => 'الرقم الوطني للمستلم مطلوب',
+    'receiver_city_required' => 'مدينة المستلم مطلوبة',
+    'receiver_city_invalid' => 'مدينة المستلم غير صالحة',
+    'receiver_latitude_required' => 'خط العرض لموقع المستلم مطلوب',
+    'receiver_longitude_required' => 'خط الطول لموقع المستلم مطلوب',
+    'receiver_name_invalid' => 'اسم المستلم غير صالح',
+    'receiver_phone_invalid' => 'رقم هاتف المستلم غير صالح',
+    'receiver_national_id_invalid' => 'الرقم الوطني للمستلم غير صالح',
+    'receiver_latitude_invalid' => 'خط العرض لموقع المستلم غير صالح',
+    'receiver_longitude_invalid' => 'خط الطول لموقع المستلم غير صالح',
+    
+    // رسائل الشحنات
+    'shipments_required' => 'يجب إضافة شحنة واحدة على الأقل',
+    'shipments_must_be_array' => 'الشحنات يجب أن تكون على شكل مصفوفة',
+    'shipments_at_least_one' => 'يجب إضافة شحنة واحدة على الأقل',
+    'shipment_name_required' => 'اسم الشحنة مطلوب',
+    'shipment_category_required' => 'تصنيف الشحنة مطلوب',
+    'shipment_category_invalid' => 'تصنيف الشحنة غير صالح',
+    'shipment_fragile_status_required' => 'حالة القابلية للكسر مطلوبة',
+    'shipment_fragile_status_invalid' => 'قيمة حالة القابلية للكسر غير صالحة',
+    'shipment_item_not_found' => 'عنصر الشحنة غير موجود',
+    
+    'no_permission' => 'ليس لديك صلاحية للقيام بهذا الإجراء',
+    'item_not_found' => 'العنصر غير موجود',
+    'offers_exist' => 'لا يمكن تعديل أو حذف طلب الشحن لأنه يحتوي على عروض',
     
 ];

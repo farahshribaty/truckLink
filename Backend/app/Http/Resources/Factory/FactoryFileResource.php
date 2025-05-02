@@ -20,7 +20,7 @@ class FactoryFileResource extends JsonResource
             'factory_user_id' => $this->factory_user_id,
             'file_type' => $this->file_type,
             'file_path' => $this->file_path,
-            'uploaded_at' => $this->uploaded_at->toIso8601String(),
+            'uploaded_at' => $this->uploaded_at,
             'file_url' => url('storage/' . $this->file_path),
         ];
     }

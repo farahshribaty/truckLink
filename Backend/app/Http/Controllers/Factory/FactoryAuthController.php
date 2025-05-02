@@ -135,7 +135,7 @@ class FactoryAuthController extends Controller
             'user' => new FactoryUserResource($result['user']),
             'factory' => $result['factory'] ? new FactoryUserResource($result['factory']) : null,
             'addresses' => $result['addresses'] ? FactoryAddressResource::collection($result['addresses']) : null,
-            'commercial_records' => $result['commercial_records'] ? FactoryFileResource::collection($result['commercial_records']) : null,
+            // 'commercial_records' => $result['commercial_records'] ? FactoryFileResource::collection($result['commercial_records']) : null,
             'employees' => isset($result['employees']) ? FactoryUserResource::collection($result['employees']) : null,
             'verification_status' => $result['verification_status']
         ]);

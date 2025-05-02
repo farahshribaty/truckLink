@@ -5,21 +5,31 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class ShipmentItem extends Model
+class ShipmentRequestItem extends Model
 {
     use HasFactory;
 
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
     protected $fillable = [
         'shipment_request_id',
-        'name',
-        'category_id',
+        'transferred_materials_id',
+        'product_name',
+        'product_image',
         'description',
-        'image',
-        'is_breakable',
+        'is_fragile',
     ];
 
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
     protected $casts = [
-        'is_breakable' => 'boolean',
+        'is_fragile' => 'boolean',
     ];
 
     /**
@@ -33,8 +43,8 @@ class ShipmentItem extends Model
     /**
      * Get the material category for this item.
      */
-    public function category()
+    public function material()
     {
-        return $this->belongsTo(TransferredMaterial::class, 'category_id');
+        return $this->belongsTo(TransferredMaterial::class, 'transferred_materials_id');
     }
 }

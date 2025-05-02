@@ -20,12 +20,12 @@ class RejectionResource extends JsonResource
             'id' => $this->id,
             'factory_id' => $this->factory_id,
             'notes' => $this->notes,
-            'rejected_at' => Carbon::parse($this->rejected_at)->toIso8601String(),
+            'rejected_at' => Carbon::parse($this->rejected_at),
             'created_at' => $this->when($this->created_at, function() {
-                return Carbon::parse($this->created_at)->toIso8601String();
+                return Carbon::parse($this->created_at);
             }),
             'updated_at' => $this->when($this->updated_at, function() {
-                return Carbon::parse($this->updated_at)->toIso8601String();
+                return Carbon::parse($this->updated_at);
             }),
         ];
     }
