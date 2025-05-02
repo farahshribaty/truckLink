@@ -3,12 +3,8 @@
 namespace App\Services\Admin;
 
 use App\Models\User;
-use App\Helpers\LanguageHelper;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
-use Exception;
 use Illuminate\Support\Str;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -22,7 +18,6 @@ class AdminAuthService
      * @param string $email
      * @param string $password
      * @return array
-     * @throws ValidationException
      */
     public function login(string $email, string $password): array
     {
@@ -33,45 +28,45 @@ class AdminAuthService
         
         // Check if user exists and password is correct
         if (!$user || !Hash::check($password, $user->password)) {
-            throw ValidationException::withMessages([
-                'credentials' => [
-                    LanguageHelper::getMessage(
-                        'بيانات الاعتماد المقدمة غير صحيحة.',
-                        'The provided credentials are incorrect.'
-                    )
-                ],
-            ]);
+            return [
+                'success' => false,
+                'message' => __('messages.invalid_credentials')
+            ];
         }
         
         // Check if user is active
         if (!$user->is_active) {
-            throw ValidationException::withMessages([
-                'user' => [
-                    LanguageHelper::getMessage(
-                        'الحساب غير نشط. يرجى التواصل مع الإدارة.',
-                        'Account is inactive. Please contact admin.'
-                    )
-                ],
-            ]);
+            return [
+                'success' => false,
+                'message' => __('messages.account_inactive')
+            ];
         }
         
-        // Revoke previous tokens
-        $user->tokens()->delete();
-        
-        // Create token
-        $token = $user->createToken('AdminToken')->accessToken;
-        
-        // Update last login time
-        $user->updateLastLogin();
-        
-        return [
-            'user' => $user,
-            'token' => $token,
-            'message' => LanguageHelper::getMessage(
-                'تم تسجيل الدخول بنجاح.',
-                'Logged in successfully.'
-            )
-        ];
+        try {
+            // Revoke previous tokens
+            $user->tokens()->delete();
+            
+            // Create token
+            $token = $user->createToken('AdminToken')->accessToken;
+            
+            // Update last login time
+            $user->updateLastLogin();
+            
+            return [
+                'success' => true,
+                'user' => $user,
+                'token' => $token,
+                'message' => __('messages.login_success')
+            ];
+        } catch (\Exception $e) {
+            Log::error('Admin login error: ' . $e->getMessage());
+            
+            return [
+                'success' => false,
+                'message' => __('messages.login_error'),
+                'debug' => config('app.debug') ? $e->getMessage() : null
+            ];
+        }
     }
     
     /**
@@ -82,15 +77,23 @@ class AdminAuthService
      */
     public function logout(User $user): array
     {
-        // Revoke all tokens
-        $user->tokens()->delete();
-        
-        return [
-            'message' => LanguageHelper::getMessage(
-                'تم تسجيل الخروج بنجاح.',
-                'Logged out successfully.'
-            )
-        ];
+        try {
+            // Revoke all tokens
+            $user->tokens()->delete();
+            
+            return [
+                'success' => true,
+                'message' => __('messages.logout_success')
+            ];
+        } catch (\Exception $e) {
+            Log::error('Admin logout error: ' . $e->getMessage());
+            
+            return [
+                'success' => false,
+                'message' => __('messages.logout_error'),
+                'debug' => config('app.debug') ? $e->getMessage() : null
+            ];
+        }
     }
     
     /**
@@ -98,7 +101,6 @@ class AdminAuthService
      *
      * @param array $userData
      * @return array
-     * @throws Exception
      */
     public function createSuperAdmin(array $userData): array
     {
@@ -107,14 +109,11 @@ class AdminAuthService
             
             // Check if email already exists
             if (User::where('email', $userData['email'])->exists()) {
-                throw ValidationException::withMessages([
-                    'email' => [
-                        LanguageHelper::getMessage(
-                            'البريد الإلكتروني مستخدم بالفعل.',
-                            'Email is already in use.'
-                        )
-                    ],
-                ]);
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => __('messages.email_already_used')
+                ];
             }
             
             // Hash password
@@ -122,7 +121,7 @@ class AdminAuthService
             
             // Set as super admin
             $userData['is_super_admin'] = true;
-            $userData['is_active'] = true;
+            $userData['is_active'] = $userData['is_active'] ?? true;
             
             // Create the user
             $user = User::create($userData);
@@ -130,15 +129,19 @@ class AdminAuthService
             DB::commit();
             
             return [
+                'success' => true,
                 'user' => $user,
-                'message' => LanguageHelper::getMessage(
-                    'تم إنشاء المشرف بنجاح.',
-                    'Super admin created successfully.'
-                ),
+                'message' => __('messages.super_admin_created')
             ];
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             DB::rollBack();
-            throw $e;
+            Log::error('Admin creation error: ' . $e->getMessage());
+            
+            return [
+                'success' => false,
+                'message' => __('messages.admin_creation_error'),
+                'debug' => config('app.debug') ? $e->getMessage() : null
+            ];
         }
     }
     
@@ -148,7 +151,6 @@ class AdminAuthService
      * @param User $user
      * @param array $userData
      * @return array
-     * @throws Exception
      */
     public function updateProfile(User $user, array $userData): array
     {
@@ -158,20 +160,12 @@ class AdminAuthService
             // Check email uniqueness if changed
             if (isset($userData['email']) && $userData['email'] !== $user->email) {
                 if (User::where('email', $userData['email'])->exists()) {
-                    throw ValidationException::withMessages([
-                        'email' => [
-                            LanguageHelper::getMessage(
-                                'البريد الإلكتروني مستخدم بالفعل.',
-                                'Email is already in use.'
-                            )
-                        ],
-                    ]);
+                    DB::rollBack();
+                    return [
+                        'success' => false,
+                        'message' => __('messages.email_already_used')
+                    ];
                 }
-            }
-            
-            // Update password if provided
-            if (isset($userData['password'])) {
-                $userData['password'] = Hash::make($userData['password']);
             }
             
             // Update user
@@ -180,15 +174,19 @@ class AdminAuthService
             DB::commit();
             
             return [
-                'user' => $user,
-                'message' => LanguageHelper::getMessage(
-                    'تم تحديث الملف الشخصي بنجاح.',
-                    'Profile updated successfully.'
-                ),
+                'success' => true,
+                'user' => $user->fresh(),
+                'message' => __('messages.profile_updated')
             ];
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             DB::rollBack();
-            throw $e;
+            Log::error('Admin profile update error: ' . $e->getMessage());
+            
+            return [
+                'success' => false,
+                'message' => __('messages.profile_update_error'),
+                'debug' => config('app.debug') ? $e->getMessage() : null
+            ];
         }
     }
     
@@ -199,44 +197,48 @@ class AdminAuthService
      * @param string $currentPassword
      * @param string $newPassword
      * @return array
-     * @throws ValidationException
      */
     public function changePassword(User $user, string $currentPassword, string $newPassword): array
     {
         // Verify current password
         if (!Hash::check($currentPassword, $user->password)) {
-            throw ValidationException::withMessages([
-                'current_password' => [
-                    LanguageHelper::getMessage(
-                        'كلمة المرور الحالية غير صحيحة.',
-                        'Current password is incorrect.'
-                    )
-                ],
-            ]);
+            return [
+                'success' => false,
+                'message' => __('messages.current_password_incorrect')
+            ];
         }
         
-        // Update password
-        $user->password = Hash::make($newPassword);
-        $user->save();
-        
-        // Revoke all tokens except the current one
-        $currentTokenId = auth()->user()->token()->id;
-        $user->tokens()->where('id', '!=', $currentTokenId)->delete();
-        
-        return [
-            'message' => LanguageHelper::getMessage(
-                'تم تغيير كلمة المرور بنجاح.',
-                'Password changed successfully.'
-            ),
-        ];
+        try {
+            // Update password
+            $user->password = Hash::make($newPassword);
+            $user->save();
+            
+            // Revoke all tokens except the current one
+            if (auth()->check()) {
+                $currentTokenId = auth()->user()->token()->id;
+                $user->tokens()->where('id', '!=', $currentTokenId)->delete();
+            }
+            
+            return [
+                'success' => true,
+                'message' => __('messages.password_changed')
+            ];
+        } catch (\Exception $e) {
+            Log::error('Admin password change error: ' . $e->getMessage());
+            
+            return [
+                'success' => false,
+                'message' => __('messages.password_change_error'),
+                'debug' => config('app.debug') ? $e->getMessage() : null
+            ];
+        }
     }
     
- /**
+    /**
      * Request password reset for an admin.
      *
      * @param string $email
      * @return array
-     * @throws ValidationException
      */
     public function forgotPassword(string $email): array
     {
@@ -246,14 +248,10 @@ class AdminAuthService
                 ->first();
                 
             if (!$user) {
-                throw ValidationException::withMessages([
-                    'email' => [
-                        LanguageHelper::getMessage(
-                            'لا يمكننا العثور على مستخدم بهذا البريد الإلكتروني.',
-                            'We cannot find a user with that email address.'
-                        )
-                    ],
-                ]);
+                return [
+                    'success' => false,
+                    'message' => __('messages.user_not_found')
+                ];
             }
             
             $token = Str::random(60);
@@ -274,10 +272,7 @@ class AdminAuthService
                 
                 return [
                     'success' => true,
-                    'message' => LanguageHelper::getMessage(
-                        'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.',
-                        'Password reset link has been sent to your email.'
-                    ),
+                    'message' => __('messages.password_reset_link_sent'),
                     'email' => $user->email
                 ];
             } catch (\Exception $e) {
@@ -285,26 +280,18 @@ class AdminAuthService
                 
                 return [
                     'success' => false,
-                    'message' => LanguageHelper::getMessage(
-                        'فشل في إرسال رابط إعادة تعيين كلمة المرور.',
-                        'Failed to send password reset link.'
-                    ),
+                    'message' => __('messages.password_reset_link_failed'),
                     'email' => $user->email,
-                    'error' => $e->getMessage()
+                    'debug' => config('app.debug') ? $e->getMessage() : null
                 ];
             }
-        } catch (ValidationException $e) {
-            throw $e;
         } catch (\Exception $e) {
-            Log::error("Error in admin forgotPassword: " . $e->getMessage());
+            Log::error('Admin password reset request error: ' . $e->getMessage());
             
             return [
                 'success' => false,
-                'message' => LanguageHelper::getMessage(
-                    'حدث خطأ أثناء معالجة طلب إعادة تعيين كلمة المرور.',
-                    'An error occurred while processing the password reset request.'
-                ),
-                'error' => $e->getMessage()
+                'message' => __('messages.password_reset_request_error'),
+                'debug' => config('app.debug') ? $e->getMessage() : null
             ];
         }
     }
@@ -316,7 +303,6 @@ class AdminAuthService
      * @param string $token
      * @param string $password
      * @return array
-     * @throws ValidationException
      */
     public function resetPassword(string $email, string $token, string $password): array
     {
@@ -329,10 +315,7 @@ class AdminAuthService
             if (!$tokenRecord) {
                 return [
                     'success' => false,
-                    'message' => LanguageHelper::getMessage(
-                        'رمز إعادة التعيين غير صالح أو منتهي الصلاحية.',
-                        'This password reset token is invalid or has expired.'
-                    )
+                    'message' => __('messages.token_invalid_or_expired')
                 ];
             }
             
@@ -343,10 +326,7 @@ class AdminAuthService
                 
                 return [
                     'success' => false,
-                    'message' => LanguageHelper::getMessage(
-                        'رمز إعادة التعيين غير صالح.',
-                        'This password reset token is invalid.'
-                    )
+                    'message' => __('messages.token_invalid')
                 ];
             }
             
@@ -356,10 +336,7 @@ class AdminAuthService
                 
                 return [
                     'success' => false,
-                    'message' => LanguageHelper::getMessage(
-                        'رمز إعادة التعيين منتهي الصلاحية.',
-                        'This password reset token has expired.'
-                    )
+                    'message' => __('messages.token_expired')
                 ];
             }
             
@@ -371,10 +348,7 @@ class AdminAuthService
             if (!$user) {
                 return [
                     'success' => false,
-                    'message' => LanguageHelper::getMessage(
-                        'لا يمكننا العثور على مستخدم بهذا البريد الإلكتروني.',
-                        'We cannot find a user with that email address.'
-                    )
+                    'message' => __('messages.user_not_found')
                 ];
             }
             
@@ -390,21 +364,15 @@ class AdminAuthService
             
             return [
                 'success' => true,
-                'message' => LanguageHelper::getMessage(
-                    'تم إعادة تعيين كلمة المرور بنجاح.',
-                    'Password has been reset successfully.'
-                )
+                'message' => __('messages.password_reset_success')
             ];
         } catch (\Exception $e) {
-            Log::error("Error in admin resetPassword: " . $e->getMessage());
+            Log::error('Admin password reset error: ' . $e->getMessage());
             
             return [
                 'success' => false,
-                'message' => LanguageHelper::getMessage(
-                    'حدث خطأ أثناء إعادة تعيين كلمة المرور.',
-                    'An error occurred while resetting the password.'
-                ),
-                'error' => $e->getMessage()
+                'message' => __('messages.password_reset_error'),
+                'debug' => config('app.debug') ? $e->getMessage() : null
             ];
         }
     }
@@ -416,15 +384,23 @@ class AdminAuthService
      */
     public function getAllAdmins(): array
     {
-        $admins = User::where('is_super_admin', true)->get();
-        
-        return [
-            'admins' => $admins,
-            'message' => LanguageHelper::getMessage(
-                'تم جلب جميع المشرفين بنجاح.',
-                'All admins fetched successfully.'
-            ),
-        ];
+        try {
+            $admins = User::where('is_super_admin', true)->get();
+            
+            return [
+                'success' => true,
+                'admins' => $admins,
+                'message' => __('messages.admins_fetched')
+            ];
+        } catch (\Exception $e) {
+            Log::error('Admin fetch error: ' . $e->getMessage());
+            
+            return [
+                'success' => false,
+                'message' => __('messages.admins_fetch_error'),
+                'debug' => config('app.debug') ? $e->getMessage() : null
+            ];
+        }
     }
     
     /**
@@ -433,42 +409,45 @@ class AdminAuthService
      * @param int $adminId
      * @param bool $isActive
      * @return array
-     * @throws ValidationException
      */
     public function toggleAdminStatus(int $adminId, bool $isActive): array
     {
-        // Find the admin
-        $admin = User::where('id', $adminId)
-            ->where('is_super_admin', true)
-            ->first();
+        try {
+            // Find the admin
+            $admin = User::where('id', $adminId)
+                ->where('is_super_admin', true)
+                ->first();
+                
+            if (!$admin) {
+                return [
+                    'success' => false,
+                    'message' => __('messages.admin_not_found')
+                ];
+            }
             
-        if (!$admin) {
-            throw ValidationException::withMessages([
-                'admin' => [
-                    LanguageHelper::getMessage(
-                        'المشرف غير موجود.',
-                        'Admin not found.'
-                    )
-                ],
-            ]);
+            // Update status
+            $admin->is_active = $isActive;
+            $admin->save();
+            
+            // If deactivating, revoke all tokens
+            if (!$isActive) {
+                $admin->tokens()->delete();
+            }
+            
+            return [
+                'success' => true,
+                'admin' => $admin,
+                'message' => $isActive ? __('messages.admin_activated') : __('messages.admin_deactivated')
+            ];
+        } catch (\Exception $e) {
+            Log::error('Admin status toggle error: ' . $e->getMessage());
+            
+            return [
+                'success' => false,
+                'message' => __('messages.admin_status_toggle_error'),
+                'debug' => config('app.debug') ? $e->getMessage() : null
+            ];
         }
-        
-        // Update status
-        $admin->is_active = $isActive;
-        $admin->save();
-        
-        // If deactivating, revoke all tokens
-        if (!$isActive) {
-            $admin->tokens()->delete();
-        }
-        
-        return [
-            'admin' => $admin,
-            'message' => LanguageHelper::getMessage(
-                $isActive ? 'تم تفعيل المشرف بنجاح.' : 'تم تعطيل المشرف بنجاح.',
-                $isActive ? 'Admin activated successfully.' : 'Admin deactivated successfully.'
-            ),
-        ];
     }
     
     /**
@@ -476,49 +455,48 @@ class AdminAuthService
      *
      * @param int $adminId
      * @return array
-     * @throws ValidationException
      */
     public function deleteAdmin(int $adminId): array
     {
-        // Ensure we're not deleting ourselves
-        if (auth()->id() === $adminId) {
-            throw ValidationException::withMessages([
-                'admin' => [
-                    LanguageHelper::getMessage(
-                        'لا يمكنك حذف حسابك الخاص.',
-                        'You cannot delete your own account.'
-                    )
-                ],
-            ]);
-        }
-        
-        // Find the admin
-        $admin = User::where('id', $adminId)
-            ->where('is_super_admin', true)
-            ->first();
+        try {
+            // Ensure we're not deleting ourselves
+            if (auth()->id() === $adminId) {
+                return [
+                    'success' => false,
+                    'message' => __('messages.cannot_delete_own_account')
+                ];
+            }
             
-        if (!$admin) {
-            throw ValidationException::withMessages([
-                'admin' => [
-                    LanguageHelper::getMessage(
-                        'المشرف غير موجود.',
-                        'Admin not found.'
-                    )
-                ],
-            ]);
+            // Find the admin
+            $admin = User::where('id', $adminId)
+                ->where('is_super_admin', true)
+                ->first();
+                
+            if (!$admin) {
+                return [
+                    'success' => false,
+                    'message' => __('messages.admin_not_found')
+                ];
+            }
+            
+            // Delete tokens first
+            $admin->tokens()->delete();
+            
+            // Delete admin
+            $admin->delete();
+            
+            return [
+                'success' => true,
+                'message' => __('messages.admin_deleted')
+            ];
+        } catch (\Exception $e) {
+            Log::error('Admin deletion error: ' . $e->getMessage());
+            
+            return [
+                'success' => false,
+                'message' => __('messages.admin_deletion_error'),
+                'debug' => config('app.debug') ? $e->getMessage() : null
+            ];
         }
-        
-        // Delete tokens first
-        $admin->tokens()->delete();
-        
-        // Delete admin
-        $admin->delete();
-        
-        return [
-            'message' => LanguageHelper::getMessage(
-                'تم حذف المشرف بنجاح.',
-                'Admin deleted successfully.'
-            ),
-        ];
     }
 }

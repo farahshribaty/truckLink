@@ -15,6 +15,7 @@ return [
     'validation_error'          => 'أخطاء في التحقق من البيانات',
     'default_error'             => 'حدث خطأ',
     'success'                   => 'تمت العملية بنجاح',
+    'blocked_account'           => 'هذا الحساب محظور',
 
     // المصادقة
     'login_success' => 'تم تسجيل الدخول بنجاح',
@@ -24,7 +25,7 @@ return [
     'user_authenticated' => 'المستخدم مصرح به',
     'authentication_check_failed' => 'فشل في التحقق من المصادقة',
     
-'super_admin_created' => 'تم إنشاء المشرف بنجاح',
+    'super_admin_created' => 'تم إنشاء المشرف بنجاح',
     'super_admin_creation_failed' => 'فشل في إنشاء المشرف',
     'admins_fetched' => 'تم جلب المشرفين بنجاح',
     'admins_fetch_failed' => 'فشل في جلب المشرفين',
@@ -131,5 +132,147 @@ return [
     'factory_employees_fetched' => 'تم جلب موظفي المصنع بنجاح',
     'factory_employees_fetch_failed' => 'فشل في جلب موظفي المصنع',
     'employee_notification_sent' => 'تم إرسال الإشعار للموظف بنجاح',
+
+    // Common Error Messages
+    'server_error' => 'حدث خطأ في الخادم',
+    'not_found' => 'الصفحة المطلوبة غير موجودة',
+    'method_not_allowed' => 'طريقة الطلب غير مسموح بها',
+    'error' => 'حدث خطأ',
+    'record_not_found' => 'السجل غير موجود',
+
+    // Authentication/Authorization Errors
+    'not_authorized' => 'ليس لديك صلاحية للقيام بهذه العملية',
+    'authentication_failed' => 'فشل في عملية المصادقة',
+    'account_inactive' => 'الحساب غير نشط. يرجى التواصل مع الإدارة',
+    'account_blocked' => 'الحساب محظور',
+    'contact_admin' => 'يرجى التواصل مع الإدارة',
+    'current_password_incorrect' => 'كلمة المرور الحالية غير صحيحة',
+    
+    // Registration and Account Validation
+    'username_taken' => 'اسم المستخدم مستخدم بالفعل',
+    'email_taken' => 'البريد الإلكتروني مستخدم بالفعل',
+    'phone_taken' => 'رقم الهاتف مستخدم بالفعل',
+    'first_name_required' => 'الاسم الأول مطلوب',
+    'last_name_required' => 'الاسم الأخير مطلوب',
+    'user_name_required' => 'اسم المستخدم مطلوب',
+    'email_required' => 'البريد الإلكتروني مطلوب',
+    'phone_required' => 'رقم الهاتف مطلوب',
+    'password_required' => 'كلمة المرور مطلوبة',
+    'user_not_found' => 'المستخدم غير موجود',
+    
+    // Factory Verification/Status
+    'factory_error' => 'حدث خطأ في إدارة المصنع',
+    'factory_verified' => 'تم التحقق من المصنع بنجاح',
+    'factory_verification_rejected' => 'تم رفض التحقق من المصنع',
+    'factory_not_activated' => 'المصنع غير مفعل',
+    'factory_not_verified' => 'المصنع غير متحقق منه',
+    'factory_blocked' => 'المصنع محظور',
+    'factory_not_active' => 'المصنع غير نشط. يرجى تفعيل المصنع أولاً',
+    'factory_not_found' => 'المصنع غير موجود',
+    'factory_activated' => 'تم تفعيل المصنع بنجاح',
+    'factory_deactivated' => 'تم تعطيل المصنع',
+    'factory_verified_title' => 'تم التحقق من المصنع',
+    'factory_verified_body' => 'تم التحقق من المصنع بنجاح والحساب مفعل الآن',
+    'factory_rejected_title' => 'تم رفض التحقق من المصنع',
+    'factory_rejected_body' => 'تم رفض التحقق من المصنع. يرجى مراجعة السبب والتواصل مع الإدارة',
+    'factory_activated_title' => 'تم تفعيل المصنع',
+    'factory_activated_body' => 'تم تفعيل مصنعك بنجاح',
+    'factory_deactivated_title' => 'تم تعطيل المصنع',
+    'factory_deactivated_body' => 'تم تعطيل مصنعك',
+    'factory_and_account_verified' => 'تم تفعيل المصنع وحسابك بنجاح',
+    'upload_commercial_record_required' => 'يرجى رفع السجل التجاري للمصنع لتفعيل حسابك',
+    'commercial_record_under_review' => 'تم رفع السجل التجاري وحسابك قيد المراجعة من قبل الإدارة',
+    
+    // File Management
+    'document_invalid_type' => 'نوع الملف غير صالح',
+    'document_invalid_content' => 'محتوى الملف غير صالح',
+    'document_size_exceeded' => 'حجم الملف تجاوز الحد المسموح به',
+    'too_many_commercial_records' => 'تجاوزت الحد الأقصى لعدد السجلات التجارية',
+    'invalid_file' => 'الملف غير صالح',
+    'file_limit_exceeded' => 'تجاوزت الحد الأقصى لعدد الملفات',
+    'file_upload_failed' => 'فشل في رفع الملف',
+    'file_download_failed' => 'فشل في تنزيل الملف',
+    
+    // Permissions
+    'employee_operation_failed' => 'فشل في عملية الموظف',
+    'address_operation_failed' => 'فشل في عملية العنوان',
+    'no_permission_create_employees' => 'ليس لديك صلاحية لإنشاء موظفين',
+    'no_permission_change_employee_status' => 'ليس لديك صلاحية لتغيير حالة الموظفين',
+    'no_permission_view_factory_statistics' => 'ليس لديك صلاحية لعرض إحصائيات المصنع',
+    
+    // Status Updates
+    'employee_activated' => 'تم تفعيل حساب الموظف بنجاح',
+    'employee_deactivated' => 'تم تعطيل حساب الموظف بنجاح',
+    'cannot_delete_with_active_shipments' => 'لا يمكن حذف الحساب بينما توجد شحنات نشطة',
+    
+    // Verification Process
+    'verification_request_failed' => 'فشل في طلب التحقق',
+    'verification_rejected' => 'تم رفض طلب التحقق',
+    'token_invalid' => 'رمز إعادة التعيين غير صالح',
+    'token_expired' => 'رمز إعادة التعيين منتهي الصلاحية',
+    'token_invalid_or_expired' => 'رمز إعادة التعيين غير صالح أو منتهي الصلاحية',
+
+
+
+    'materials_fetched' => 'تم جلب فئات المواد بنجاح',
+    'material_fetched' => 'تم جلب فئة المواد بنجاح',
+    'material_created' => 'تم إنشاء فئة المواد بنجاح',
+    'material_updated' => 'تم تحديث فئة المواد بنجاح',
+    'material_deleted' => 'تم حذف فئة المواد بنجاح',
+    'material_not_found' => 'فئة المواد غير موجودة',
+    'material_already_exists' => 'يوجد فئة مواد بنفس الاسم بالفعل',
+    'material_in_use' => 'لا يمكن حذف فئة المواد لأنها مستخدمة في شحنات',
+    'material_name_required' => 'اسم فئة المواد مطلوب',
+    'material_name_too_long' => 'اسم فئة المواد طويل جدًا',
+    'material_creation_failed' => 'فشل إنشاء فئة المواد',
+    'material_update_failed' => 'فشل تحديث فئة المواد',
+    'material_deletion_failed' => 'فشل حذف فئة المواد',
+
+
+    'shipment_request_created' => 'تم إنشاء طلب الشحن بنجاح',
+    'shipment_request_updated' => 'تم تحديث طلب الشحن بنجاح',
+    'shipment_request_deleted' => 'تم حذف طلب الشحن بنجاح',
+    'shipment_request_details' => 'تفاصيل طلب الشحن',
+    'shipment_requests_list' => 'قائمة طلبات الشحن',
+    'marketplace' => 'قائمة طلبات الشحن في السوق',
+    
+    // رسائل التحقق
+    'factory_address_required' => 'عنوان المصنع مطلوب',
+    'factory_address_invalid' => 'عنوان المصنع غير صالح',
+    'customs_document_required' => 'وثيقة الجمارك مطلوبة',
+    'customs_document_format_invalid' => 'صيغة وثيقة الجمارك غير صالحة. الصيغ المدعومة: PDF, JPG, JPEG, PNG',
+    'shipping_type_required' => 'نوع الشحن مطلوب',
+    'shipping_type_invalid' => 'نوع الشحن غير صالح. يجب أن يكون إما "door-to-door" أو "partial"',
+    'is_express_required' => 'خيار الشحن السريع مطلوب',
+    'is_express_invalid' => 'قيمة خيار الشحن السريع غير صالحة',
+    
+    // رسائل المستلم
+    'receiver_name_required' => 'اسم المستلم مطلوب',
+    'receiver_phone_required' => 'رقم هاتف المستلم مطلوب',
+    'receiver_national_id_required' => 'الرقم الوطني للمستلم مطلوب',
+    'receiver_city_required' => 'مدينة المستلم مطلوبة',
+    'receiver_city_invalid' => 'مدينة المستلم غير صالحة',
+    'receiver_latitude_required' => 'خط العرض لموقع المستلم مطلوب',
+    'receiver_longitude_required' => 'خط الطول لموقع المستلم مطلوب',
+    'receiver_name_invalid' => 'اسم المستلم غير صالح',
+    'receiver_phone_invalid' => 'رقم هاتف المستلم غير صالح',
+    'receiver_national_id_invalid' => 'الرقم الوطني للمستلم غير صالح',
+    'receiver_latitude_invalid' => 'خط العرض لموقع المستلم غير صالح',
+    'receiver_longitude_invalid' => 'خط الطول لموقع المستلم غير صالح',
+    
+    // رسائل الشحنات
+    'shipments_required' => 'يجب إضافة شحنة واحدة على الأقل',
+    'shipments_must_be_array' => 'الشحنات يجب أن تكون على شكل مصفوفة',
+    'shipments_at_least_one' => 'يجب إضافة شحنة واحدة على الأقل',
+    'shipment_name_required' => 'اسم الشحنة مطلوب',
+    'shipment_category_required' => 'تصنيف الشحنة مطلوب',
+    'shipment_category_invalid' => 'تصنيف الشحنة غير صالح',
+    'shipment_fragile_status_required' => 'حالة القابلية للكسر مطلوبة',
+    'shipment_fragile_status_invalid' => 'قيمة حالة القابلية للكسر غير صالحة',
+    'shipment_item_not_found' => 'عنصر الشحنة غير موجود',
+    
+    'no_permission' => 'ليس لديك صلاحية للقيام بهذا الإجراء',
+    'item_not_found' => 'العنصر غير موجود',
+    'offers_exist' => 'لا يمكن تعديل أو حذف طلب الشحن لأنه يحتوي على عروض',
     
 ];

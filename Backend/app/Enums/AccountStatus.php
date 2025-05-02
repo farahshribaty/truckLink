@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Enums;
+
+enum AccountStatus: int
+{
+    case PENDING = 0;
+    case ACTIVE = 1;
+    case VERIFIED = 2;
+    case BLOCKED = 3;
+    case SUSPENDED = 4;
+    case DELETED = 5;
+
+    public function label(): string
+    {
+        return match($this) {
+            self::PENDING => 'Pending Approval',
+            self::ACTIVE => 'Active',
+            self::VERIFIED => 'Verified',
+            self::BLOCKED => 'Blocked',
+            self::SUSPENDED => 'Suspended',
+            self::DELETED => 'Deleted',
+        };
+    }
+}
