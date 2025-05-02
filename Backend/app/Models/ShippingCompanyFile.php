@@ -130,7 +130,7 @@ class ShippingCompanyFile extends Model
     /**
      * Store a new file.
      */
-    public static function storeFile(int $shippingCompanyId, string $fileType, $file): self
+    public static function storeFile(int $shippingCompanyId, int $fileType, $file): self
     {
         $path = $file->store('shipping_company_files/' . $shippingCompanyId);
         

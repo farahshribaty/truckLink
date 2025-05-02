@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('shipping_company_files', function (Blueprint $table) {
             $table->id();
             $table->foreignId('shipping_company_id')->constrained('shipping_companies')->onDelete('cascade');
-            $table->string('file_type', 45);
+            $table->integer('file_type');
             $table->string('file_path', 255);
             $table->timestamp('uploaded_at')->useCurrent();
             $table->timestamps();
