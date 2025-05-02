@@ -15,6 +15,7 @@ return [
     'logout_failed'                 => 'Failed to logout',
     'user_authenticated'            => 'User is authenticated',
     'authentication_check_failed'   => 'Failed to check authentication',
+    'blocked_account'               => 'This account is blocked',
     
  // Admin Management
  'super_admin_created' => 'Super admin created successfully',

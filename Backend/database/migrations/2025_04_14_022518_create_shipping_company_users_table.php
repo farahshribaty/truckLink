@@ -20,18 +20,14 @@ return new class extends Migration
             $table->string('location', 45);
             $table->string('user_name', 45)->unique();
             $table->string('password');
-            $table->boolean('is_active')->default(false);
-            $table->boolean('is_verified')->default(false);
-            $table->string('is_blocked', 45)->nullable();
+            $table->unsignedTinyInteger('account_status')->default(0);
             $table->boolean('is_company')->default(false);
             $table->foreignId('manager_id')->nullable()->default(null)->constrained('shipping_company_users')->cascadeOnDelete();
             $table->rememberToken();
             $table->timestamps();
             
             // Indexing for improved performance
-            $table->index('user_name');
-            $table->index('is_active');
-            $table->index('is_verified');
+            $table->index('account_status');
         });
     }
 

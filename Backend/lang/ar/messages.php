@@ -15,6 +15,7 @@ return [
     'validation_error'          => 'أخطاء في التحقق من البيانات',
     'default_error'             => 'حدث خطأ',
     'success'                   => 'تمت العملية بنجاح',
+    'blocked_account'           => 'هذا الحساب محظور',
 
     // المصادقة
     'login_success' => 'تم تسجيل الدخول بنجاح',

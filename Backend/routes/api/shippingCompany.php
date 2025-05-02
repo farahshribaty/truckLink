@@ -15,10 +15,10 @@ Route::prefix('shipping-company')->group(function () {
         Route::post('logout', [AuthController::class, 'logout']);
         Route::get('profile', [AuthController::class, 'profile']);
         Route::apiResource('branches', BranchesController::class);
-        Route::post('upload', [AuthController::class, 'makeVerifyRequest']);
+        Route::post('makeVerifyRequest', [AuthController::class, 'makeVerifyRequest']);
         Route::get('files', [FilesController::class, 'getFiles']);
+        Route::get('materials-dropdown', [TransferredMaterialController::class, 'getDropdownOptions']);
     });
     Route::post('forgot-password', [AuthController::class, 'forgetPassword']);
     Route::post('reset-password', [AuthController::class, 'resetPassword'])->name('password.reset');
 });
-Route::get('materials-dropdown', [TransferredMaterialController::class, 'getDropdownOptions']);
