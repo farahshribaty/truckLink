@@ -17,8 +17,8 @@ Route::prefix('shipping-company')->group(function () {
         Route::apiResource('branches', BranchesController::class);
         Route::post('makeVerifyRequest', [AuthController::class, 'makeVerifyRequest']);
         Route::get('files', [FilesController::class, 'getFiles']);
-        Route::get('materials-dropdown', [TransferredMaterialController::class, 'getDropdownOptions']);
     });
+    Route::get('materials-dropdown', [TransferredMaterialController::class, 'getDropdownOptions']);
     Route::post('forgot-password', [AuthController::class, 'forgetPassword']);
     Route::post('reset-password', [AuthController::class, 'resetPassword'])->name('password.reset');
 });
