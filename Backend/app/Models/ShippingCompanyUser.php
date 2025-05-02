@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AccountStatus;
 use App\Notifications\CustomResetPassword;
 use Illuminate\Auth\Passwords\CanResetPassword;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -32,9 +33,7 @@ class ShippingCompanyUser extends Authenticatable
         'phone',
         'user_name',
         'password',
-        'is_active',
-        'is_verified',
-        'is_blocked',
+        'account_status',
         'is_company',
         'manager_id'
     ];
@@ -64,11 +63,12 @@ class ShippingCompanyUser extends Authenticatable
      * @var array<string, string>
      */
     protected $casts = [
-        'is_active' => 'boolean',
-        'is_verified' => 'boolean',
+        'account_status' => AccountStatus::class,
         'is_company' => 'boolean',
         'password' => 'hashed',
+
     ];
+
     
     public function sendPasswordResetNotification($token)
     {
@@ -96,7 +96,7 @@ class ShippingCompanyUser extends Authenticatable
      */
     public function scopeActive(Builder $query): Builder
     {
-        return $query->where('is_active', true);
+        return $query->where('account_status', AccountStatus::ACTIVE->value);
     }
 
     /**
@@ -104,7 +104,7 @@ class ShippingCompanyUser extends Authenticatable
      */
     public function scopeVerified(Builder $query): Builder
     {
-        return $query->where('is_verified', true);
+        return $query->where('account_status', AccountStatus::VERIFIED->value);
     }
 
     /**
@@ -112,10 +112,7 @@ class ShippingCompanyUser extends Authenticatable
      */
     public function scopeNotBlocked(Builder $query): Builder
     {
-        return $query->where(function ($query) {
-            $query->whereNull('is_blocked')
-                ->orWhere('is_blocked', '!=', 'true');
-        });
+        return $query->where('account_status','!=',AccountStatus::BLOCKED->value);
     }
 
     /**

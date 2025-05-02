@@ -2,28 +2,36 @@
 
 namespace App\Services\ShippingCompany;
 
+use App\Enums\AccountStatus;
+use App\Enums\RequestStatus;
 use App\Models\ShippingCompany;
-use App\Models\ShippingCompanyMaterial;
 use Illuminate\Support\Str;
 use App\Models\ShippingCompanyUser;
+use App\Models\VerificationRequest;
+use Exception;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
-use Laravel\Passport\Exceptions\AuthenticationException;
 
 class AuthService{
+
+    public function __construct(private FileService $fileService) {
+    }
 
     public function register(array $userData ,array $companyData , array $companyMaterial)
     {
         $user = ShippingCompanyUser::create($userData);
-
+        $user->is_company = true;
+        
         if (isset($companyData['company_image'])) {
             $companyData['company_image'] = $companyData['company_image']->store('company_images', 'public');
         }
     
         $companyData['shipping_company_user_id'] = $user->id;
-    
+        
         $company = ShippingCompany::create($companyData);
         $company->materials()->sync($companyMaterial);
         $accessToken = $user->createToken('accessToken')->accessToken;
@@ -37,14 +45,49 @@ class AuthService{
         if (!$user || !Hash::check($credentials['password'], $user->password)) {
             throw new AuthenticationException(__('messages.invalid_credentials'));
         }
+        if ($user->account_status === AccountStatus::BLOCKED) {
+            throw new Exception(__('messages.blocked_account'));
+        }
         $accessToken = $user->createToken('accessToken')->accessToken;
         return $accessToken;
     }
 
-    public function makeVerifyRequest($user){
-        $user->is_active = true;
-        //still need to make the reqeusts table for the shipping company 
-        //and after that create the request
+    public function handleVerificationRequest($file, string $fileType, $company, $user)
+    {
+        DB::beginTransaction();
+
+        try {
+            $existingRequest = VerificationRequest::where('company_id', $company->id)->latest()->first();
+
+            if ($existingRequest && !in_array($existingRequest->status, ['rejected'])) {
+                throw new \DomainException(__('messages.already-exists'));
+            }
+
+            $uploadedFile = $this->fileService->uploadFile($file, $fileType, $company->id);
+            $newRequest = VerificationRequest::create([
+                'company_id'   => $company->id,
+                'status'       => RequestStatus::getLabel(0), // e.g. pending
+                'submitted_at' => now(),
+            ]);
+
+            if (!$user->account_status === AccountStatus::ACTIVE) {
+                $user->update(['account_status' => AccountStatus::ACTIVE->value]);
+            }
+
+            // (Optional) Event or Notification here
+            // event(new NewVerificationRequestSubmitted($newRequest));
+
+            DB::commit();
+
+            return [
+                'file' => $uploadedFile,
+                'company' => $company,
+                'verification_request' => $newRequest
+            ];
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
     }
 
     public function forgetPassword(array $data): void
