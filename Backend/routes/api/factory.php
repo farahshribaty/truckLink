@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Factory\FactoryAuthController;
 use App\Http\Controllers\Factory\FactoryDocumentController;
 use App\Http\Controllers\Factory\ShipmentRequestController;
+use App\Http\Controllers\CityController;
 
 /*
 |--------------------------------------------------------------------------
@@ -13,6 +14,9 @@ use App\Http\Controllers\Factory\ShipmentRequestController;
 | Here is where you can register factory-related API routes for your application.
 |
 */
+
+Route::get('/cities/select', [CityController::class, 'select']);
+
 
 // Factory Auth Routes (Public)
 Route::prefix('factory')->group(function () {
@@ -28,7 +32,7 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
     
     // Profile management
     Route::get('/profile', [FactoryAuthController::class, 'getProfile']);
-    Route::put('/profile', [FactoryAuthController::class, 'updateProfile']);
+    Route::post('/profile', [FactoryAuthController::class, 'updateProfile']);
     Route::post('/change-password', [FactoryAuthController::class, 'changePassword']);
     Route::delete('/account', [FactoryAuthController::class, 'deleteAccount']);
     
@@ -42,7 +46,7 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
     // Address management
     Route::prefix('address')->group(function () {
         Route::post('/', [FactoryAuthController::class, 'addAddress']);
-        Route::put('/{addressId}', [FactoryAuthController::class, 'updateAddress']);
+        Route::post('/{addressId}', [FactoryAuthController::class, 'updateAddress']);
         Route::delete('/{addressId}', [FactoryAuthController::class, 'deleteAddress']);
     });
     
@@ -68,7 +72,7 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
         Route::post('/', [ShipmentRequestController::class, 'store'])->name('shipment-requests.store');
         Route::get('/marketplace', [ShipmentRequestController::class, 'marketplace'])->name('shipment-requests.marketplace');
         Route::get('/{id}', [ShipmentRequestController::class, 'show'])->name('shipment-requests.show');
-        Route::put('/{id}', [ShipmentRequestController::class, 'update'])->name('shipment-requests.update');
+        Route::post('/{id}', [ShipmentRequestController::class, 'update'])->name('shipment-requests.update');
         Route::delete('/{id}', [ShipmentRequestController::class, 'destroy'])->name('shipment-requests.destroy');
     });
 });

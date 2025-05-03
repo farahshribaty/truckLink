@@ -604,50 +604,64 @@ class FactoryAuthService
      * @param array|null $factoryData
      * @return array
      */
-    public function updateProfile(FactoryUser $user, array $userData, ?array $factoryData = null): array
+    public function updateProfile(FactoryUser $user, array $validatedData): array
     {
         try {
             DB::beginTransaction();
             
-            // Check username uniqueness if changed
-            if (isset($userData['user_name']) && $userData['user_name'] !== $user->user_name) {
-                if (FactoryUser::where('user_name', $userData['user_name'])->exists()) {
-                    throw ValidationException::withMessages([
-                        'user_name' => [__('messages.username_taken')]
-                    ]);
-                }
-            }
+            // Extract user data
+            $userData = array_intersect_key($validatedData, array_flip([
+                'first_name', 'last_name', 'phone', 'email', 'lang'
+            ]));
             
-            // Check email uniqueness if changed
-            if (isset($userData['email']) && $userData['email'] !== $user->email) {
-                if (FactoryUser::where('email', $userData['email'])->exists()) {
-                    throw ValidationException::withMessages([
-                        'email' => [__('messages.email_taken')]
-                    ]);
-                }
+            // Extract factory data
+            $factoryData = null;
+            if ($user->is_admin && $user->factory) {
+                $factoryData = array_intersect_key($validatedData, array_flip([
+                    'factory_name', 'address'
+                ]));
             }
             
             // Check phone uniqueness if changed
             if (isset($userData['phone']) && $userData['phone'] !== $user->phone) {
-                if (FactoryUser::where('phone', $userData['phone'])->exists()) {
+                $existingUser = FactoryUser::where('phone', $userData['phone'])
+                    ->where('id', '!=', $user->id)
+                    ->first();
+                    
+                if ($existingUser) {
                     throw ValidationException::withMessages([
                         'phone' => [__('messages.phone_taken')]
                     ]);
                 }
             }
             
-            // Update user
-            $user->update($userData);
+            // Check email uniqueness if changed
+            if (isset($userData['email']) && $userData['email'] !== $user->email) {
+                $existingUser = FactoryUser::where('email', $userData['email'])
+                    ->where('id', '!=', $user->id)
+                    ->first();
+                    
+                if ($existingUser) {
+                    throw ValidationException::withMessages([
+                        'email' => [__('messages.email_taken')]
+                    ]);
+                }
+            }
             
-            // Update factory if data provided and user has a factory
-            if ($factoryData && $user->is_admin && $user->factory) {
+            // Update user data
+            if (!empty($userData)) {
+                $user->update($userData);
+            }
+            
+            // Update factory data if applicable
+            if (!empty($factoryData) && $user->is_admin && $user->factory) {
                 $user->factory->update($factoryData);
             }
             
             DB::commit();
             
-            // Reload user with factory
-            $user->load('factory');
+            // Refresh the user with factory
+            $user = $user->fresh(['factory']);
             
             return [
                 'success' => true,
@@ -660,6 +674,10 @@ class FactoryAuthService
             throw $e;
         } catch (Exception $e) {
             DB::rollBack();
+            Log::error('Error updating profile: ' . $e->getMessage(), [
+                'user_id' => $user->id
+            ]);
+            
             return [
                 'success' => false,
                 'message' => __('messages.profile_update_failed'),
@@ -772,10 +790,21 @@ class FactoryAuthService
      * @param array $addressData
      * @return array
      */
-    public function updateFactoryAddress(Factory $factory, int $addressId, array $addressData): array
+    public function updateFactoryAddress(FactoryUser $user, int $addressId, array $addressData): array
     {
         try {
             DB::beginTransaction();
+            
+            // Check if user has a factory
+            if (!$user->factory) {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => __('messages.no_factory_associated')
+                ];
+            }
+            
+            $factory = $user->factory;
             
             $address = FactoryAddress::where('id', $addressId)
                 ->where('factory_id', $factory->id)
@@ -808,6 +837,12 @@ class FactoryAuthService
             ];
         } catch (Exception $e) {
             DB::rollBack();
+            Log::error('Error updating factory address: ' . $e->getMessage(), [
+                'user_id' => $user->id,
+                'factory_id' => $user->factory->id ?? null,
+                'address_id' => $addressId
+            ]);
+            
             return [
                 'success' => false,
                 'message' => __('messages.address_update_failed'),
@@ -815,6 +850,7 @@ class FactoryAuthService
             ];
         }
     }
+    
     
     /**
      * Delete a factory address.

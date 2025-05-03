@@ -66,4 +66,25 @@ class CityController extends Controller
             return ResponseHelper::error('Failed to fetch city', null, ['error' => $e->getMessage()]);
         }
     }
+
+
+    public function select(Request $request)
+    {
+        try {
+            // Get language from header
+            $lang = $request->header('Accept-Language', 'en');
+            
+            // Get all cities ordered by ID
+            $cities = City::orderBy('id')->get()->map(function ($city) use ($lang) {
+                return [
+                    'id' => $city->id,
+                    'name' => $lang == 'ar' ? $city->name_ar : $city->name_en
+                ];
+            });
+            
+            return ResponseHelper::success('messages.cities_fetched_successfully', $cities);
+        } catch (Exception $e) {
+            return ResponseHelper::error('messages.failed_to_fetch_cities', null, ['error' => $e->getMessage()]);
+        }
+    }
 }

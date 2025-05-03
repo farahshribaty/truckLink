@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Factory;
 
+use App\Enums\ShippingType;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreShipmentRequestRequest extends FormRequest
 {
@@ -49,7 +51,15 @@ class StoreShipmentRequestRequest extends FormRequest
         return [
             'factory_address_id' => 'required|exists:factory_addresses,id',
             'customs_document' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120', // 5MB
-            'shipping_type' => 'required|in:partial,door-to-door',
+            'shipping_type' => [
+                'required',
+                'integer',
+                Rule::in([
+                    ShippingType::Full->value,
+                    ShippingType::Partial->value,
+                    ShippingType::Both->value
+                ])
+            ],
             'is_express' => 'required|boolean',
             
             // Recipient validation
@@ -117,6 +127,13 @@ class StoreShipmentRequestRequest extends FormRequest
         if ($this->has('is_express')) {
             $this->merge([
                 'is_express' => filter_var($this->is_express, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false,
+            ]);
+        }
+
+        // Ensure shipping_type is an integer
+        if ($this->has('shipping_type')) {
+            $this->merge([
+                'shipping_type' => (int) $this->shipping_type,
             ]);
         }
 

@@ -58,7 +58,7 @@ Route::prefix('admin/auth')->group(function () {
     
     Route::middleware('auth:api')->group(function () {
         Route::get('/profile', [AdminAuthController::class, 'getProfile']);
-        Route::put('/profile', [AdminAuthController::class, 'updateProfile']);
+        Route::post('/profile', [AdminAuthController::class, 'updateProfile']);
         Route::post('/change-password', [AdminAuthController::class, 'changePassword']);
         Route::post('/logout', [AdminAuthController::class, 'logout']);
         Route::get('/check', [AdminAuthController::class, 'checkAuth']);

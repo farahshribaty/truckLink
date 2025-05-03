@@ -300,5 +300,8 @@ return [
     'no_permission' => 'ليس لديك صلاحية للقيام بهذا الإجراء',
     'item_not_found' => 'العنصر غير موجود',
     'offers_exist' => 'لا يمكن تعديل أو حذف طلب الشحن لأنه يحتوي على عروض',
+
+    'cities_fetched_successfully' => 'تم جلب المدن بنجاح',
+    'failed_to_fetch_cities' => 'فشل في جلب المدن',
     
 ];

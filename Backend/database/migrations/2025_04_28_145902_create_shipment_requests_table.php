@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('factory_id')->constrained('factories')->onDelete('cascade');
             $table->foreignId('factory_address_id')->constrained('factory_addresses')->onDelete('cascade');
             $table->string('customs_document', 255);
-            $table->enum('shipping_type', ['partial', 'door-to-door'])->default('door-to-door');
+            $table->tinyInteger('shipping_type')->default(0); // 0: Full, 1: Partial, 2: Both
             $table->boolean('is_express')->default(false);
             
             // Recipient information
@@ -27,7 +27,7 @@ return new class extends Migration
             $table->decimal('receiver_latitude', 10, 8);
             $table->decimal('receiver_longitude', 11, 8);
             
-            $table->enum('status', ['pending', 'processing', 'accepted', 'completed', 'cancelled'])->default('pending');
+            $table->tinyInteger('status')->default(0); // 0: Pending, 1: Accepted, 2: Rejected
             $table->timestamps();
             
             // Indexes for improved query performance

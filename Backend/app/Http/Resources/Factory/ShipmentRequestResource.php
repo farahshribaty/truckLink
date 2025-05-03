@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources\Factory;
 
+use App\Enums\RequestStatus;
+use App\Enums\ShippingType;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class ShipmentRequestResource extends JsonResource
@@ -19,10 +21,13 @@ class ShipmentRequestResource extends JsonResource
             'id' => $this->id,
             'factory_id' => $this->factory_id,
             'factory_name' => $this->factory->factory_name ?? null,
-            'shipping_type' => $this->shipping_type,
+            'shipping_type' => $this->shipping_type, // Integer value
+            'shipping_type_text' => ShippingType::getLabel($this->shipping_type), // Text label
             'is_express' => $this->is_express,
-            'status' => $this->status,
-    
+            'status' => $this->status, // Integer value
+            'status_text' => RequestStatus::getLabel($this->status), // Text label
+            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
+            'updated_at' => $this->updated_at->format('Y-m-d H:i:s'),
         ];
 
         // Check if the request is for detailed information

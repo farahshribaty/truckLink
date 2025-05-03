@@ -2,6 +2,8 @@
 
 namespace App\Services\Factory;
 
+use App\Enums\RequestStatus;
+use App\Enums\ShippingType;
 use App\Models\ShipmentRequest;
 use App\Models\ShipmentRequestItem;
 use App\Models\FactoryUser;
@@ -40,7 +42,7 @@ class ShipmentRequestService
                 'receiver_city_id' => $data['receiver_city_id'],
                 'receiver_latitude' => $data['receiver_latitude'],
                 'receiver_longitude' => $data['receiver_longitude'],
-                'status' => ShipmentRequest::STATUS_PENDING,
+                'status' => RequestStatus::Pending->value,
             ];
             
             $shipmentRequest = ShipmentRequest::create($requestData);
@@ -192,12 +194,12 @@ class ShipmentRequestService
         }
         
         // Apply filters
-        if (isset($filters['status'])) {
-            $query->where('status', $filters['status']);
+        if (isset($filters['status']) && is_numeric($filters['status'])) {
+            $query->where('status', (int)$filters['status']);
         }
         
-        if (isset($filters['type'])) {
-            $query->where('shipping_type', $filters['type']);
+        if (isset($filters['type']) && is_numeric($filters['type'])) {
+            $query->where('shipping_type', (int)$filters['type']);
         }
         
         if (isset($filters['is_express'])) {
@@ -216,11 +218,11 @@ class ShipmentRequestService
     public function getMarketplace(array $filters = [])
     {
         $query = ShipmentRequest::with(['factory'])
-            ->where('status', ShipmentRequest::STATUS_PENDING);
+            ->where('status', RequestStatus::Pending->value);
         
         // Apply filters
-        if (isset($filters['type'])) {
-            $query->where('shipping_type', $filters['type']);
+        if (isset($filters['type']) && is_numeric($filters['type'])) {
+            $query->where('shipping_type', (int)$filters['type']);
         }
         
         if (isset($filters['is_express'])) {

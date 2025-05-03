@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\RequestStatus;
+use App\Enums\ShippingType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -38,22 +40,9 @@ class ShipmentRequest extends Model
         'is_express' => 'boolean',
         'receiver_latitude' => 'float',
         'receiver_longitude' => 'float',
+        'shipping_type' => 'integer',
+        'status' => 'integer',
     ];
-
-    /**
-     * Shipping Type Constants
-     */
-    const TYPE_PARTIAL = 'partial';
-    const TYPE_DOOR_TO_DOOR = 'door-to-door';
-
-    /**
-     * Status Constants
-     */
-    const STATUS_PENDING = 'pending';
-    const STATUS_PROCESSING = 'processing';
-    const STATUS_ACCEPTED = 'accepted';
-    const STATUS_COMPLETED = 'completed';
-    const STATUS_CANCELLED = 'cancelled';
 
     /**
      * Get the factory that owns the shipment request.
@@ -88,6 +77,26 @@ class ShipmentRequest extends Model
     }
 
     /**
+     * Get shipping type label.
+     *
+     * @return string
+     */
+    public function getShippingTypeTextAttribute()
+    {
+        return ShippingType::getLabel($this->shipping_type);
+    }
+
+    /**
+     * Get status label.
+     *
+     * @return string
+     */
+    public function getStatusTextAttribute()
+    {
+        return RequestStatus::getLabel($this->status);
+    }
+
+    /**
      * Scope a query to only include pending shipment requests.
      *
      * @param \Illuminate\Database\Eloquent\Builder $query
@@ -95,7 +104,7 @@ class ShipmentRequest extends Model
      */
     public function scopePending($query)
     {
-        return $query->where('status', self::STATUS_PENDING);
+        return $query->where('status', RequestStatus::Pending->value);
     }
 
     /**
@@ -106,14 +115,14 @@ class ShipmentRequest extends Model
      */
     public function scopeAccepted($query)
     {
-        return $query->where('status', self::STATUS_ACCEPTED);
+        return $query->where('status', RequestStatus::Accepted->value);
     }
 
     /**
      * Scope a query to filter by shipping type.
      *
      * @param \Illuminate\Database\Eloquent\Builder $query
-     * @param string $type
+     * @param int $type
      * @return \Illuminate\Database\Eloquent\Builder
      */
     public function scopeByShippingType($query, $type)
@@ -172,17 +181,17 @@ class ShipmentRequest extends Model
      */
     public function isPartial()
     {
-        return $this->shipping_type === self::TYPE_PARTIAL;
+        return $this->shipping_type === ShippingType::Partial->value;
     }
 
     /**
-     * Check if the shipment request is door to door.
+     * Check if the shipment request is full (door to door).
      *
      * @return bool
      */
-    public function isDoorToDoor()
+    public function isFull()
     {
-        return $this->shipping_type === self::TYPE_DOOR_TO_DOOR;
+        return $this->shipping_type === ShippingType::Full->value;
     }
 
     /**
