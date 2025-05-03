@@ -302,4 +302,8 @@ return [
     'no_permission' => 'You do not have permission to perform this action',
     'item_not_found' => 'Item not found',
     'offers_exist' => 'Cannot edit or delete shipment request because it has offers',
+
+    'cities_fetched_successfully' => 'Cities fetched successfully',
+    'failed_to_fetch_cities' => 'Failed to fetch cities',
+    
 ];

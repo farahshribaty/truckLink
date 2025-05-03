@@ -13,6 +13,7 @@ use App\Http\Requests\Authentication\Factory\ChangePasswordRequest;
 use App\Http\Requests\Authentication\Factory\UpdateProfileRequest;
 use App\Http\Requests\Authentication\Factory\AddressRequest;
 use App\Http\Requests\Authentication\Factory\EmployeeRequest;
+use App\Http\Resources\Admin\FactoryResource;
 use App\Http\Resources\Factory\FactoryUserResource;
 use App\Http\Resources\Factory\FactoryAddressResource;
 use App\Http\Resources\Factory\FactoryFileResource;
@@ -161,29 +162,11 @@ class FactoryAuthController extends Controller
     public function updateProfile(UpdateProfileRequest $request)
     {
         $user = Auth::guard('factory')->user();
-        
-        // Prepare user data
-        $userData = $request->only([
-            'first_name',
-            'last_name',
-            'phone',
-            'email',
-        ]);
-        
-        // Prepare factory data if user is admin
-        $factoryData = null;
-        if ($user->is_admin && $user->factory) {
-            $factoryData = $request->only([
-                'factory_name',
-                'address',
-            ]);
-        }
-        
-        $result = $this->factoryAuthService->updateProfile($user, $userData, $factoryData);
+        $result = $this->factoryAuthService->updateProfile($user, $request->validated());
         
         return ResponseHelper::success('messages.profile_updated', [
             'user' => new FactoryUserResource($result['user']),
-            'factory' => $result['factory'] ? new FactoryUserResource($result['factory']) : null
+            'factory' => $result['factory'] ? new FactoryResource($result['factory']) : null
         ]);
     }
     
@@ -250,17 +233,11 @@ class FactoryAuthController extends Controller
     public function updateAddress(int $addressId, AddressRequest $request)
     {
         $user = Auth::guard('factory')->user();
+        $result = $this->factoryAuthService->updateFactoryAddress($user, $addressId, $request->validated());
         
-        // Check if user has a factory
-        if (!$user->factory) {
-            return ResponseHelper::error('messages.no_factory_associated', null, [], 403);
+        if (!$result['success']) {
+            return ResponseHelper::error($result['message']);
         }
-        
-        $result = $this->factoryAuthService->updateFactoryAddress(
-            $user->factory,
-            $addressId,
-            $request->only(['city_id', 'latitude', 'longitude', 'address', 'is_main'])
-        );
         
         return ResponseHelper::success('messages.address_updated', [
             'address' => new FactoryAddressResource($result['address'])
