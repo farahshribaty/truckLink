@@ -72,7 +72,7 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
         Route::post('/', [ShipmentRequestController::class, 'store'])->name('shipment-requests.store');
         Route::get('/marketplace', [ShipmentRequestController::class, 'marketplace'])->name('shipment-requests.marketplace');
         Route::get('/{id}', [ShipmentRequestController::class, 'show'])->name('shipment-requests.show');
-        Route::put('/{id}', [ShipmentRequestController::class, 'update'])->name('shipment-requests.update');
+        Route::post('/{id}', [ShipmentRequestController::class, 'update'])->name('shipment-requests.update');
         Route::delete('/{id}', [ShipmentRequestController::class, 'destroy'])->name('shipment-requests.destroy');
     });
 });

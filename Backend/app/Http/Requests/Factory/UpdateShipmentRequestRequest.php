@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests\Factory;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Enums\ShippingType;
 use App\Models\ShipmentRequest;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 
 class UpdateShipmentRequestRequest extends FormRequest
 {
@@ -83,7 +85,15 @@ class UpdateShipmentRequestRequest extends FormRequest
         return [
             'factory_address_id' => 'sometimes|exists:factory_addresses,id',
             'customs_document' => 'sometimes|file|mimes:pdf,jpg,jpeg,png|max:5120', // 5MB
-            'shipping_type' => 'sometimes|in:partial,door-to-door',
+            'shipping_type' => [
+                'sometimes',
+                'integer',
+                Rule::in([
+                    ShippingType::Full->value,
+                    ShippingType::Partial->value,
+                    ShippingType::Both->value
+                ])
+            ],
             'is_express' => 'sometimes|boolean',
             
             // Recipient validation
@@ -148,6 +158,13 @@ class UpdateShipmentRequestRequest extends FormRequest
         if ($this->has('is_express')) {
             $this->merge([
                 'is_express' => filter_var($this->is_express, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false,
+            ]);
+        }
+
+        // Ensure shipping_type is an integer
+        if ($this->has('shipping_type')) {
+            $this->merge([
+                'shipping_type' => (int) $this->shipping_type,
             ]);
         }
 
