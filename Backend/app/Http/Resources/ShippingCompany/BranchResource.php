@@ -15,7 +15,6 @@ class BranchResource extends JsonResource
             'shipping_company_id' => $this->shipping_company_id,
             'city_id' => $this->city_id,
             'location' => $this->location,
-            'email' => $this->email,
             'phone' => $this->phone,
             'is_main' => $this->is_main,
             'opening_time' => $this->opening_time?->format('H:i'),

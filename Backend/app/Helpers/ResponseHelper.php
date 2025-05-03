@@ -16,7 +16,7 @@ class ResponseHelper
         ], $statusCode);
     }
 
-    public static function error(string $message = 'messages.default_error', $data = null, $errors = null, int $statusCode = 400): JsonResponse
+    public static function error(string $message = 'messages.default_error', $data = null, $errors = [], int $statusCode = 400): JsonResponse
     {
         return response()->json([
             'success' => false,
