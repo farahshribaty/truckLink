@@ -36,4 +36,12 @@ class BranchService
         $branch->delete();
     }
 
+    public function createMany(array $branchesData)
+    {
+        $company = auth()->user()->shippingCompany;
+        $createdBranches = [];
+        $createdBranches[] = $company->branches()->createMany($branchesData);
+        
+    }   
+
 }

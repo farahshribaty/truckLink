@@ -20,8 +20,9 @@ class BranchesController extends Controller
 
     public function store(BranchRequest $request)
     {
-        $branch = $this->branchService->create($request->validated());
-        return ResponseHelper::success(data : new BranchResource($branch));
+        $branchesData = $request->validated()['branches'];
+        $this->branchService->createMany($branchesData);
+        return ResponseHelper::success('branch_created');
     }
 
     public function show($id)
