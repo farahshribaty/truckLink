@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AccountStatus;
 use App\Notifications\CustomResetPassword;
+use App\Notifications\ShippingCompanyResetPassword;
 use Illuminate\Auth\Passwords\CanResetPassword;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -69,10 +70,10 @@ class ShippingCompanyUser extends Authenticatable
 
     ];
 
-    
+    //when using broker->sendResetLink(...) will use this custom notification
     public function sendPasswordResetNotification($token)
     {
-        $this->notify(new CustomResetPassword($token));
+        $this->notify(new ShippingCompanyResetPassword($token));
     }
 
     /**
@@ -138,5 +139,7 @@ class ShippingCompanyUser extends Authenticatable
     {
         return static::where('phone', $phone)->first();
     }
+
+    
     
 }
