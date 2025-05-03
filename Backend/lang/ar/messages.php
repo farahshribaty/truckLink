@@ -7,6 +7,7 @@ return [
     'updated-successfully'      => 'تم التعديل بنجاح',
     'created-successfully'      => 'تمت الإضافة بنجاح',
     'language_not_supported'    => 'اللغة غير مدعومة',
+    'validation_failed'         => 'البيانات المدخلة غير صالحة.',
     ##################################################Auth#####################################################
     'invalid_credentials'       => 'اسم المستخدم أو كلمة المرور غير صحيحة',
     'logged_out'                => 'تم تسجيل الخروج بنجاح',
@@ -16,6 +17,31 @@ return [
     'default_error'             => 'حدث خطأ',
     'success'                   => 'تمت العملية بنجاح',
     'blocked_account'           => 'هذا الحساب محظور',
+    ##################################################Branches#####################################################
+    'branches_required'         => 'حقل الفروع مطلوب.',
+    'branches_array'            => 'يجب أن يكون الفروع مصفوفة.',
+    'shipping_company_id_prohibited' => 'غير مسموح إرسال رقم شركة الشحن.',
+    'city_id_required'          => 'المدينة مطلوبة لكل فرع.',
+    'city_id_exists'            => 'المدينة المختارة غير موجودة.',
+    'location_required'         => 'الموقع مطلوب.',
+    'location_string'           => 'الموقع يجب أن يكون نصًا.',
+    'location_max'              => 'الموقع يجب ألا يزيد عن 255 حرفًا.',
+    'phone_required'            => 'رقم الهاتف مطلوب.',
+    'phone_string'              => 'رقم الهاتف يجب أن يكون نصًا.',
+    'phone_max'                 => 'رقم الهاتف يجب ألا يزيد عن 20 حرفًا.',
+    'is_main_boolean'           => 'حقل الفرع الرئيسي يجب أن يكون صحيح أو خطأ.',
+    'opening_time_format'       => 'وقت الفتح يجب أن يكون بالتنسيق HH:MM.',
+    'closing_time_format'       => 'وقت الإغلاق يجب أن يكون بالتنسيق HH:MM.',
+    'closing_time_after'        => 'وقت الإغلاق يجب أن يكون بعد وقت الفتح.',
+    'branch_created'            => 'تم إنشاء الفرع بنجاح', // Branch created successfully
+    'branch_creation_failed'    => 'فشل في إنشاء الفرع', // Failed to create branch
+    'branches_fetched'          => 'تم جلب الفروع بنجاح', // Branches fetched successfully
+    'branches_fetch_failed'     => 'فشل في جلب الفروع', // Failed to fetch branches
+    'branch_status_toggled'     => 'تم تحديث حالة الفرع بنجاح', // Branch status updated successfully
+    'branch_status_toggle_failed' => 'فشل في تحديث حالة الفرع', // Failed to update branch status
+    'branch_deleted'            => 'تم حذف الفرع بنجاح', // Branch deleted successfully
+    'branch_deletion_failed'    => 'فشل في حذف الفرع', // Failed to delete branch
+
 
     // المصادقة
     'login_success' => 'تم تسجيل الدخول بنجاح',
