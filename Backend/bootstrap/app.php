@@ -21,17 +21,20 @@ return Application::configure()
             'super.admin' => \App\Http\Middleware\SuperAdmin::class,
         ]);
     })
-    ->withExceptions(function (Exceptions $exceptions) {
-        $exceptions->render(function (Throwable $e, Request $request) {
-            if ($request->expectsJson()) {
-                $statusCode = method_exists($e, 'getStatusCode') 
-                    ? $e->getStatusCode() 
-                    : 500;
+    ->withExceptions(
+        // function (Exceptions $exceptions) {
+        // $exceptions->render(function (Throwable $e, Request $request) {
+        //     if ($request->expectsJson()) {
+        //         $statusCode = method_exists($e, 'getStatusCode') 
+        //             ? $e->getStatusCode() 
+        //             : 500;
                 
-                return ResponseHelper::error(
-                    $e->getMessage(),
-                    statusCode: $statusCode
-                );
-            }
-        });
-    })->create();
+        //         return ResponseHelper::error(
+        //             $e->getMessage(),
+        //             statusCode: $statusCode
+        //         );
+        //     }
+        // }
+    // );
+    // }
+    )->create();
