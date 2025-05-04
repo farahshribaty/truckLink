@@ -28,6 +28,8 @@ class CompanyInfoResource extends JsonResource
                 'end' => $this->resource['end_hour'],
             ],
             'shipping_type' => ShippingType::getLabel($this->resource['shipping_type']),
+            'branches' => BranchResource::collection($this->whenLoaded('branches')),
+            'materials' => MaterialResource::collection($this->whenLoaded('materials')),
         ];
     }
 

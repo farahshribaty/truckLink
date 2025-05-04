@@ -22,4 +22,8 @@ enum AccountStatus: int
             self::DELETED => 'Deleted',
         };
     }
+    public static function getLabel(int $value): string
+    {
+        return self::from($value)->label();
+    }
 }

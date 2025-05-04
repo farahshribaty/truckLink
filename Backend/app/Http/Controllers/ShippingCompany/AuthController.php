@@ -49,7 +49,7 @@ class AuthController extends Controller
 
     public function profile()
     {
-        $user = auth()->user()->load(['shippingCompany']);
+        $user = auth()->user()->load(['shippingCompany.branches' ,'shippingCompany.materials']);
         return ResponseHelper::success(data: new UserResource($user));
     }
 
