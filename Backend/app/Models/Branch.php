@@ -31,7 +31,7 @@ class Branch extends Model
 
     public function shippingCompany(): BelongsTo
     {
-        return $this->belongsTo(ShippingCompany::class);
+        return $this->belongsTo(ShippingCompany::class , 'shipping_company_id');
     }
 
     public function city(): BelongsTo
