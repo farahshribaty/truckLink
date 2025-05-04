@@ -92,6 +92,9 @@ class StoreShipmentRequestRequest extends FormRequest
             'factory_address_id.exists' => __('messages.factory_address_invalid'),
             'customs_document.required' => __('messages.customs_document_required'),
             'customs_document.mimes' => __('messages.customs_document_format_invalid'),
+            'customs_document.file' => __('messages.customs_document_must_be_file'),
+            'customs_document.max' => __('messages.customs_document_size_exceeded'),
+            'customs_document.uploaded' => __('messages.customs_document_failed_upload'),
             'shipping_type.required' => __('messages.shipping_type_required'),
             'shipping_type.in' => __('messages.shipping_type_invalid'),
             'is_express.required' => __('messages.is_express_required'),
@@ -113,6 +116,11 @@ class StoreShipmentRequestRequest extends FormRequest
             'shipments.*.category_id.exists' => __('messages.shipment_category_invalid'),
             'shipments.*.is_fragile.required' => __('messages.shipment_fragile_status_required'),
             'shipments.*.is_fragile.boolean' => __('messages.shipment_fragile_status_invalid'),
+            'shipments.*.image.file' => __('messages.shipment_image_must_be_file'),
+            'shipments.*.image.mimes' => __('messages.shipment_image_format_invalid'),
+            'shipments.*.image.max' => __('messages.shipment_image_size_exceeded'),
+            'shipments.*.image.uploaded' => __('messages.shipment_image_failed_upload'),
+            'shipments.*.description.max' => __('messages.shipment_description_too_long'),
         ];
     }
 
