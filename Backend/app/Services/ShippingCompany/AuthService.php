@@ -25,11 +25,12 @@ class AuthService{
     {
         $user = ShippingCompanyUser::create($userData);
         $user->is_company = true;
-        
+        $user->account_status = AccountStatus::PENDING->value;
+
         if (isset($companyData['company_image'])) {
             $companyData['company_image'] = $companyData['company_image']->store('company_images', 'public');
         }
-    
+        
         $companyData['shipping_company_user_id'] = $user->id;
         
         $company = ShippingCompany::create($companyData);

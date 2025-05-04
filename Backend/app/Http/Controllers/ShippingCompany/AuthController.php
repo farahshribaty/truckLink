@@ -14,6 +14,7 @@ use App\Http\Resources\ShippingCompany\UserResource;
 use App\Models\VerificationRequest;
 use App\Services\ShippingCompany\AuthService;
 use App\Services\ShippingCompany\FileService;
+use Exception;
 use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
@@ -34,8 +35,13 @@ class AuthController extends Controller
 
     public function login(LoginRequest $request)
     {
+        try{
             $accessToken = $this->authService->login($request->validated());
             return ResponseHelper::success(data: ['accessToken' => $accessToken]);
+        }catch(Exception $e){
+            return ResponseHelper::error($e->getMessage());
+        }
+        
     }
 
     public function logout()
@@ -49,7 +55,7 @@ class AuthController extends Controller
 
     public function profile()
     {
-        $user = auth()->user()->load(['shippingCompany']);
+        $user = auth()->user()->load(['shippingCompany.branches' ,'shippingCompany.materials']);
         return ResponseHelper::success(data: new UserResource($user));
     }
 

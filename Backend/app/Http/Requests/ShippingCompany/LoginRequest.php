@@ -15,7 +15,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_name' => 'required|string|exists:shipping_company_users,user_name',
+            'user_name' => 'required|string',
             'password' => 'required|string',
         ];
     }

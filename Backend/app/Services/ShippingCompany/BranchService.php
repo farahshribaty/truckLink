@@ -4,22 +4,30 @@ namespace App\Services\ShippingCompany;
 
 use App\Models\Branch;
 use App\Models\Branches;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class BranchService 
 {
-    public function getAll()
+    public function getAll($company)
     {
-        return Branch::all();
+        return $company->branches;
     }
 
-    public function getById($id)
+    public function getById($id , $companyId)
     {
-        return Branch::findOrFail($id);
-    }
+        $branch = Branch::where('id', $id)
+        ->where('shipping_company_id', $companyId)
+        ->first();
 
-    public function create(array $data)
+        if (!$branch) {
+            throw new ModelNotFoundException("Branch not found or doesn't belong to your company.");
+        }
+
+        return $branch;   
+     }
+
+    public function create(array $data , $company)
     {
-        $company = auth()->user()->shippingCompany;
         return $company->branches()->create($data);
     }
 
@@ -35,5 +43,11 @@ class BranchService
         $branch = Branch::findOrFail($id);
         $branch->delete();
     }
+
+    public function createMany(array $branchesData , $company)
+    {
+        $createdBranches = [];
+        $createdBranches[] = $company->branches()->createMany($branchesData);
+    }   
 
 }

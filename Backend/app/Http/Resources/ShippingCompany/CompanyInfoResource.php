@@ -28,19 +28,21 @@ class CompanyInfoResource extends JsonResource
                 'end' => $this->resource['end_hour'],
             ],
             'shipping_type' => ShippingType::getLabel($this->resource['shipping_type']),
+            'branches' => BranchResource::collection($this->whenLoaded('branches')),
+            'materials' => MaterialResource::collection($this->whenLoaded('materials')),
         ];
     }
 
     protected function formatDay(int $day): string
     {
         return match($day) {
-            1 => 'Monday',
-            2 => 'Tuesday',
-            3 => 'Wednesday',
-            4 => 'Thursday',
-            5 => 'Friday',
-            6 => 'Saturday',
-            7 => 'Sunday',
+            1 => 'Sunday',
+            2 => 'Monday',
+            3 => 'Tuesday',
+            4 => 'Wednesday',
+            5 => 'Thursday',
+            6 => 'Friday',
+            7 => 'Saturday',
             default => 'Invalid day',
         };
     }
