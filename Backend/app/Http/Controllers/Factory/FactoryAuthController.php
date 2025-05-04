@@ -19,6 +19,7 @@ use App\Http\Resources\Factory\FactoryAddressResource;
 use App\Http\Resources\Factory\FactoryFileResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\JsonResponse;
 
 class FactoryAuthController extends Controller
 {
@@ -32,160 +33,107 @@ class FactoryAuthController extends Controller
     /**
      * Register a new factory account.
      */
-    public function register(RegisterRequest $request)
+    public function register(RegisterRequest $request): JsonResponse
     {
         $userData = $request->userData(); 
         $factoryData = $request->factoryData();
         $commercialRecord = $request->file('commercial_record');
     
-        $result = $this->factoryAuthService->register($userData, $factoryData, $commercialRecord);
-    
-        return ResponseHelper::success('messages.factory_registered_success', [
-            'user' => new FactoryUserResource($result['user']),
-            'token' => $result['token']
-        ]);
+        return $this->factoryAuthService->register($userData, $factoryData, $commercialRecord);
     }
     
-    public function login(LoginRequest $request)
+    /**
+     * Login a factory user.
+     */
+    public function login(LoginRequest $request): JsonResponse
     {
         $credentials = $request->validated();
-    
-        $result = $this->factoryAuthService->login($credentials['username'], $credentials['password']);
-    
-        return ResponseHelper::success('messages.login_success', [
-            'user' => new FactoryUserResource($result['user']),
-            'factory' => $result['factory'] ? new FactoryUserResource($result['factory']) : null,
-            'addresses' => $result['addresses'] ? FactoryAddressResource::collection($result['addresses']) : null,
-            'token' => $result['token']
-        ]);
+        return $this->factoryAuthService->login($credentials['username'], $credentials['password']);
     }
-    
     
     /**
      * Logout the authenticated user.
      */
-    public function logout()
+    public function logout(): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        
-        $this->factoryAuthService->logout($user);
-        
-        return ResponseHelper::success('messages.logout_success');
+        return $this->factoryAuthService->logout($user);
     }
     
     /**
      * Request password reset.
      */
-    public function forgotPassword(ForgotPasswordRequest $request)
+    public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
     {
-        $result = $this->factoryAuthService->forgotPassword([
+        return $this->factoryAuthService->forgotPassword([
             'email' => $request->email
         ]);
-        
-        if ($result['success'] === true) {
-            return ResponseHelper::success($result['message'] ?? 'messages.password_reset_link_sent', [
-                'email' => $result['email'] ?? $request->email
-            ]);
-        } else {
-            return ResponseHelper::error($result['message'] ?? 'messages.password_reset_link_failed', [
-                'email' => $result['email'] ?? $request->email,
-                'error' => $result['error'] ?? null
-            ]);
-        }
     }
     
     /**
      * Reset password.
      */
-    public function resetPassword(ResetPasswordRequest $request)
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
     {
-        $this->factoryAuthService->resetPassword([
+        return $this->factoryAuthService->resetPassword([
             'token' => $request->token,
             'email' => $request->email,
             'password' => $request->password,
         ]);
-        
-        return ResponseHelper::success('messages.password_reset_success');
     }
     
     /**
      * Change password of authenticated user.
      */
-    public function changePassword(ChangePasswordRequest $request)
+    public function changePassword(ChangePasswordRequest $request): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        
-        $this->factoryAuthService->changePassword($user, [
+        return $this->factoryAuthService->changePassword($user, [
             'old_password' => $request->old_password,
             'new_password' => $request->new_password,
         ]);
-        
-        return ResponseHelper::success('messages.password_changed');
     }
     
     /**
      * Get authenticated user profile.
      */
-    public function getProfile()
+    public function getProfile(): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        
-        $result = $this->factoryAuthService->getFactoryProfile($user);
-        
-        return ResponseHelper::success('messages.profile_fetched', [
-            'user' => new FactoryUserResource($result['user']),
-            'factory' => $result['factory'] ? new FactoryUserResource($result['factory']) : null,
-            'addresses' => $result['addresses'] ? FactoryAddressResource::collection($result['addresses']) : null,
-            // 'commercial_records' => $result['commercial_records'] ? FactoryFileResource::collection($result['commercial_records']) : null,
-            'employees' => isset($result['employees']) ? FactoryUserResource::collection($result['employees']) : null,
-            'verification_status' => $result['verification_status']
-        ]);
+        return $this->factoryAuthService->getFactoryProfile($user);
     }
     
     /**
      * Get verification status.
      */
-    public function getVerificationStatus()
+    public function getVerificationStatus(): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        
-        $result = $this->factoryAuthService->getVerificationStatus($user);
-        
-        return ResponseHelper::success('messages.verification_status', [
-            'verification_status' => $result
-        ]);
+        return $this->factoryAuthService->getVerificationStatus($user);
     }
     
     /**
      * Update authenticated user profile.
      */
-    public function updateProfile(UpdateProfileRequest $request)
+    public function updateProfile(UpdateProfileRequest $request): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        $result = $this->factoryAuthService->updateProfile($user, $request->validated());
-        
-        return ResponseHelper::success('messages.profile_updated', [
-            'user' => new FactoryUserResource($result['user']),
-            'factory' => $result['factory'] ? new FactoryResource($result['factory']) : null
-        ]);
+        return $this->factoryAuthService->updateProfile($user, $request->validated());
     }
     
     /**
      * Delete authenticated user account.
      */
-    public function deleteAccount()
+    public function deleteAccount(): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        
-        $this->factoryAuthService->deleteAccount($user);
-        
-        return ResponseHelper::success('messages.account_deleted');
+        return $this->factoryAuthService->deleteAccount($user);
     }
 
     /**
      * Upload commercial record for verification.
      */
-    public function uploadCommercialRecord(Request $request)
+    public function uploadCommercialRecord(Request $request): JsonResponse
     {
         $user = Auth::guard('factory')->user();
         
@@ -194,21 +142,16 @@ class FactoryAuthController extends Controller
             'commercial_record' => 'required|file',
         ]);
         
-        // Call service with all business logic
-        $result = $this->factoryAuthService->uploadCommercialRecord(
+        return $this->factoryAuthService->uploadCommercialRecord(
             $user->id,
             $request->file('commercial_record')
         );
-        
-        return ResponseHelper::success('messages.commercial_record_uploaded', [
-            'file' => new FactoryFileResource($result['file'])
-        ]);
     }
     
     /**
      * Add a new address for factory.
      */
-    public function addAddress(AddressRequest $request)
+    public function addAddress(AddressRequest $request): JsonResponse
     {
         $user = Auth::guard('factory')->user();
         
@@ -217,37 +160,25 @@ class FactoryAuthController extends Controller
             return ResponseHelper::error('messages.no_factory_associated', null, [], 403);
         }
         
-        $result = $this->factoryAuthService->addFactoryAddress(
-            $user->factory,
-            $request->only(['city_id', 'latitude', 'longitude', 'address', 'is_main'])
+        return $this->factoryAuthService->addFactoryAddress(
+            $user,
+            $request->validated()
         );
-        
-        return ResponseHelper::success('messages.address_added', [
-            'address' => new FactoryAddressResource($result['address'])
-        ]);
     }
     
     /**
      * Update an existing address.
      */
-    public function updateAddress(int $addressId, AddressRequest $request)
+    public function updateAddress(int $addressId, AddressRequest $request): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        $result = $this->factoryAuthService->updateFactoryAddress($user, $addressId, $request->validated());
-        
-        if (!$result['success']) {
-            return ResponseHelper::error($result['message']);
-        }
-        
-        return ResponseHelper::success('messages.address_updated', [
-            'address' => new FactoryAddressResource($result['address'])
-        ]);
+        return $this->factoryAuthService->updateFactoryAddress($user, $addressId, $request->validated());
     }
     
     /**
      * Delete an address.
      */
-    public function deleteAddress(int $addressId)
+    public function deleteAddress(int $addressId): JsonResponse
     {
         $user = Auth::guard('factory')->user();
         
@@ -256,105 +187,53 @@ class FactoryAuthController extends Controller
             return ResponseHelper::error('messages.no_factory_associated', null, [], 403);
         }
         
-        $result = $this->factoryAuthService->deleteFactoryAddress(
-            $user->factory,
-            $addressId
-        );
-        
-        return ResponseHelper::success('messages.address_deleted', [
-            'new_main_address_id' => $result['new_main_address_id']
-        ]);
+        return $this->factoryAuthService->deleteFactoryAddress($user, $addressId);
     }
     
     /**
      * Register a new employee.
      */
-    public function registerEmployee(EmployeeRequest $request)
+    public function registerEmployee(EmployeeRequest $request): JsonResponse
     {
         $admin = Auth::guard('factory')->user();
-    
-        $result = $this->factoryAuthService->registerEmployee($admin, $request);
-    
-        if (!$result['success']) {
-            return ResponseHelper::error($result['message']);
-        }
-    
-        return ResponseHelper::success('messages.employee_created', [
-            'user' => new FactoryUserResource($result['user'])
-        ]);
+        return $this->factoryAuthService->registerEmployee($admin, $request);
     }
-    
     
     /**
      * Update an employee.
      */
-    public function updateEmployee(int $employeeId, EmployeeRequest $request)
+    public function updateEmployee(int $employeeId, EmployeeRequest $request): JsonResponse
     {
         $admin = Auth::guard('factory')->user();
-        
-        // Check if user is admin
-        if (!$admin->is_admin) {
-            return ResponseHelper::error('messages.no_permission_update_employee', null, [], 403);
-        }
-        
-        $result = $this->factoryAuthService->updateEmployee(
+        return $this->factoryAuthService->updateEmployee(
             $admin,
             $employeeId,
-            $request->only([
-                'user_name',
-                'password',
-                'first_name',
-                'last_name',
-                'phone',
-                'email',
-            ])
+            $request->validated()
         );
-        
-        return ResponseHelper::success('messages.employee_updated', [
-            'user' => new FactoryUserResource($result['user'])
-        ]);
     }
     
     /**
      * Delete an employee account.
      */
-    public function deleteEmployee(int $employeeId)
+    public function deleteEmployee(int $employeeId): JsonResponse
     {
         $admin = Auth::guard('factory')->user();
-        
-        // Check if user is admin
-        if (!$admin->is_admin) {
-            return ResponseHelper::error('messages.no_permission_delete_employee', null, [], 403);
-        }
-        
-        $this->factoryAuthService->deleteEmployee($admin, $employeeId);
-        
-        return ResponseHelper::success('messages.employee_deleted');
+        return $this->factoryAuthService->deleteEmployee($admin, $employeeId);
     }
     
     /**
      * Get all employees for factory.
      */
-    public function getEmployees()
+    public function getEmployees(): JsonResponse
     {
         $admin = Auth::guard('factory')->user();
-        
-        // Check if user is admin
-        if (!$admin->is_admin) {
-            return ResponseHelper::error('messages.no_permission_view_employees', null, [], 403);
-        }
-        
-        $result = $this->factoryAuthService->getEmployees($admin);
-        
-        return ResponseHelper::success('messages.employees_fetched', [
-            'employees' => FactoryUserResource::collection($result['employees'])
-        ]);
+        return $this->factoryAuthService->getEmployees($admin);
     }
     
     /**
      * Set employee active status.
      */
-    public function setEmployeeActiveStatus(int $employeeId, Request $request)
+    public function setEmployeeActiveStatus(int $employeeId, Request $request): JsonResponse
     {
         $admin = Auth::guard('factory')->user();
         
@@ -363,14 +242,10 @@ class FactoryAuthController extends Controller
             'active' => 'required|boolean',
         ]);
         
-        $result = $this->factoryAuthService->setEmployeeActiveStatus(
+        return $this->factoryAuthService->setEmployeeActiveStatus(
             $admin,
             $employeeId,
             $request->active
         );
-        
-        return ResponseHelper::success('messages.employee_status_updated', [
-            'user' => new FactoryUserResource($result['user'])
-        ]);
     }
 }

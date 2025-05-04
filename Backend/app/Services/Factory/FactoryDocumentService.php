@@ -3,9 +3,11 @@
 namespace App\Services\Factory;
 
 use App\Models\FactoryFile;
+use App\Helpers\ResponseHelper;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Http\JsonResponse;
 use Exception;
 
 class FactoryDocumentService
@@ -52,7 +54,8 @@ class FactoryDocumentService
                     Log::warning("File not found in storage: {$file->file_path} on disk {$disk}");
                     return [
                         'success' => false,
-                        'message' => __('messages.document_not_found')
+                        'message' => 'messages.document_not_found',
+                        'error_type' => 'document_not_found'
                     ];
                 }
             }
@@ -80,7 +83,8 @@ class FactoryDocumentService
             
             return [
                 'success' => false,
-                'message' => __('messages.document_download_failed'),
+                'message' => 'messages.document_download_failed',
+                'error_type' => 'document_download_failed',
                 'error' => $e->getMessage()
             ];
         }
@@ -183,17 +187,18 @@ class FactoryDocumentService
      * @param int $factoryUserId
      * @param string $fileType
      * @param \Illuminate\Http\UploadedFile $file
-     * @return array
+     * @return JsonResponse
      */
-    public function uploadDocument(int $factoryUserId, string $fileType, $file): array
+    public function uploadDocument(int $factoryUserId, string $fileType, $file): JsonResponse
     {
         try {
             // Validate file
             if (!$file->isValid()) {
-                return [
-                    'success' => false,
-                    'message' => __('messages.document_invalid')
-                ];
+                return ResponseHelper::error(
+                    'messages.document_invalid',
+                    null,
+                    ['error_type' => 'document_invalid']
+                );
             }
             
             // Create a sanitized file name with randomness for security
@@ -210,10 +215,11 @@ class FactoryDocumentService
             $filePath = $file->storeAs($path, $safeFilename, $disk);
             
             if (!$filePath) {
-                return [
-                    'success' => false,
-                    'message' => __('messages.document_storage_failed')
-                ];
+                return ResponseHelper::error(
+                    'messages.document_storage_failed',
+                    null,
+                    ['error_type' => 'document_storage_failed']
+                );
             }
             
             // Create record in database
@@ -227,19 +233,18 @@ class FactoryDocumentService
             // Log successful upload
             Log::info("Document uploaded successfully. ID: {$fileRecord->id}, Path: {$filePath}, Type: {$fileType}");
             
-            return [
-                'success' => true,
-                'message' => __('messages.document_uploaded'),
-                'file' => $fileRecord
-            ];
+            return ResponseHelper::success(
+                'messages.document_uploaded',
+                $fileRecord
+            );
         } catch (Exception $e) {
             Log::error("Error uploading document: " . $e->getMessage());
             
-            return [
-                'success' => false,
-                'message' => __('messages.document_upload_failed'),
-                'error' => $e->getMessage()
-            ];
+            return ResponseHelper::error(
+                'messages.document_upload_failed',
+                null,
+                ['error_type' => 'document_upload_failed', 'error' => $e->getMessage()]
+            );
         }
     }
     
@@ -247,9 +252,9 @@ class FactoryDocumentService
      * Delete a factory document.
      *
      * @param int $fileId
-     * @return array
+     * @return JsonResponse
      */
-    public function deleteDocument(int $fileId): array
+    public function deleteDocument(int $fileId): JsonResponse
     {
         try {
             $file = FactoryFile::findOrFail($fileId);
@@ -274,18 +279,15 @@ class FactoryDocumentService
             // Delete record from database
             $file->delete();
             
-            return [
-                'success' => true,
-                'message' => __('messages.document_deleted')
-            ];
+            return ResponseHelper::success('messages.document_deleted');
         } catch (Exception $e) {
             Log::error("Error deleting document: " . $e->getMessage());
             
-            return [
-                'success' => false,
-                'message' => __('messages.document_deletion_failed'),
-                'error' => $e->getMessage()
-            ];
+            return ResponseHelper::error(
+                'messages.document_deletion_failed',
+                null,
+                ['error_type' => 'document_deletion_failed', 'error' => $e->getMessage()]
+            );
         }
     }
 }

@@ -9,6 +9,7 @@ use App\Http\Requests\Factory\UpdateShipmentRequestRequest;
 use App\Http\Resources\Factory\ShipmentRequestResource;
 use App\Services\Factory\ShipmentRequestService;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 
 class ShipmentRequestController extends Controller
 {
@@ -31,22 +32,11 @@ class ShipmentRequestController extends Controller
      * Store a newly created shipment request.
      *
      * @param StoreShipmentRequestRequest $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
-    public function store(StoreShipmentRequestRequest $request)
+    public function store(StoreShipmentRequestRequest $request): JsonResponse
     {
-        $user = auth()->user();
-        
-        try {
-            $shipmentRequest = $this->shipmentRequestService->store($user, $request->validated());
-            
-            return ResponseHelper::success(
-                'messages.shipment_request_created',
-                ['shipment_request' => new ShipmentRequestResource($shipmentRequest)]
-            );
-        } catch (\Exception $e) {
-            return ResponseHelper::error($e->getMessage());
-        }
+        return $this->shipmentRequestService->store(auth()->user(), $request->validated());
     }
 
     /**
@@ -54,99 +44,58 @@ class ShipmentRequestController extends Controller
      *
      * @param UpdateShipmentRequestRequest $request
      * @param int $id
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
-    public function update(UpdateShipmentRequestRequest $request, $id)
+    public function update(UpdateShipmentRequestRequest $request, $id): JsonResponse
     {
-        $user = auth()->user();
-        
-        try {
-            $shipmentRequest = $this->shipmentRequestService->update($user, $id, $request->validated());
-            
-            return ResponseHelper::success(
-                'messages.shipment_request_updated',
-                ['shipment_request' => new ShipmentRequestResource($shipmentRequest)]
-            );
-        } catch (\Exception $e) {
-            return ResponseHelper::error($e->getMessage());
-        }
+        return $this->shipmentRequestService->update(auth()->user(), $id, $request->validated());
     }
 
     /**
      * Remove the specified shipment request.
      *
      * @param int $id
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
-    public function destroy($id)
+    public function destroy($id): JsonResponse
     {
-        $user = auth()->user();
-        
-        try {
-            $this->shipmentRequestService->delete($user, $id);
-            
-            return ResponseHelper::success('messages.shipment_request_deleted');
-        } catch (\Exception $e) {
-            return ResponseHelper::error($e->getMessage());
-        }
+        return $this->shipmentRequestService->delete(auth()->user(), $id);
     }
 
     /**
      * Display the specified shipment request.
      *
      * @param int $id
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
-    public function show($id)
+    public function show($id): JsonResponse
     {
-        $user = auth()->user();
-        
-        try {
-            $shipmentRequest = $this->shipmentRequestService->getById($user, $id);
-            
-            return ResponseHelper::success(
-                'messages.shipment_request_details',
-                ['shipment_request' => new ShipmentRequestResource($shipmentRequest)]
-            );
-        } catch (\Exception $e) {
-            return ResponseHelper::error($e->getMessage());
-        }
+        return $this->shipmentRequestService->getById(auth()->user(), $id);
     }
 
     /**
      * Display a listing of the shipment requests for the authenticated factory.
      *
      * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
-    public function index(Request $request)
+    public function index(Request $request): JsonResponse
     {
-        $user = auth()->user();
         $filters = $request->only(['status', 'type', 'is_express']);
         
-        $shipmentRequests = $this->shipmentRequestService->getAll($user, $filters);
-        
-        return ResponseHelper::success(
-            'messages.shipment_requests_list',
-            ['shipment_requests' => ShipmentRequestResource::collection($shipmentRequests)]
-        );
+        return $this->shipmentRequestService->getAll(auth()->user(), $filters);
     }
 
     /**
      * Display a listing of the marketplace shipment requests.
      *
      * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
-    public function marketplace(Request $request)
+    public function marketplace(Request $request): JsonResponse
     {
         $filters = $request->only(['type', 'is_express', 'city_id']);
         
-        $shipmentRequests = $this->shipmentRequestService->getMarketplace($filters);
-        
-        return ResponseHelper::success(
-            'messages.marketplace',
-            ['shipment_requests' => ShipmentRequestResource::collection($shipmentRequests)]
-        );
+        return $this->shipmentRequestService->getMarketplace($filters);
     }
 }
