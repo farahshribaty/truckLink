@@ -38,24 +38,16 @@ class ChangePasswordRequest extends FormRequest
      */
     public function messages(): array
     {
-        $lang = $this->input('lang', 'en');
-        
-        if ($lang === 'ar') {
-            return [
-                'old_password.required' => 'كلمة المرور الحالية مطلوبة',
-                'new_password.required' => 'كلمة المرور الجديدة مطلوبة',
-                'new_password.min' => 'يجب أن تتكون كلمة المرور الجديدة من 8 أحرف على الأقل',
-                'new_password.confirmed' => 'تأكيد كلمة المرور الجديدة غير متطابق',
-                'new_password.different' => 'يجب أن تكون كلمة المرور الجديدة مختلفة عن كلمة المرور الحالية',
-            ];
-        }
-        
         return [
-            'old_password.required' => 'Current password is required',
-            'new_password.required' => 'New password is required',
-            'new_password.min' => 'New password must be at least 8 characters',
-            'new_password.confirmed' => 'New password confirmation does not match',
-            'new_password.different' => 'New password must be different from current password',
+            'old_password.required' => __('messages.old_password_required'),
+            'old_password.string' => __('messages.old_password_must_be_string'),
+            'new_password.required' => __('messages.new_password_required'),
+            'new_password.string' => __('messages.new_password_must_be_string'),
+            'new_password.min' => __('messages.new_password_min_length'),
+            'new_password.confirmed' => __('messages.new_password_confirmation_mismatch'),
+            'new_password.different' => __('messages.new_password_must_be_different'),
+            'lang.string' => __('messages.lang_must_be_string'),
+            'lang.in' => __('messages.lang_invalid'),
         ];
     }
 }

@@ -271,6 +271,38 @@ return [
     'shipment_fragile_status_invalid' => 'قيمة حالة القابلية للكسر غير صالحة',
     'shipment_item_not_found' => 'عنصر الشحنة غير موجود',
     
+
+    'shipment_image_must_be_file' => 'يجب أن تكون صورة الشحنة ملفًا صالحًا.',
+    'shipment_image_format_invalid' => 'صيغة صورة الشحنة غير صالحة. الصيغ المقبولة هي: jpg، jpeg، png.',
+    'shipment_image_size_exceeded' => 'حجم صورة الشحنة يتجاوز الحد المسموح به (5 ميجابايت).',
+    'shipment_image_failed_upload' => 'فشل في تحميل صورة الشحنة. يرجى المحاولة مرة أخرى.',
+    'shipment_description_too_long' => 'وصف الشحنة طويل جدًا. الحد الأقصى هو 500 حرف.',
+    
+    'customs_document_must_be_file' => 'يجب أن تكون وثيقة الجمارك ملفًا صالحًا.',
+    'customs_document_size_exceeded' => 'حجم وثيقة الجمارك يتجاوز الحد المسموح به (5 ميجابايت).',
+    'customs_document_failed_upload' => 'فشل في تحميل وثيقة الجمارك. يرجى المحاولة مرة أخرى.',
+    // رسائل التحقق من العنوان
+'city_required' => 'المدينة مطلوبة',
+'city_must_be_numeric' => 'معرف المدينة يجب أن يكون رقماً',
+'city_not_exists' => 'المدينة المحددة غير موجودة',
+'latitude_required' => 'خط العرض مطلوب',
+'latitude_must_be_numeric' => 'خط العرض يجب أن يكون رقماً',
+'longitude_required' => 'خط الطول مطلوب',
+'longitude_must_be_numeric' => 'خط الطول يجب أن يكون رقماً',
+'address_required' => 'العنوان مطلوب',
+'address_must_be_string' => 'العنوان يجب أن يكون نصاً',
+'address_too_long' => 'العنوان لا يمكن أن يتجاوز 255 حرف',
+'is_main_must_be_boolean' => 'قيمة العنوان الرئيسي يجب أن تكون صحيحة أو خاطئة',
+
+// رسائل التحقق من تغيير كلمة المرور
+'old_password_required' => 'كلمة المرور الحالية مطلوبة',
+'old_password_must_be_string' => 'كلمة المرور الحالية يجب أن تكون نصاً',
+'new_password_required' => 'كلمة المرور الجديدة مطلوبة',
+'new_password_must_be_string' => 'كلمة المرور الجديدة يجب أن تكون نصاً',
+'new_password_min_length' => 'يجب أن تتكون كلمة المرور الجديدة من 8 أحرف على الأقل',
+'new_password_confirmation_mismatch' => 'تأكيد كلمة المرور الجديدة غير متطابق',
+'new_password_must_be_different' => 'يجب أن تكون كلمة المرور الجديدة مختلفة عن كلمة المرور الحالية',
+
     'no_permission' => 'ليس لديك صلاحية للقيام بهذا الإجراء',
     'item_not_found' => 'العنصر غير موجود',
     'offers_exist' => 'لا يمكن تعديل أو حذف طلب الشحن لأنه يحتوي على عروض',

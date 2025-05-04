@@ -298,6 +298,40 @@ return [
     'shipment_fragile_status_invalid' => 'Fragile status value is invalid',
     'shipment_item_not_found' => 'Shipment item not found',
     
+
+    'shipment_image_must_be_file' => 'Shipment image must be a valid file.',
+    'shipment_image_format_invalid' => 'Invalid shipment image format. Accepted formats are: jpg, jpeg, png.',
+    'shipment_image_size_exceeded' => 'Shipment image size exceeds the maximum allowed (5MB).',
+    'shipment_image_failed_upload' => 'The shipment image failed to upload. Please try again.',
+    'shipment_description_too_long' => 'Shipment description is too long. Maximum is 500 characters.',
+    
+    'customs_document_must_be_file' => 'Customs document must be a valid file.',
+    'customs_document_size_exceeded' => 'Customs document size exceeds the maximum allowed (5MB).',
+    'customs_document_failed_upload' => 'The customs document failed to upload. Please try again.',
+
+// Address validation messages
+    'city_required' => 'City is required',
+'city_must_be_numeric' => 'City ID must be a number',
+'city_not_exists' => 'Selected city does not exist',
+'latitude_required' => 'Latitude is required',
+'latitude_must_be_numeric' => 'Latitude must be a number',
+'longitude_required' => 'Longitude is required',
+'longitude_must_be_numeric' => 'Longitude must be a number',
+'address_required' => 'Address is required',
+'address_must_be_string' => 'Address must be a text',
+'address_too_long' => 'Address cannot exceed 255 characters',
+'is_main_must_be_boolean' => 'Is main must be a boolean value',
+
+
+// Password Change validation messages
+'old_password_required' => 'Current password is required',
+'old_password_must_be_string' => 'Current password must be a text',
+'new_password_required' => 'New password is required',
+'new_password_must_be_string' => 'New password must be a text',
+'new_password_min_length' => 'New password must be at least 8 characters',
+'new_password_confirmation_mismatch' => 'New password confirmation does not match',
+'new_password_must_be_different' => 'New password must be different from current password',
+
     // Other messages
     'no_permission' => 'You do not have permission to perform this action',
     'item_not_found' => 'Item not found',
