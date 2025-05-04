@@ -30,7 +30,6 @@ class AddressRequest extends FormRequest
             'longitude' => ['required', 'numeric'],
             'address' => ['required', 'string', 'max:255'],
             'is_main' => ['sometimes', 'boolean'],
-            'lang' => ['sometimes', 'string', 'in:en,ar'],
         ];
     }
 
@@ -41,32 +40,18 @@ class AddressRequest extends FormRequest
      */
     public function messages(): array
     {
-        $lang = $this->input('lang', 'en');
-        
-        if ($lang === 'ar') {
-            return [
-                'city_id.required' => 'المدينة مطلوبة',
-                'city_id.exists' => 'المدينة المحددة غير موجودة',
-                'latitude.required' => 'خط العرض مطلوب',
-                'latitude.numeric' => 'خط العرض يجب أن يكون رقمًا',
-                'longitude.required' => 'خط الطول مطلوب',
-                'longitude.numeric' => 'خط الطول يجب أن يكون رقمًا',
-                'address.required' => 'العنوان مطلوب',
-                'address.string' => 'العنوان يجب أن يكون نصًا',
-                'is_main.boolean' => 'قيمة العنوان الرئيسي يجب أن تكون صحيحة أو خاطئة',
-            ];
-        }
-        
         return [
-            'city_id.required' => 'City is required',
-            'city_id.exists' => 'Selected city does not exist',
-            'latitude.required' => 'Latitude is required',
-            'latitude.numeric' => 'Latitude must be a number',
-            'longitude.required' => 'Longitude is required',
-            'longitude.numeric' => 'Longitude must be a number',
-            'address.required' => 'Address is required',
-            'address.string' => 'Address must be a string',
-            'is_main.boolean' => 'Is main must be a boolean value',
+            'city_id.required' => __('messages.city_required'),
+            'city_id.numeric' => __('messages.city_must_be_numeric'),
+            'city_id.exists' => __('messages.city_not_exists'),
+            'latitude.required' => __('messages.latitude_required'),
+            'latitude.numeric' => __('messages.latitude_must_be_numeric'),
+            'longitude.required' => __('messages.longitude_required'),
+            'longitude.numeric' => __('messages.longitude_must_be_numeric'),
+            'address.required' => __('messages.address_required'),
+            'address.string' => __('messages.address_must_be_string'),
+            'address.max' => __('messages.address_too_long'),
+            'is_main.boolean' => __('messages.is_main_must_be_boolean'),
         ];
     }
 }
