@@ -970,6 +970,112 @@ class FactoryAuthService
         }
     }
     
+/**
+ * Get a specific factory address by ID.
+ *
+ * @param FactoryUser $user
+ * @param int $addressId
+ * @return JsonResponse
+ */
+public function getFactoryAddressById(FactoryUser $user, int $addressId): JsonResponse
+{
+    try {
+        // Check if user has a factory
+        if (!$user->factory) {
+            return ResponseHelper::error(
+                __('messages.no_factory_associated'),
+                null,
+                ['error_type' => 'no_factory_associated']
+            );
+        }
+        
+        $factory = $user->factory;
+        
+        // Find the address
+        $address = FactoryAddress::where('id', $addressId)
+            ->where('factory_id', $factory->id)
+            ->with('city')
+            ->first();
+            
+        if (!$address) {
+            return ResponseHelper::error(
+                __('messages.address_not_found'),
+                null,
+                ['error_type' => 'address_not_found']
+            );
+        }
+        
+        return ResponseHelper::success(
+            __('messages.address_fetched_successfully'),
+            ['address' => new FactoryAddressResource($address)]
+        );
+    } catch (Exception $e) {
+        Log::error("Error fetching factory address: " . $e->getMessage(), [
+            'user_id' => $user->id,
+            'factory_id' => $user->factory->id ?? null,
+            'address_id' => $addressId,
+            'trace' => $e->getTraceAsString()
+        ]);
+        
+        return ResponseHelper::error(
+            __('messages.address_fetch_failed'),
+            null,
+            ['error_type' => 'address_fetch_failed']
+        );
+    }
+}
+
+/**
+ * Get all addresses for the authenticated user's factory.
+ *
+ * @param FactoryUser $user
+ * @return JsonResponse
+ */
+public function getAuthFactoryAddresses(FactoryUser $user): JsonResponse
+{
+    try {
+        // Check if user has a factory
+        if (!$user->factory) {
+            return ResponseHelper::error(
+                __('messages.no_factory_associated'),
+                null,
+                ['error_type' => 'no_factory_associated']
+            );
+        }
+        
+        $factory = $user->factory;
+        
+        // Get all addresses for the factory with city relationship
+        $addresses = FactoryAddress::where('factory_id', $factory->id)
+            ->with('city')
+            ->get();
+            
+        // Find the main address
+        $mainAddress = $addresses->where('is_main', true)->first();
+        
+        return ResponseHelper::success(
+            __('messages.factory_addresses_fetched'),
+            [
+                'addresses' => FactoryAddressResource::collection($addresses),
+                'main_address' => $mainAddress ? new FactoryAddressResource($mainAddress) : null,
+                'count' => $addresses->count()
+            ]
+        );
+    } catch (Exception $e) {
+        Log::error("Error fetching factory addresses: " . $e->getMessage(), [
+            'user_id' => $user->id,
+            'factory_id' => $user->factory->id ?? null,
+            'trace' => $e->getTraceAsString()
+        ]);
+        
+        return ResponseHelper::error(
+            __('messages.factory_addresses_fetch_failed'),
+            null,
+            ['error_type' => 'factory_addresses_fetch_failed']
+        );
+    }
+}
+
     /**
      * Register a new employee for a factory.
      *

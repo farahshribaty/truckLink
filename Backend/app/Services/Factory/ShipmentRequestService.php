@@ -255,53 +255,57 @@ class ShipmentRequestService
         }
     }
     
-    /**
-     * Get all shipment requests for a factory.
-     *
-     * @param FactoryUser $user
-     * @param array $filters
-     * @return JsonResponse
-     */
-    public function getAll(FactoryUser $user, array $filters = []): JsonResponse
-    {
-        try {
-            $query = ShipmentRequest::with(['factory', 'factoryAddress']);
-            
-            // Factory users can only see their own requests
-            if ($user->is_factory) {
-                $query->where('factory_id', $user->factory->id);
-            }
-            
-            // Apply filters
-            if (isset($filters['status']) && is_numeric($filters['status'])) {
-                $query->where('status', (int)$filters['status']);
-            }
-            
-            if (isset($filters['type']) && is_numeric($filters['type'])) {
-                $query->where('shipping_type', (int)$filters['type']);
-            }
-            
-            if (isset($filters['is_express'])) {
-                $query->where('is_express', filter_var($filters['is_express'], FILTER_VALIDATE_BOOLEAN));
-            }
-            
-            $perPage = $filters['per_page'] ?? 15;
-            $shipmentRequests = $query->latest()->paginate($perPage);
-            
-            return ResponseHelper::success(
-                'messages.shipment_requests_fetched_successfully',
-                $shipmentRequests
-            );
-        } catch (\Exception $e) {
-            Log::error('Error fetching shipment requests: ' . $e->getMessage());
-            
-            return ResponseHelper::error(
-                'messages.shipment_requests_fetch_failed',
-                null,
-                ['error_type' => 'shipment_requests_fetch_failed', 'error' => $e->getMessage()]
-            );
+/**
+ * Get all shipment requests for a factory.
+ *
+ * @param FactoryUser $user
+ * @param array $filters
+ * @return JsonResponse
+ */
+public function getAll(FactoryUser $user, array $filters = []): JsonResponse
+{
+    try {
+        $query = ShipmentRequest::with([
+            'factory', 
+            'factoryAddress.city', 
+            'receiverCity'
+        ]);
+        
+        // Factory users can only see their own requests
+        if ($user->is_factory) {
+            $query->where('factory_id', $user->factory->id);
         }
+        
+        // Apply filters
+        if (isset($filters['status']) && is_numeric($filters['status'])) {
+            $query->where('status', (int)$filters['status']);
+        }
+        
+        if (isset($filters['type']) && is_numeric($filters['type'])) {
+            $query->where('shipping_type', (int)$filters['type']);
+        }
+        
+        if (isset($filters['is_express'])) {
+            $query->where('is_express', filter_var($filters['is_express'], FILTER_VALIDATE_BOOLEAN));
+        }
+        
+        $perPage = $filters['per_page'] ?? 15;
+        $shipmentRequests = $query->latest()->paginate($perPage);
+        
+        return ResponseHelper::success(
+            'messages.shipment_requests_fetched_successfully',
+            $shipmentRequests
+        );
+    } catch (\Exception $e) {
+        Log::error('Error fetching shipment requests: ' . $e->getMessage());
+        
+        return ResponseHelper::error(
+            'messages.shipment_requests_fetch_failed',
+            null,
+            ['error_type' => 'shipment_requests_fetch_failed', 'error' => $e->getMessage()]
+        );
     }
+}
     
     /**
      * Get the marketplace of public shipment requests.

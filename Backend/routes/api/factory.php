@@ -48,6 +48,8 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
         Route::post('/', [FactoryAuthController::class, 'addAddress']);
         Route::post('/{addressId}', [FactoryAuthController::class, 'updateAddress']);
         Route::delete('/{addressId}', [FactoryAuthController::class, 'deleteAddress']);
+        Route::get('/show-my-address', [FactoryAuthController::class, 'index']);
+        Route::get('/show/{id}', [FactoryAuthController::class, 'show']);
     });
     
     // Employee management

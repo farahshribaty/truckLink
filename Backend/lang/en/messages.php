@@ -396,4 +396,9 @@ return [
   'admin_deletion_error' => 'Error deleting admin',
   'login_error' => 'Login error',
   'logout_error' => 'Logout error',
+
+  // Address retrieval
+'address_not_found' => 'Address not found',
+'address_fetched_successfully' => 'Address details fetched successfully',
+'address_fetch_failed' => 'Failed to fetch address details',
 ];

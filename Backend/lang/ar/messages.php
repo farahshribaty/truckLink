@@ -411,4 +411,10 @@ return [
     'admin_deletion_error' => 'خطأ في حذف المسؤول',
     'login_error' => 'خطأ في تسجيل الدخول',
     'logout_error' => 'خطأ في تسجيل الخروج',
+
+    // Address retrieval
+'address_not_found' => 'العنوان غير موجود',
+'address_fetched_successfully' => 'تم جلب تفاصيل العنوان بنجاح',
+'address_fetch_failed' => 'فشل في جلب تفاصيل العنوان',
+
 ];

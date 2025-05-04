@@ -190,6 +190,25 @@ class FactoryAuthController extends Controller
         return $this->factoryAuthService->deleteFactoryAddress($user, $addressId);
     }
     
+
+    public function index(): JsonResponse
+    {
+        $user = auth()->user();
+        return $this->factoryAuthService->getAuthFactoryAddresses($user);
+    }
+    
+    /**
+     * Get a specific address by ID.
+     *
+     * @param int $id
+     * @return JsonResponse
+     */
+    public function show(int $id): JsonResponse
+    {
+        $user = auth()->user();
+        return $this->factoryAuthService->getFactoryAddressById($user, $id);
+    }
+    
     /**
      * Register a new employee.
      */
