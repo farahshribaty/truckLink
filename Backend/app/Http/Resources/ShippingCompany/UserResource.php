@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\ShippingCompany;
 
+use App\Enums\AccountStatus;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class UserResource extends JsonResource
@@ -15,6 +16,7 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'phone' => $this->phone,
             'user_name' => $this->user_name,
+            'account_status' => AccountStatus::getLabel($this->account_status),
             'company' => CompanyInfoResource::make($this->whenLoaded('shippingCompany')),
         ];
     }

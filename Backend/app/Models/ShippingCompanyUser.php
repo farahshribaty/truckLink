@@ -64,7 +64,6 @@ class ShippingCompanyUser extends Authenticatable
      * @var array<string, string>
      */
     protected $casts = [
-        'account_status' => AccountStatus::class,
         'is_company' => 'boolean',
         'password' => 'hashed',
 
