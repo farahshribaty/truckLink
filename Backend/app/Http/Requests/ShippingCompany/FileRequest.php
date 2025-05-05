@@ -10,8 +10,8 @@ class FileRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'file' => 'required|file|mimes:pdf,jpg,png,docx|max:20480',
-            'fileType' => 'required|in:0,1,2,3,4'
+            'Commercial_Register' => 'required|file|mimes:pdf,jpg,png,docx|max:20480',
+            'License' => 'required|file|mimes:pdf,jpg,png,docx|max:20480',
         ];
     }
 }
