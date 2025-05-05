@@ -1,11 +1,8 @@
 <?php
 
-use App\Helpers\ResponseHelper;
-use Illuminate\Auth\AuthenticationException;
+
 use Illuminate\Foundation\Application;
-use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Http\Request;
 
 return Application::configure()
 ->withRouting(
@@ -22,19 +19,5 @@ return Application::configure()
         ]);
     })
     ->withExceptions(
-        // function (Exceptions $exceptions) {
-        // $exceptions->render(function (Throwable $e, Request $request) {
-        //     if ($request->expectsJson()) {
-        //         $statusCode = method_exists($e, 'getStatusCode') 
-        //             ? $e->getStatusCode() 
-        //             : 500;
-                
-        //         return ResponseHelper::error(
-        //             $e->getMessage(),
-        //             statusCode: $statusCode
-        //         );
-        //     }
-        // }
-    // );
-    // }
+
     )->create();

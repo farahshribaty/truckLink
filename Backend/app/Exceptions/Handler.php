@@ -2,18 +2,8 @@
 
 namespace App\Exceptions;
 
-use App\Exceptions\Factory\FactoryException;
-use App\Exceptions\Factory\AuthenticationException;
-use App\Exceptions\Factory\NotAuthorizedException;
-use App\Helpers\ResponseHelper;
-use Illuminate\Auth\AuthenticationException as LaravelAuthenticationException;
-use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Http\Exceptions\HttpResponseException;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -24,7 +14,7 @@ class Handler extends ExceptionHandler
      * @var array<class-string<\Throwable>, \Psr\Log\LogLevel::*>
      */
     protected $levels = [
-        //
+        // Specify custom log levels if needed
     ];
 
     /**
@@ -33,7 +23,7 @@ class Handler extends ExceptionHandler
      * @var array<int, class-string<\Throwable>>
      */
     protected $dontReport = [
-        //
+        // Specify which exceptions should not be reported (like validation exceptions)
     ];
 
     /**
@@ -50,124 +40,25 @@ class Handler extends ExceptionHandler
     /**
      * Register the exception handling callbacks for the application.
      */
-    public function register(): void
+    public function register()
     {
-        $this->reportable(function (Throwable $e) {
-            //
-        });
+        // You can register custom exception handling logic here.
+    }
 
-        // Handle Laravel authentication exceptions
-        $this->renderable(function (LaravelAuthenticationException $e, $request) {
-            if ($request->expectsJson()) {
-                return ResponseHelper::unauthenticated();
-            }
-        });
-
-        // Handle Factory authentication exceptions
-        $this->renderable(function (AuthenticationException $e, $request) {
-            if ($request->expectsJson()) {
-                return ResponseHelper::error(
-                    $e->getMessage(),
-                    null,
-                    ['error' => $e->getDevMessage()],
-                    401
-                );
-            }
-        });
-
-        // Handle Factory unauthorized exceptions
-        $this->renderable(function (NotAuthorizedException $e, $request) {
-            if ($request->expectsJson()) {
-                return ResponseHelper::error(
-                    $e->getMessage(),
-                    $e->getData(),
-                    ['error' => $e->getDevMessage()],
-                    403
-                );
-            }
-        });
-
-        // Handle validation exceptions
-        $this->renderable(function (ValidationException $e, $request) {
-            if ($request->expectsJson()) {
-                return ResponseHelper::validationError($e->errors());
-            }
-        });
-
-        // Handle model not found exceptions
-        $this->renderable(function (ModelNotFoundException $e, $request) {
-            if ($request->expectsJson()) {
-                return ResponseHelper::error(
-                    'messages.record_not_found',
-                    null,
-                    ['model' => class_basename($e->getModel())],
-                    404
-                );
-            }
-        });
-
-        // Handle factory exceptions
-        $this->renderable(function (FactoryException $e, $request) {
-            if ($request->expectsJson()) {
-                return ResponseHelper::error(
-                    $e->getMessage(),
-                    $e->getData(),
-                    ['error' => $e->getDevMessage()],
-                    $e->getCode() ?: 400
-                );
-            }
-        });
-
-        // Handle route not found exceptions
-        $this->renderable(function (NotFoundHttpException $e, $request) {
-            if ($request->expectsJson()) {
-                return ResponseHelper::error(
-                    'messages.not_found',
-                    null,
-                    ['error' => $e->getMessage()],
-                    404
-                );
-            }
-        });
-
-        // Handle access denied exceptions
-        $this->renderable(function (AccessDeniedHttpException $e, $request) {
-            if ($request->expectsJson()) {
-                return ResponseHelper::error(
-                    'messages.forbidden',
-                    null,
-                    ['error' => $e->getMessage()],
-                    403
-                );
-            }
-        });
-
-        // Handle method not allowed exceptions
-        $this->renderable(function (MethodNotAllowedHttpException $e, $request) {
-            if ($request->expectsJson()) {
-                return ResponseHelper::error(
-                    'messages.method_not_allowed',
-                    null,
-                    ['error' => $e->getMessage()],
-                    405
-                );
-            }
-        });
-
-        // Handle all other error types
-        $this->renderable(function (Throwable $e, $request) {
-            if ($request->expectsJson()) {
-                $message = app()->environment('production') ? 'messages.server_error' : $e->getMessage();
-                $devMessage = app()->environment('production') ? null : [
-                    'message' => $e->getMessage(),
-                    'file' => $e->getFile(),
-                    'line' => $e->getLine(),
-                ];
-                
-                return ResponseHelper::error($message, null, ['error' => $devMessage], 500);
-            }
-        });
-
-        
+    /**
+     * Render the exception into an HTTP response.
+     */
+    public function render($request, Throwable $exception)
+    {
+        if ($exception instanceof ModelNotFoundException) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Resource not found',
+                'data' => null,
+                'errors' => [],
+            ], 404);
+        }
+        dd('gg');
+        return parent::render($request, $exception);
     }
 }

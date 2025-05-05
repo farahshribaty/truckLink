@@ -3,8 +3,8 @@
 namespace App\Services\ShippingCompany;
 
 use App\Models\Branch;
-use App\Models\Branches;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class BranchService 
 {
@@ -31,16 +31,34 @@ class BranchService
         return $company->branches()->create($data);
     }
 
-    public function update($id, array $data)
+    public function update(array $data , $id)
     {
-        $branch = Branch::findOrFail($id);
+        $companyId = auth()->user()->shippingCompany->id;
+
+        $branch = Branch::where('id', $id)
+            ->where('shipping_company_id', $companyId)
+            ->first();
+
+        if (!$branch) {
+            throw new ModelNotFoundException("Branch not found or doesn't belong to your company.");
+        }
+
         $branch->update($data);
         return $branch;
     }
 
     public function delete($id)
     {
-        $branch = Branch::findOrFail($id);
+        $companyId = auth()->user()->shippingCompany->id;
+
+        $branch = Branch::where('id', $id)
+            ->where('shipping_company_id', $companyId)
+            ->first();
+
+        if (!$branch) {
+            throw new ModelNotFoundException("Branch not found or doesn't belong to your company.");
+        }
+
         $branch->delete();
     }
 
