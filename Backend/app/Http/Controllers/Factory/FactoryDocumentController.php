@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Services\Factory\FactoryDocumentService;
 use App\Helpers\ResponseHelper;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Exception;
 use App\Models\FactoryFile;
 use Illuminate\Support\Facades\Log;
+
 class FactoryDocumentController extends Controller
 {
     protected $documentService;
@@ -39,19 +41,25 @@ class FactoryDocumentController extends Controller
             // Simple authorization check
             $user = Auth::guard('factory')->user();
             if (!$this->canAccessFile($user, $file)) {
-                return ResponseHelper::error('messages.document_access_denied', null, [], 403);
+                return ResponseHelper::error(
+                    'messages.document_access_denied', 
+                    null, 
+                    ['error_type' => 'document_access_denied'], 
+                    403
+                );
             }
             
             // Log the download
-            Log::info("Document downloaded: {$fileId} by user {$user->id}");
+            Log::info("Document download requested: {$fileId} by user {$user->id}");
             
             $result = $this->documentService->getDocumentForDownload($fileId);
             
             // If success is false, return error response
             if (!$result['success']) {
                 return ResponseHelper::error(
-                    'messages.document_download_failed',
-                    isset($result['error']) ? ['error' => $result['error']] : null
+                    $result['message'],
+                    null,
+                    ['error_type' => $result['error_type'] ?? 'document_download_failed', 'error' => $result['error'] ?? null]
                 );
             }
             
@@ -76,7 +84,7 @@ class FactoryDocumentController extends Controller
             return ResponseHelper::error(
                 'messages.document_download_failed',
                 null,
-                ['error' => $e->getMessage()]
+                ['error_type' => 'document_download_failed', 'error' => $e->getMessage()]
             );
         }
     }
@@ -85,9 +93,9 @@ class FactoryDocumentController extends Controller
      * Upload a factory document.
      *
      * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
-    public function uploadDocument(Request $request)
+    public function uploadDocument(Request $request): JsonResponse
     {
         try {
             // Validate request
@@ -100,34 +108,24 @@ class FactoryDocumentController extends Controller
             
             // Check file content security
             if (!$this->documentService->isAllowedFileType($request->file('file'))) {
-                return ResponseHelper::error('messages.document_invalid_type');
-            }
-            
-            $result = $this->documentService->uploadDocument(
-                $user->id,
-                $validated['file_type'],
-                $request->file('file')
-            );
-            
-            if (!$result['success']) {
                 return ResponseHelper::error(
-                    'messages.document_upload_failed',
-                    isset($result['error']) ? ['error' => $result['error']] : null
+                    'messages.document_invalid_type',
+                    null,
+                    ['error_type' => 'document_invalid_type']
                 );
             }
             
-            // Log the upload
-            Log::info("Document uploaded: {$result['file']->id} by user {$user->id}");
-            
-            return ResponseHelper::success(
-                'messages.document_uploaded',
-                ['file' => $result['file']]
+            // The service now returns JsonResponse directly
+            return $this->documentService->uploadDocument(
+                $user->id,
+                $validated['file_type'],
+                $request->file('file')
             );
         } catch (Exception $e) {
             return ResponseHelper::error(
                 'messages.document_upload_failed',
                 null,
-                ['error' => $e->getMessage()]
+                ['error_type' => 'document_upload_failed', 'error' => $e->getMessage()]
             );
         }
     }
@@ -136,9 +134,9 @@ class FactoryDocumentController extends Controller
      * Delete a factory document.
      *
      * @param int $fileId
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
-    public function deleteDocument(int $fileId)
+    public function deleteDocument(int $fileId): JsonResponse
     {
         try {
             // Check authorization
@@ -147,27 +145,24 @@ class FactoryDocumentController extends Controller
             // Strict authorization for delete - only owner can delete
             $user = Auth::guard('factory')->user();
             if ($file->factory_user_id != $user->id && !$user->is_admin) {
-                return ResponseHelper::error('messages.document_delete_denied', null, [], 403);
-            }
-            
-            // Log the deletion
-            Log::info("Document deletion attempted: {$fileId} by user {$user->id}");
-            
-            $result = $this->documentService->deleteDocument($fileId);
-            
-            if (!$result['success']) {
                 return ResponseHelper::error(
-                    'messages.document_deletion_failed',
-                    isset($result['error']) ? ['error' => $result['error']] : null
+                    'messages.document_delete_denied', 
+                    null, 
+                    ['error_type' => 'document_delete_denied'], 
+                    403
                 );
             }
             
-            return ResponseHelper::success('messages.document_deleted');
+            // Log the deletion
+            Log::info("Document deletion requested: {$fileId} by user {$user->id}");
+            
+            // The service now returns JsonResponse directly
+            return $this->documentService->deleteDocument($fileId);
         } catch (Exception $e) {
             return ResponseHelper::error(
                 'messages.document_deletion_failed',
                 null,
-                ['error' => $e->getMessage()]
+                ['error_type' => 'document_deletion_failed', 'error' => $e->getMessage()]
             );
         }
     }
@@ -187,19 +182,25 @@ class FactoryDocumentController extends Controller
             // Simple authorization check
             $user = Auth::guard('factory')->user();
             if (!$this->canAccessFile($user, $file)) {
-                return ResponseHelper::error('messages.document_access_denied', null, [], 403);
+                return ResponseHelper::error(
+                    'messages.document_access_denied', 
+                    null, 
+                    ['error_type' => 'document_access_denied'], 
+                    403
+                );
             }
             
             // Log the view
-            Log::info("Document viewed: {$fileId} by user {$user->id}");
+            Log::info("Document view requested: {$fileId} by user {$user->id}");
             
             $result = $this->documentService->getDocumentForDownload($fileId);
             
             // If success is false, return error response
             if (!$result['success']) {
                 return ResponseHelper::error(
-                    'messages.document_view_failed',
-                    isset($result['error']) ? ['error' => $result['error']] : null
+                    $result['message'],
+                    null,
+                    ['error_type' => $result['error_type'] ?? 'document_view_failed', 'error' => $result['error'] ?? null]
                 );
             }
             
@@ -223,7 +224,7 @@ class FactoryDocumentController extends Controller
             return ResponseHelper::error(
                 'messages.document_view_failed',
                 null,
-                ['error' => $e->getMessage()]
+                ['error_type' => 'document_view_failed', 'error' => $e->getMessage()]
             );
         }
     }

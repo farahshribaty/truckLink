@@ -7,11 +7,13 @@ use App\Enums\ShippingType;
 use App\Models\ShipmentRequest;
 use App\Models\ShipmentRequestItem;
 use App\Models\FactoryUser;
+use App\Helpers\ResponseHelper;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Http\JsonResponse;
 
 class ShipmentRequestService
 {
@@ -20,9 +22,9 @@ class ShipmentRequestService
      *
      * @param FactoryUser $user
      * @param array $data
-     * @return ShipmentRequest
+     * @return JsonResponse
      */
-    public function store(FactoryUser $user, array $data)
+    public function store(FactoryUser $user, array $data): JsonResponse
     {
         DB::beginTransaction();
         try {
@@ -52,11 +54,21 @@ class ShipmentRequestService
             
             DB::commit();
             
-            return $shipmentRequest->fresh(['items', 'factoryAddress', 'receiverCity']);
+            $shipmentRequest = $shipmentRequest->fresh(['items', 'factoryAddress', 'receiverCity']);
+            
+            return ResponseHelper::success(
+                'messages.shipment_request_created_successfully',
+                $shipmentRequest
+            );
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Error creating shipment request: ' . $e->getMessage());
-            throw $e;
+            
+            return ResponseHelper::error(
+                'messages.shipment_request_creation_failed',
+                null,
+                ['error_type' => 'shipment_request_creation_failed', 'error' => $e->getMessage()]
+            );
         }
     }
     
@@ -66,19 +78,33 @@ class ShipmentRequestService
      * @param FactoryUser $user
      * @param int $id
      * @param array $data
-     * @return ShipmentRequest
+     * @return JsonResponse
      */
-    public function update(FactoryUser $user, int $id, array $data)
+    public function update(FactoryUser $user, int $id, array $data): JsonResponse
     {
         DB::beginTransaction();
         try {
             $shipmentRequest = ShipmentRequest::where('id', $id)
                 ->where('factory_id', $user->factory->id)
-                ->firstOrFail();
+                ->first();
+                
+            if (!$shipmentRequest) {
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.shipment_request_not_found',
+                    null,
+                    ['error_type' => 'shipment_request_not_found']
+                );
+            }
                 
             // Check if the request can be edited
             if (!$shipmentRequest->canBeEdited()) {
-                throw new \Exception('This shipment request cannot be edited because offers have been made.');
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.shipment_request_cannot_be_edited',
+                    null,
+                    ['error_type' => 'shipment_request_cannot_be_edited']
+                );
             }
             
             // Upload new customs document if provided
@@ -105,11 +131,21 @@ class ShipmentRequestService
             
             DB::commit();
             
-            return $shipmentRequest->fresh(['items', 'factoryAddress', 'receiverCity']);
+            $shipmentRequest = $shipmentRequest->fresh(['items', 'factoryAddress', 'receiverCity']);
+            
+            return ResponseHelper::success(
+                'messages.shipment_request_updated_successfully',
+                $shipmentRequest
+            );
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Error updating shipment request: ' . $e->getMessage());
-            throw $e;
+            
+            return ResponseHelper::error(
+                'messages.shipment_request_update_failed',
+                null,
+                ['error_type' => 'shipment_request_update_failed', 'error' => $e->getMessage()]
+            );
         }
     }
     
@@ -118,19 +154,33 @@ class ShipmentRequestService
      *
      * @param FactoryUser $user
      * @param int $id
-     * @return bool
+     * @return JsonResponse
      */
-    public function delete(FactoryUser $user, int $id)
+    public function delete(FactoryUser $user, int $id): JsonResponse
     {
         DB::beginTransaction();
         try {
             $shipmentRequest = ShipmentRequest::where('id', $id)
                 ->where('factory_id', $user->factory->id)
-                ->firstOrFail();
+                ->first();
+                
+            if (!$shipmentRequest) {
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.shipment_request_not_found',
+                    null,
+                    ['error_type' => 'shipment_request_not_found']
+                );
+            }
                 
             // Check if the request can be deleted
             if (!$shipmentRequest->canBeDeleted()) {
-                throw new \Exception('This shipment request cannot be deleted because offers have been made.');
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.shipment_request_cannot_be_deleted',
+                    null,
+                    ['error_type' => 'shipment_request_cannot_be_deleted']
+                );
             }
             
             // Delete customs document
@@ -150,11 +200,16 @@ class ShipmentRequestService
             
             DB::commit();
             
-            return true;
+            return ResponseHelper::success('messages.shipment_request_deleted_successfully');
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Error deleting shipment request: ' . $e->getMessage());
-            throw $e;
+            
+            return ResponseHelper::error(
+                'messages.shipment_request_deletion_failed',
+                null,
+                ['error_type' => 'shipment_request_deletion_failed', 'error' => $e->getMessage()]
+            );
         }
     }
     
@@ -163,30 +218,58 @@ class ShipmentRequestService
      *
      * @param FactoryUser $user
      * @param int $id
-     * @return ShipmentRequest
+     * @return JsonResponse
      */
-    public function getById(FactoryUser $user, int $id)
+    public function getById(FactoryUser $user, int $id): JsonResponse
     {
-        $query = ShipmentRequest::with(['items', 'factoryAddress', 'receiverCity', 'factory']);
-        
-        // If the user is a factory user, they can only see their own requests
-        if ($user->is_factory) {
-            $query->where('factory_id', $user->factory->id);
+        try {
+            $query = ShipmentRequest::with(['items', 'factoryAddress', 'receiverCity', 'factory']);
+            
+            // If the user is a factory user, they can only see their own requests
+            if ($user->is_factory) {
+                $query->where('factory_id', $user->factory->id);
+            }
+            
+            $shipmentRequest = $query->find($id);
+            
+            if (!$shipmentRequest) {
+                return ResponseHelper::error(
+                    'messages.shipment_request_not_found',
+                    null,
+                    ['error_type' => 'shipment_request_not_found']
+                );
+            }
+            
+            return ResponseHelper::success(
+                'messages.shipment_request_fetched_successfully',
+                $shipmentRequest
+            );
+        } catch (\Exception $e) {
+            Log::error('Error fetching shipment request: ' . $e->getMessage());
+            
+            return ResponseHelper::error(
+                'messages.shipment_request_fetch_failed',
+                null,
+                ['error_type' => 'shipment_request_fetch_failed', 'error' => $e->getMessage()]
+            );
         }
-        
-        return $query->findOrFail($id);
     }
     
-    /**
-     * Get all shipment requests for a factory.
-     *
-     * @param FactoryUser $user
-     * @param array $filters
-     * @return \Illuminate\Pagination\LengthAwarePaginator
-     */
-    public function getAll(FactoryUser $user, array $filters = [])
-    {
-        $query = ShipmentRequest::with(['factory', 'factoryAddress']);
+/**
+ * Get all shipment requests for a factory.
+ *
+ * @param FactoryUser $user
+ * @param array $filters
+ * @return JsonResponse
+ */
+public function getAll(FactoryUser $user, array $filters = []): JsonResponse
+{
+    try {
+        $query = ShipmentRequest::with([
+            'factory', 
+            'factoryAddress.city', 
+            'receiverCity'
+        ]);
         
         // Factory users can only see their own requests
         if ($user->is_factory) {
@@ -206,36 +289,67 @@ class ShipmentRequestService
             $query->where('is_express', filter_var($filters['is_express'], FILTER_VALIDATE_BOOLEAN));
         }
         
-        return $query->latest()->paginate(15);
+        $perPage = $filters['per_page'] ?? 15;
+        $shipmentRequests = $query->latest()->paginate($perPage);
+        
+        return ResponseHelper::success(
+            'messages.shipment_requests_fetched_successfully',
+            $shipmentRequests
+        );
+    } catch (\Exception $e) {
+        Log::error('Error fetching shipment requests: ' . $e->getMessage());
+        
+        return ResponseHelper::error(
+            'messages.shipment_requests_fetch_failed',
+            null,
+            ['error_type' => 'shipment_requests_fetch_failed', 'error' => $e->getMessage()]
+        );
     }
+}
     
     /**
      * Get the marketplace of public shipment requests.
      *
      * @param array $filters
-     * @return \Illuminate\Pagination\LengthAwarePaginator
+     * @return JsonResponse
      */
-    public function getMarketplace(array $filters = [])
+    public function getMarketplace(array $filters = []): JsonResponse
     {
-        $query = ShipmentRequest::with(['factory'])
-            ->where('status', RequestStatus::Pending->value);
-        
-        // Apply filters
-        if (isset($filters['type']) && is_numeric($filters['type'])) {
-            $query->where('shipping_type', (int)$filters['type']);
+        try {
+            $query = ShipmentRequest::with(['factory'])
+                ->where('status', RequestStatus::Pending->value);
+            
+            // Apply filters
+            if (isset($filters['type']) && is_numeric($filters['type'])) {
+                $query->where('shipping_type', (int)$filters['type']);
+            }
+            
+            if (isset($filters['is_express'])) {
+                $query->where('is_express', filter_var($filters['is_express'], FILTER_VALIDATE_BOOLEAN));
+            }
+            
+            if (isset($filters['city_id'])) {
+                $query->whereHas('factoryAddress', function ($q) use ($filters) {
+                    $q->where('city_id', $filters['city_id']);
+                });
+            }
+            
+            $perPage = $filters['per_page'] ?? 15;
+            $shipmentRequests = $query->latest()->paginate($perPage);
+            
+            return ResponseHelper::success(
+                'messages.marketplace_requests_fetched_successfully',
+                $shipmentRequests
+            );
+        } catch (\Exception $e) {
+            Log::error('Error fetching marketplace requests: ' . $e->getMessage());
+            
+            return ResponseHelper::error(
+                'messages.marketplace_requests_fetch_failed',
+                null,
+                ['error_type' => 'marketplace_requests_fetch_failed', 'error' => $e->getMessage()]
+            );
         }
-        
-        if (isset($filters['is_express'])) {
-            $query->where('is_express', filter_var($filters['is_express'], FILTER_VALIDATE_BOOLEAN));
-        }
-        
-        if (isset($filters['city_id'])) {
-            $query->whereHas('factoryAddress', function ($q) use ($filters) {
-                $q->where('city_id', $filters['city_id']);
-            });
-        }
-        
-        return $query->latest()->paginate(15);
     }
     
     /**

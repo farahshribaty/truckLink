@@ -2,11 +2,12 @@
 
 namespace App\Services;
 
-use App\Exceptions\AppException;
+use App\Helpers\ResponseHelper;
 use App\Models\TransferredMaterial;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Http\JsonResponse;
 
 class TransferredMaterialService
 {
@@ -14,40 +15,77 @@ class TransferredMaterialService
      * Get all materials.
      *
      * @param array $filters
-     * @return \Illuminate\Pagination\LengthAwarePaginator
+     * @return JsonResponse
      */
-    public function getAllMaterials(array $filters = [])
+    public function getAllMaterials(array $filters = []): JsonResponse
     {
-        $query = TransferredMaterial::query();
-    
-        if (!empty($filters['search'])) {
-            $query->where('name', 'like', '%' . $filters['search'] . '%');
+        try {
+            $query = TransferredMaterial::query();
+        
+            if (!empty($filters['search'])) {
+                $query->where('name', 'like', '%' . $filters['search'] . '%');
+            }
+        
+            $sortBy = $filters['sort_by'] ?? 'id';
+            $sortDirection = $filters['sort_direction'] ?? 'asc';
+            $query->orderBy($sortBy, $sortDirection);
+        
+            $perPage = $filters['per_page'] ?? 10;
+            $materials = $query->paginate($perPage);
+            
+            // Ensure the collection includes IDs
+            foreach ($materials as $material) {
+                $material->makeVisible(['id']);
+            }
+            
+            return ResponseHelper::success(
+                'messages.materials_fetched',
+                $materials
+            );
+        } catch (\Exception $e) {
+            Log::error("Error fetching materials: " . $e->getMessage());
+            
+            return ResponseHelper::error(
+                'messages.materials_fetch_failed',
+                null,
+                ['error_type' => 'materials_fetch_failed', 'error' => $e->getMessage()]
+            );
         }
-    
-        $sortBy = $filters['sort_by'] ?? 'id';
-        $sortDirection = $filters['sort_direction'] ?? 'asc';
-        $query->orderBy($sortBy, $sortDirection);
-    
-        return $query;
     }
-    
     
     /**
      * Get material by ID.
      *
      * @param int $id
-     * @return TransferredMaterial
-     * @throws AppException
+     * @return JsonResponse
      */
-    public function getMaterialById(int $id): TransferredMaterial
+    public function getMaterialById(int $id): JsonResponse
     {
         try {
-            return TransferredMaterial::findOrFail($id);
+            $material = TransferredMaterial::findOrFail($id);
+            
+            // Make sure ID is visible
+            $material->makeVisible(['id']);
+            
+            return ResponseHelper::success(
+                'messages.material_fetched',
+                $material
+            );
         } catch (ModelNotFoundException $e) {
-            throw new AppException(__('messages.material_not_found'), null, $e, 404);
+            return ResponseHelper::error(
+                'messages.material_not_found',
+                null,
+                ['error_type' => 'material_not_found'],
+                404
+            );
         } catch (\Exception $e) {
             Log::error("Error fetching material: " . $e->getMessage());
-            throw new AppException(__('messages.material_fetch_failed'), null, $e);
+            
+            return ResponseHelper::error(
+                'messages.material_fetch_failed',
+                null,
+                ['error_type' => 'material_fetch_failed', 'error' => $e->getMessage()]
+            );
         }
     }
     
@@ -55,17 +93,21 @@ class TransferredMaterialService
      * Create a new material.
      *
      * @param array $data
-     * @return TransferredMaterial
-     * @throws AppException
+     * @return JsonResponse
      */
-    public function createMaterial(array $data): TransferredMaterial
+    public function createMaterial(array $data): JsonResponse
     {
         try {
             DB::beginTransaction();
             
             // Check if material with same name already exists
             if (TransferredMaterial::where('name', $data['name'])->exists()) {
-                throw new AppException(__('messages.material_already_exists'));
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.material_already_exists',
+                    null,
+                    ['error_type' => 'material_already_exists']
+                );
             }
             
             // Create new material
@@ -77,14 +119,22 @@ class TransferredMaterialService
             
             Log::info("Material created: {$material->id} - {$material->name}");
             
-            return $material;
-        } catch (AppException $e) {
-            DB::rollBack();
-            throw $e;
+            // Make sure ID is visible
+            $material->makeVisible(['id']);
+            
+            return ResponseHelper::success(
+                'messages.material_created',
+                $material
+            );
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error("Error creating material: " . $e->getMessage());
-            throw new AppException(__('messages.material_creation_failed'), null, $e);
+            
+            return ResponseHelper::error(
+                'messages.material_creation_failed',
+                null,
+                ['error_type' => 'material_creation_failed', 'error' => $e->getMessage()]
+            );
         }
     }
     
@@ -93,10 +143,9 @@ class TransferredMaterialService
      *
      * @param int $id
      * @param array $data
-     * @return TransferredMaterial
-     * @throws AppException
+     * @return JsonResponse
      */
-    public function updateMaterial(int $id, array $data): TransferredMaterial
+    public function updateMaterial(int $id, array $data): JsonResponse
     {
         try {
             DB::beginTransaction();
@@ -107,7 +156,12 @@ class TransferredMaterialService
             // Check if new name conflicts with existing material
             if (isset($data['name']) && $data['name'] !== $material->name) {
                 if (TransferredMaterial::where('name', $data['name'])->where('id', '!=', $id)->exists()) {
-                    throw new AppException(__('messages.material_already_exists'));
+                    DB::rollBack();
+                    return ResponseHelper::error(
+                        'messages.material_already_exists',
+                        null,
+                        ['error_type' => 'material_already_exists']
+                    );
                 }
             }
             
@@ -120,17 +174,31 @@ class TransferredMaterialService
             
             Log::info("Material updated: {$material->id} - {$material->name}");
             
-            return $material->fresh();
+            // Make sure ID is visible
+            $material->makeVisible(['id']);
+            
+            return ResponseHelper::success(
+                'messages.material_updated',
+                $material->fresh()
+            );
         } catch (ModelNotFoundException $e) {
             DB::rollBack();
-            throw new AppException(__('messages.material_not_found'), null, $e, 404);
-        } catch (AppException $e) {
-            DB::rollBack();
-            throw $e;
+            
+            return ResponseHelper::error(
+                'messages.material_not_found',
+                null,
+                ['error_type' => 'material_not_found'],
+                404
+            );
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error("Error updating material: " . $e->getMessage());
-            throw new AppException(__('messages.material_update_failed'), null, $e);
+            
+            return ResponseHelper::error(
+                'messages.material_update_failed',
+                null,
+                ['error_type' => 'material_update_failed', 'error' => $e->getMessage()]
+            );
         }
     }
     
@@ -138,10 +206,9 @@ class TransferredMaterialService
      * Delete a material.
      *
      * @param int $id
-     * @return bool
-     * @throws AppException
+     * @return JsonResponse
      */
-    public function deleteMaterial(int $id): bool
+    public function deleteMaterial(int $id): JsonResponse
     {
         try {
             DB::beginTransaction();
@@ -150,8 +217,18 @@ class TransferredMaterialService
             $material = TransferredMaterial::findOrFail($id);
             
             // Check if the material is being used by any shipment
-            if ($material->shipmentItems()->exists()) {
-                throw new AppException(__('messages.material_in_use'));
+            // Use a more reliable method to check relationships
+            $relatedItems = DB::table('shipment_request_items')
+                ->where('transferred_materials_id', $id)
+                ->exists();
+                
+            if ($relatedItems) {
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.material_in_use',
+                    null,
+                    ['error_type' => 'material_in_use']
+                );
             }
             
             // Delete material
@@ -161,35 +238,60 @@ class TransferredMaterialService
             
             Log::info("Material deleted: {$id}");
             
-            return true;
+            return ResponseHelper::success('messages.material_deleted');
         } catch (ModelNotFoundException $e) {
             DB::rollBack();
-            throw new AppException(__('messages.material_not_found'), null, $e, 404);
-        } catch (AppException $e) {
-            DB::rollBack();
-            throw $e;
+            
+            return ResponseHelper::error(
+                'messages.material_not_found',
+                null,
+                ['error_type' => 'material_not_found'],
+                404
+            );
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error("Error deleting material: " . $e->getMessage());
-            throw new AppException(__('messages.material_deletion_failed'), null, $e);
+            Log::error("Error deleting material: " . $e->getMessage(), [
+                'id' => $id,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.material_deletion_failed',
+                null,
+                ['error_type' => 'material_deletion_failed', 'error' => $e->getMessage()]
+            );
         }
     }
     
     /**
      * Get materials for dropdown (without pagination).
      *
-     * @return \Illuminate\Support\Collection
-     * @throws AppException
+     * @return JsonResponse
      */
-    public function getMaterialsForDropdown()
+    public function getMaterialsForDropdown(): JsonResponse
     {
         try {
-            return TransferredMaterial::select('id', 'name')
+            $materials = TransferredMaterial::select('id', 'name')
                 ->orderBy('name')
                 ->get();
+                
+            // Ensure IDs are visible
+            foreach ($materials as $material) {
+                $material->makeVisible(['id']);
+            }
+            
+            return ResponseHelper::success(
+                'messages.materials_fetched',
+                $materials
+            );
         } catch (\Exception $e) {
             Log::error("Error fetching materials for dropdown: " . $e->getMessage());
-            throw new AppException(__('messages.materials_fetch_failed'), null, $e);
+            
+            return ResponseHelper::error(
+                'messages.materials_fetch_failed',
+                null,
+                ['error_type' => 'materials_fetch_failed', 'error' => $e->getMessage()]
+            );
         }
     }
 }

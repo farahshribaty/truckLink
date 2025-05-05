@@ -21,6 +21,7 @@ use App\Http\Requests\Admin\SendFactoryNotificationRequest;
 use App\Http\Requests\Admin\SendEmployeeNotificationRequest;
 use App\Http\Requests\Admin\UpdateFactoryStatusRequest;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class AdminFactoryManagementController extends Controller
@@ -34,76 +35,70 @@ class AdminFactoryManagementController extends Controller
     
     /**
      * Get all factories pending verification.
+     *
+     * @param Request $request
+     * @return JsonResponse
      */
-    public function getPendingVerifications(Request $request)
+    public function getPendingVerifications(Request $request): JsonResponse
     {
         $options = [
             'per_page' => $request->input('per_page', 10),
             'page' => $request->input('page', 1),
         ];
         
-        $factories = $this->factoriesManagementService->getPendingVerifications($options);
-        
-        // The service now directly returns a paginator instead of an array with 'success' key
-        return ResponseHelper::success(
-            'messages.pending_verifications_fetched', 
-            ['factories' => FactoryResource::collection($factories), ]
-        );
+        // El servicio ahora devuelve JsonResponse directamente
+        return $this->factoriesManagementService->getPendingVerifications($options);
     }
     
     /**
      * Verify a factory.
+     *
+     * @param int $factoryId
+     * @param VerifyFactoryRequest $request
+     * @return JsonResponse
      */
-    public function verifyFactory(int $factoryId, VerifyFactoryRequest $request)
+    public function verifyFactory(int $factoryId, VerifyFactoryRequest $request): JsonResponse
     {
-        $result = $this->factoriesManagementService->verifyFactory(
+        return $this->factoriesManagementService->verifyFactory(
             $factoryId,
             $request->validated('approved'),
             $request->validated('notes')
         );
-    
-        if (!($result['success'] ?? false)) {
-            return ResponseHelper::error($result['message'] ?? 'Unknown error');
-        }
-    
-        return ResponseHelper::success('messages.factory_verification_success', [
-            'factory' => new FactoryResource($result['factory']),
-            'admin' => new FactoryUserResource($result['admin']),
-        ]);
     }
-    
     
     /**
      * Block a factory user.
+     *
+     * @param int $userId
+     * @param BlockUserRequest $request
+     * @return JsonResponse
      */
-    public function blockUser(int $userId, BlockUserRequest $request)
+    public function blockUser(int $userId, BlockUserRequest $request): JsonResponse
     {
-        $result = $this->factoriesManagementService->blockFactoryUser(
+        return $this->factoriesManagementService->blockFactoryUser(
             $userId,
             $request->validated('reason')
         );
-        
-        return ResponseHelper::success('messages.user_blocked_success', [
-            'user' => new FactoryUserResource($result['user']),
-        ]);
     }
     
     /**
      * Unblock a factory user.
+     *
+     * @param int $userId
+     * @return JsonResponse
      */
-    public function unblockUser(int $userId)
+    public function unblockUser(int $userId): JsonResponse
     {
-        $result = $this->factoriesManagementService->unblockFactoryUser($userId);
-        
-        return ResponseHelper::success('messages.user_unblocked_success', [
-            'user' => new FactoryUserResource($result['user']),
-        ]);
+        return $this->factoriesManagementService->unblockFactoryUser($userId);
     }
     
     /**
      * Get all factories with filtering.
+     *
+     * @param Request $request
+     * @return JsonResponse
      */
-    public function getAllFactories(Request $request)
+    public function getAllFactories(Request $request): JsonResponse
     {
         $filters = [
             'active_status' => $request->input('active_status'),
@@ -115,43 +110,36 @@ class AdminFactoryManagementController extends Controller
             'per_page' => $request->input('per_page', 10),
         ];
         
-        $factories = $this->factoriesManagementService->getAllFactories($filters);
-        
-        return ResponseHelper::success(
-            'messages.factories_fetched', 
-            ['factories' => FactoryResource::collection($factories)]
-        );
+        return $this->factoriesManagementService->getAllFactories($filters);
     }
     
     /**
      * Get factory details.
+     *
+     * @param int $factoryId
+     * @return JsonResponse
      */
-    public function getFactoryDetails($factoryId)
+    public function getFactoryDetails(int $factoryId): JsonResponse
     {
-        $result = $this->factoriesManagementService->getFactoryDetails($factoryId);
-        
-        return ResponseHelper::success('messages.factory_details_fetched', [
-            'factory' => new FactoryResource($result['factory']),
-            'commercial_records' => FactoryFileResource::collection($result['commercial_records']),
-            'verification_status' => $result['verification_status'],
-        ]);
+        return $this->factoriesManagementService->getFactoryDetails($factoryId);
     }
     
     /**
      * Get factory rejection history.
+     *
+     * @param int $factoryId
+     * @return JsonResponse
      */
-    public function getRejectionHistory(int $factoryId)
+    public function getRejectionHistory(int $factoryId): JsonResponse
     {
-        $result = $this->factoriesManagementService->getFactoryRejectionHistory($factoryId);
-        
-        return ResponseHelper::success('messages.rejection_history_fetched', [
-            'rejections' => RejectionResource::collection($result['rejections']),
-            'factory' => new FactoryResource($result['factory']),
-        ]);
+        return $this->factoriesManagementService->getFactoryRejectionHistory($factoryId);
     }
     
     /**
      * Export factory data as CSV.
+     *
+     * @param Request $request
+     * @return mixed
      */
     public function exportFactoriesData(Request $request)
     {
@@ -162,42 +150,46 @@ class AdminFactoryManagementController extends Controller
             'search' => $request->input('search'),
         ];
         
+        // Este método es especial, ya que devuelve un archivo para descargar
         $result = $this->factoriesManagementService->exportFactoriesData($filters);
+        $data = json_decode($result->getContent(), true);
         
-        return response()->download($result['file_path'], $result['file_name'])
+        if (!($data['success'] ?? false)) {
+            return $result; // Devuelve el error como JsonResponse
+        }
+        
+        return response()->download($data['data']['file_path'] ?? '', $data['data']['file_name'] ?? '')
             ->deleteFileAfterSend(true);
     }
     
     /**
      * View factory statistics.
+     *
+     * @param Request $request
+     * @return JsonResponse
      */
-    public function getFactoryStatistics(Request $request)
+    public function getFactoryStatistics(Request $request): JsonResponse
     {
         $period = $request->input('period', 'month'); // day, week, month, year
-        
-        $result = $this->factoriesManagementService->getFactoryStatistics($period);
-        
-        return ResponseHelper::success('messages.factory_statistics_fetched', [
-            'statistics' => new StatisticsResource($result['statistics']),
-            'period' => $period,
-        ]);
+        return $this->factoriesManagementService->getFactoryStatistics($period);
     }
     
     /**
      * Get factory commercial records.
+     *
+     * @param int $factoryId
+     * @return JsonResponse
      */
-    public function getFactoryCommercialRecords(int $factoryId)
+    public function getFactoryCommercialRecords(int $factoryId): JsonResponse
     {
-        $result = $this->factoriesManagementService->getFactoryCommercialRecords($factoryId);
-        
-        return ResponseHelper::success('messages.commercial_records_fetched', [
-            'commercial_records' => FactoryFileResource::collection($result['commercial_records']),
-            'factory' => new FactoryResource($result['factory']),
-        ]);
+        return $this->factoriesManagementService->getFactoryCommercialRecords($factoryId);
     }
     
     /**
      * View factory document.
+     *
+     * @param int $fileId
+     * @return mixed
      */
     public function viewFactoryDocument(int $fileId)
     {
@@ -216,6 +208,9 @@ class AdminFactoryManagementController extends Controller
     
     /**
      * Download factory document.
+     *
+     * @param int $fileId
+     * @return mixed
      */
     public function downloadFactoryDocument(int $fileId)
     {
@@ -234,39 +229,40 @@ class AdminFactoryManagementController extends Controller
     
     /**
      * Get factory notifications.
+     *
+     * @param int $factoryId
+     * @return JsonResponse
      */
-    public function getFactoryNotifications(int $factoryId)
+    public function getFactoryNotifications(int $factoryId): JsonResponse
     {
-        $result = $this->factoriesManagementService->getFactoryNotifications($factoryId);
-        
-        return ResponseHelper::success('messages.notifications_fetched', [
-            'notifications' => NotificationResource::collection($result['notifications']),
-            'factory' => new FactoryResource($result['factory']),
-        ]);
+        return $this->factoriesManagementService->getFactoryNotifications($factoryId);
     }
     
     /**
      * Send notification to factory.
+     *
+     * @param int $factoryId
+     * @param SendFactoryNotificationRequest $request
+     * @return JsonResponse
      */
-    public function sendFactoryNotification(int $factoryId, SendFactoryNotificationRequest $request)
+    public function sendFactoryNotification(int $factoryId, SendFactoryNotificationRequest $request): JsonResponse
     {
-        $result = $this->factoriesManagementService->sendFactoryNotification(
+        return $this->factoriesManagementService->sendFactoryNotification(
             $factoryId,
             $request->validated('title'),
             $request->validated('message'),
             $request->validated('type', 'admin_message')
         );
-        
-        return ResponseHelper::success('messages.notification_sent', [
-            'notification' => new NotificationResource($result['notification']),
-            'factory' => new FactoryResource($result['factory']),
-        ]);
     }
     
     /**
      * Get factory employees.
+     *
+     * @param int $factoryId
+     * @param Request $request
+     * @return JsonResponse
      */
-    public function getFactoryEmployees(int $factoryId, Request $request)
+    public function getFactoryEmployees(int $factoryId, Request $request): JsonResponse
     {
         $filters = [
             'is_active' => $request->input('is_active'),
@@ -277,58 +273,50 @@ class AdminFactoryManagementController extends Controller
             'per_page' => $request->input('per_page', 10),
         ];
         
-        $result = $this->factoriesManagementService->getFactoryEmployees($factoryId, $filters);
-        
-        return ResponseHelper::success('messages.factory_employees_fetched', [
-            'employees' => FactoryUserResource::collection($result['employees']),
-            'factory' => new FactoryResource($result['factory']),
-        ]);
+        return $this->factoriesManagementService->getFactoryEmployees($factoryId, $filters);
     }
     
     /**
      * Add notification to employee.
+     *
+     * @param int $userId
+     * @param SendEmployeeNotificationRequest $request
+     * @return JsonResponse
      */
-    public function sendEmployeeNotification(int $userId, SendEmployeeNotificationRequest $request)
+    public function sendEmployeeNotification(int $userId, SendEmployeeNotificationRequest $request): JsonResponse
     {
-        $result = $this->factoriesManagementService->sendEmployeeNotification(
+        return $this->factoriesManagementService->sendEmployeeNotification(
             $userId,
             $request->validated('title'),
             $request->validated('message'),
             $request->validated('type', 'admin_message')
         );
-        
-        return ResponseHelper::success('messages.employee_notification_sent', [
-            'notification' => new NotificationResource($result['notification']),
-            'user' => new FactoryUserResource($result['user']),
-        ]);
     }
     
     /**
      * Get factory addresses.
+     *
+     * @param int $factoryId
+     * @return JsonResponse
      */
-    public function getFactoryAddresses(int $factoryId)
+    public function getFactoryAddresses(int $factoryId): JsonResponse
     {
-        $result = $this->factoriesManagementService->getFactoryAddresses($factoryId);
-        
-        return ResponseHelper::success('messages.factory_addresses_fetched', [
-            'addresses' => FactoryAddressResource::collection($result['addresses']),
-            'factory' => new FactoryResource($result['factory']),
-        ]);
+        return $this->factoriesManagementService->getFactoryAddresses($factoryId);
     }
     
     /**
      * Update factory status.
+     *
+     * @param int $factoryId
+     * @param UpdateFactoryStatusRequest $request
+     * @return JsonResponse
      */
-    public function updateFactoryStatus(int $factoryId, UpdateFactoryStatusRequest $request)
+    public function updateFactoryStatus(int $factoryId, UpdateFactoryStatusRequest $request): JsonResponse
     {
-        $result = $this->factoriesManagementService->updateFactoryStatus(
+        return $this->factoriesManagementService->updateFactoryStatus(
             $factoryId,
             $request->validated('active_status'),
             $request->validated('notes')
         );
-        
-        return ResponseHelper::success('messages.factory_status_updated', [
-            'factory' => new FactoryResource($result['factory']),
-        ]);
     }
 }

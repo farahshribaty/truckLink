@@ -50,6 +50,8 @@ return [
     'logout_failed' => 'فشل في تسجيل الخروج',
     'user_authenticated' => 'المستخدم مصرح به',
     'authentication_check_failed' => 'فشل في التحقق من المصادقة',
+    'authenticated_as_admin' => 'تم المصادقة كمشرف',
+    'auth_check_error' => 'خطأ في التحقق من المصادقة',
     
     'super_admin_created' => 'تم إنشاء المشرف بنجاح',
     'super_admin_creation_failed' => 'فشل في إنشاء المشرف',
@@ -59,21 +61,32 @@ return [
     'admin_status_toggle_failed' => 'فشل في تحديث حالة المشرف',
     'admin_deleted' => 'تم حذف المشرف بنجاح',
     'admin_deletion_failed' => 'فشل في حذف المشرف',
+    'admin_not_found' => 'المشرف غير موجود',
+    'admin_activated' => 'تم تفعيل حساب المشرف بنجاح',
+    'admin_deactivated' => 'تم تعطيل حساب المشرف',
+    'not_admin' => 'المستخدم ليس مشرفًا',
+    'cannot_delete_own_account' => 'لا يمكنك حذف حسابك الخاص',
+    'not_authenticated' => 'غير مصرح',
     
     // Profile
     'profile_updated' => 'تم تحديث الملف الشخصي بنجاح',
     'profile_update_failed' => 'فشل في تحديث الملف الشخصي',
     'profile_fetched' => 'تم جلب الملف الشخصي بنجاح',
     'profile_fetch_failed' => 'فشل في جلب الملف الشخصي',
+    'profile_fetch_error' => 'خطأ في جلب الملف الشخصي',
+    'email_already_used' => 'البريد الإلكتروني مستخدم بالفعل',
     
     // Password
     'password_changed' => 'تم تغيير كلمة المرور بنجاح',
     'password_change_failed' => 'فشل في تغيير كلمة المرور',
+    'password_change_error' => 'خطأ في تغيير كلمة المرور',
     'password_reset_link_sent' => 'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني',
     'password_reset_link_failed' => 'فشل في إرسال رابط إعادة تعيين كلمة المرور',
     'password_reset_success' => 'تم إعادة تعيين كلمة المرور بنجاح',
     'password_reset_failed' => 'فشل في إعادة تعيين كلمة المرور',
     'password_reset_request_failed' => 'فشل في طلب إعادة تعيين كلمة المرور',
+    'password_reset_error' => 'خطأ في إعادة تعيين كلمة المرور',
+    'password_reset_request_error' => 'خطأ في طلب إعادة تعيين كلمة المرور',
     
     // Factory Management
     'factory_registered_success' => 'تم تسجيل المصنع بنجاح. يرجى تفعيل الحساب عن طريق إضافة المستندات المطلوبة',
@@ -87,6 +100,9 @@ return [
     'verification_process_failed' => 'فشل في عملية التحقق',
     'pending_verifications_fetched' => 'تم جلب طلبات التحقق المعلقة بنجاح',
     'fetch_verification_requests_failed' => 'فشل في جلب طلبات التحقق',
+    'factory_admin_not_found' => 'مدير المصنع غير موجود',
+    'factory_activated_successfully' => 'تم تفعيل المصنع بنجاح',
+    'factory_deactivated_successfully' => 'تم تعطيل المصنع بنجاح',
     
     // Users/Employees
     'user_blocked_success' => 'تم حظر المستخدم بنجاح',
@@ -106,6 +122,8 @@ return [
     'factory_statistics_fetch_failed' => 'فشل في جلب إحصائيات المصانع',
     'commercial_records_fetched' => 'تم جلب السجلات التجارية بنجاح',
     'commercial_records_fetch_failed' => 'فشل في جلب السجلات التجارية',
+    'directory_creation_failed' => 'فشل في إنشاء المجلد',
+    'file_creation_failed' => 'فشل في إنشاء الملف',
     
     // File/Document Management
     'file_not_found' => 'الملف غير موجود',
@@ -120,12 +138,15 @@ return [
     'document_storage_failed' => 'فشل في تخزين الملف',
     'commercial_record_uploaded' => 'تم رفع السجل التجاري بنجاح. سيتم مراجعته قريبًا لتفعيل الحساب',
     'commercial_record_upload_failed' => 'فشل في رفع السجل التجاري',
+    'document_access_denied' => 'ليس لديك صلاحية للوصول إلى هذا الملف',
+    'document_delete_denied' => 'ليس لديك صلاحية لحذف هذا الملف',
     
     // Notifications
     'notifications_fetched' => 'تم جلب الإشعارات بنجاح',
     'notifications_fetch_failed' => 'فشل في جلب الإشعارات',
     'notification_sent' => 'تم إرسال الإشعار بنجاح',
     'notification_send_failed' => 'فشل في إرسال الإشعار',
+    'notification_sent_successfully' => 'تم إرسال الإشعار بنجاح',
     
     // Profile management
     'account_deleted' => 'تم حذف الحساب بنجاح',
@@ -238,8 +259,7 @@ return [
     'token_expired' => 'رمز إعادة التعيين منتهي الصلاحية',
     'token_invalid_or_expired' => 'رمز إعادة التعيين غير صالح أو منتهي الصلاحية',
 
-
-
+    // Transferred Materials
     'materials_fetched' => 'تم جلب فئات المواد بنجاح',
     'material_fetched' => 'تم جلب فئة المواد بنجاح',
     'material_created' => 'تم إنشاء فئة المواد بنجاح',
@@ -253,16 +273,48 @@ return [
     'material_creation_failed' => 'فشل إنشاء فئة المواد',
     'material_update_failed' => 'فشل تحديث فئة المواد',
     'material_deletion_failed' => 'فشل حذف فئة المواد',
+    'materials_fetch_failed' => 'فشل في جلب فئات المواد',
+    'material_fetch_failed' => 'فشل في جلب تفاصيل فئة المواد',
 
+    // تنسيقات النص الثابتة
+    'door_to_door' => 'من الباب للباب',
+    'partial' => 'جزئي',
+    'status_pending' => 'قيد الانتظار',
+    'status_in_progress' => 'قيد التنفيذ',
+    'status_completed' => 'مكتمل',
+    'status_cancelled' => 'ملغي',
 
+    // Shipment Messages
     'shipment_request_created' => 'تم إنشاء طلب الشحن بنجاح',
     'shipment_request_updated' => 'تم تحديث طلب الشحن بنجاح',
     'shipment_request_deleted' => 'تم حذف طلب الشحن بنجاح',
     'shipment_request_details' => 'تفاصيل طلب الشحن',
     'shipment_requests_list' => 'قائمة طلبات الشحن',
     'marketplace' => 'قائمة طلبات الشحن في السوق',
-    
-    // رسائل التحقق
+    'shipment_request_creation_failed' => 'فشل في إنشاء طلب الشحن',
+    'shipment_request_update_failed' => 'فشل في تحديث طلب الشحن',
+    'shipment_request_deletion_failed' => 'فشل في حذف طلب الشحن',
+    'shipment_request_not_found' => 'طلب الشحن غير موجود',
+    'cannot_edit_shipment_with_offers' => 'لا يمكن تعديل طلب الشحن الذي يحتوي على عروض',
+    'cannot_delete_shipment_with_offers' => 'لا يمكن حذف طلب الشحن الذي يحتوي على عروض',
+    'recipients_required' => 'يجب إضافة مستلم واحد على الأقل',
+    'only_one_recipient_for_door_to_door' => 'الشحن من الباب إلى الباب يسمح بمستلم واحد فقط',
+    'at_least_one_recipient_required' => 'يجب إضافة مستلم واحد على الأقل',
+    'city_not_found' => 'المدينة المحددة غير موجودة',
+    'shipments_required' => 'يجب إضافة شحنة واحدة على الأقل',
+    'at_least_one_shipment_required' => 'يجب إضافة شحنة واحدة على الأقل',
+    'category_not_found' => 'الفئة المحددة غير موجودة',
+    'shipment_offers_fetched' => 'تم جلب عروض الشحن بنجاح',
+    'door_to_door_only_one_recipient' => 'الشحن من الباب إلى الباب يسمح بمستلم واحد فقط',
+    'shipment_request_cannot_be_edited' => 'لا يمكن تعديل طلب الشحن هذا لأنه يحتوي على عروض',
+    'shipment_request_cannot_be_deleted' => 'لا يمكن حذف طلب الشحن هذا لأنه يحتوي على عروض',
+    'shipment_request_fetched_successfully' => 'تم جلب تفاصيل طلب الشحن بنجاح',
+    'shipment_request_fetch_failed' => 'فشل في جلب تفاصيل طلب الشحن',
+    'shipment_requests_fetched_successfully' => 'تم جلب طلبات الشحن بنجاح',
+    'shipment_requests_fetch_failed' => 'فشل في جلب طلبات الشحن',
+    'marketplace_requests_fetched_successfully' => 'تم جلب طلبات الشحن في السوق بنجاح',
+    'marketplace_requests_fetch_failed' => 'فشل في جلب طلبات الشحن في السوق',
+    // Validation - Factory Address
     'factory_address_required' => 'عنوان المصنع مطلوب',
     'factory_address_invalid' => 'عنوان المصنع غير صالح',
     'customs_document_required' => 'وثيقة الجمارك مطلوبة',
@@ -272,7 +324,7 @@ return [
     'is_express_required' => 'خيار الشحن السريع مطلوب',
     'is_express_invalid' => 'قيمة خيار الشحن السريع غير صالحة',
     
-    // رسائل المستلم
+    // Validation - Recipient Details
     'receiver_name_required' => 'اسم المستلم مطلوب',
     'receiver_phone_required' => 'رقم هاتف المستلم مطلوب',
     'receiver_national_id_required' => 'الرقم الوطني للمستلم مطلوب',
@@ -286,8 +338,7 @@ return [
     'receiver_latitude_invalid' => 'خط العرض لموقع المستلم غير صالح',
     'receiver_longitude_invalid' => 'خط الطول لموقع المستلم غير صالح',
     
-    // رسائل الشحنات
-    'shipments_required' => 'يجب إضافة شحنة واحدة على الأقل',
+    // Validation - Shipment Items
     'shipments_must_be_array' => 'الشحنات يجب أن تكون على شكل مصفوفة',
     'shipments_at_least_one' => 'يجب إضافة شحنة واحدة على الأقل',
     'shipment_name_required' => 'اسم الشحنة مطلوب',
@@ -296,44 +347,74 @@ return [
     'shipment_fragile_status_required' => 'حالة القابلية للكسر مطلوبة',
     'shipment_fragile_status_invalid' => 'قيمة حالة القابلية للكسر غير صالحة',
     'shipment_item_not_found' => 'عنصر الشحنة غير موجود',
-    
-
     'shipment_image_must_be_file' => 'يجب أن تكون صورة الشحنة ملفًا صالحًا.',
     'shipment_image_format_invalid' => 'صيغة صورة الشحنة غير صالحة. الصيغ المقبولة هي: jpg، jpeg، png.',
     'shipment_image_size_exceeded' => 'حجم صورة الشحنة يتجاوز الحد المسموح به (5 ميجابايت).',
     'shipment_image_failed_upload' => 'فشل في تحميل صورة الشحنة. يرجى المحاولة مرة أخرى.',
     'shipment_description_too_long' => 'وصف الشحنة طويل جدًا. الحد الأقصى هو 500 حرف.',
     
+    // Validation - Customs Document
     'customs_document_must_be_file' => 'يجب أن تكون وثيقة الجمارك ملفًا صالحًا.',
     'customs_document_size_exceeded' => 'حجم وثيقة الجمارك يتجاوز الحد المسموح به (5 ميجابايت).',
     'customs_document_failed_upload' => 'فشل في تحميل وثيقة الجمارك. يرجى المحاولة مرة أخرى.',
-    // رسائل التحقق من العنوان
-'city_required' => 'المدينة مطلوبة',
-'city_must_be_numeric' => 'معرف المدينة يجب أن يكون رقماً',
-'city_not_exists' => 'المدينة المحددة غير موجودة',
-'latitude_required' => 'خط العرض مطلوب',
-'latitude_must_be_numeric' => 'خط العرض يجب أن يكون رقماً',
-'longitude_required' => 'خط الطول مطلوب',
-'longitude_must_be_numeric' => 'خط الطول يجب أن يكون رقماً',
-'address_required' => 'العنوان مطلوب',
-'address_must_be_string' => 'العنوان يجب أن يكون نصاً',
-'address_too_long' => 'العنوان لا يمكن أن يتجاوز 255 حرف',
-'is_main_must_be_boolean' => 'قيمة العنوان الرئيسي يجب أن تكون صحيحة أو خاطئة',
-
-// رسائل التحقق من تغيير كلمة المرور
-'old_password_required' => 'كلمة المرور الحالية مطلوبة',
-'old_password_must_be_string' => 'كلمة المرور الحالية يجب أن تكون نصاً',
-'new_password_required' => 'كلمة المرور الجديدة مطلوبة',
-'new_password_must_be_string' => 'كلمة المرور الجديدة يجب أن تكون نصاً',
-'new_password_min_length' => 'يجب أن تتكون كلمة المرور الجديدة من 8 أحرف على الأقل',
-'new_password_confirmation_mismatch' => 'تأكيد كلمة المرور الجديدة غير متطابق',
-'new_password_must_be_different' => 'يجب أن تكون كلمة المرور الجديدة مختلفة عن كلمة المرور الحالية',
-
+    
+    // Validation - Address
+    'city_required' => 'المدينة مطلوبة',
+    'city_must_be_numeric' => 'معرف المدينة يجب أن يكون رقماً',
+    'city_not_exists' => 'المدينة المحددة غير موجودة',
+    'latitude_required' => 'خط العرض مطلوب',
+    'latitude_must_be_numeric' => 'خط العرض يجب أن يكون رقماً',
+    'longitude_required' => 'خط الطول مطلوب',
+    'longitude_must_be_numeric' => 'خط الطول يجب أن يكون رقماً',
+    'address_required' => 'العنوان مطلوب',
+    'address_must_be_string' => 'العنوان يجب أن يكون نصاً',
+    'address_too_long' => 'العنوان لا يمكن أن يتجاوز 255 حرف',
+    'is_main_must_be_boolean' => 'قيمة العنوان الرئيسي يجب أن تكون صحيحة أو خاطئة',
+    
+    // Validation - Password Change
+    'old_password_required' => 'كلمة المرور الحالية مطلوبة',
+    'old_password_must_be_string' => 'كلمة المرور الحالية يجب أن تكون نصاً',
+    'new_password_required' => 'كلمة المرور الجديدة مطلوبة',
+    'new_password_must_be_string' => 'كلمة المرور الجديدة يجب أن تكون نصاً',
+    'new_password_min_length' => 'يجب أن تتكون كلمة المرور الجديدة من 8 أحرف على الأقل',
+    'new_password_confirmation_mismatch' => 'تأكيد كلمة المرور الجديدة غير متطابق',
+    'new_password_must_be_different' => 'يجب أن تكون كلمة المرور الجديدة مختلفة عن كلمة المرور الحالية',
+    
+    // General Messages
     'no_permission' => 'ليس لديك صلاحية للقيام بهذا الإجراء',
     'item_not_found' => 'العنصر غير موجود',
     'offers_exist' => 'لا يمكن تعديل أو حذف طلب الشحن لأنه يحتوي على عروض',
-
+    
+    // Cities
     'cities_fetched_successfully' => 'تم جلب المدن بنجاح',
     'failed_to_fetch_cities' => 'فشل في جلب المدن',
     
+    // Document Service Error Types
+    'document_access_denied' => 'ليس لديك صلاحية للوصول إلى هذا المستند',
+    'document_invalid_type' => 'نوع المستند غير صالح',
+    
+    // Document Service Success Messages
+    'document_details' => 'تم جلب تفاصيل المستند بنجاح',
+    
+    // Shipment Service Error Types
+    'shipment_request_creation_failed' => 'فشل في إنشاء طلب الشحن',
+    'shipment_request_update_failed' => 'فشل في تحديث طلب الشحن',
+    'shipment_request_fetch_failed' => 'فشل في جلب تفاصيل طلب الشحن',
+    'shipment_requests_fetch_failed' => 'فشل في جلب طلبات الشحن',
+    'marketplace_requests_fetch_failed' => 'فشل في جلب طلبات السوق',
+    'shipment_request_deletion_failed' => 'فشل في حذف طلب الشحن',
+    
+    // Admin Error Types
+    'admin_creation_error' => 'خطأ في إنشاء المسؤول',
+    'admins_fetch_error' => 'خطأ في جلب المسؤولين',
+    'admin_status_toggle_error' => 'خطأ في تحديث حالة المسؤول',
+    'admin_deletion_error' => 'خطأ في حذف المسؤول',
+    'login_error' => 'خطأ في تسجيل الدخول',
+    'logout_error' => 'خطأ في تسجيل الخروج',
+
+    // Address retrieval
+'address_not_found' => 'العنوان غير موجود',
+'address_fetched_successfully' => 'تم جلب تفاصيل العنوان بنجاح',
+'address_fetch_failed' => 'فشل في جلب تفاصيل العنوان',
+
 ];

@@ -2,6 +2,7 @@
 
 namespace App\Services\Factory;
 
+use App\Helpers\ResponseHelper;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -16,6 +17,12 @@ use App\Models\FactoryUser;
 use App\Models\FactoryFile;
 use App\Models\FactoryAddress;
 use App\Http\Requests\Authentication\Factory\EmployeeRequest;
+use App\Http\Resources\Admin\FactoryResource;
+use App\Http\Resources\Factory\FactoryUserResource;
+use App\Http\Resources\Factory\FactoryAddressResource;
+use App\Http\Resources\Factory\FactoryFileResource;
+use Illuminate\Http\JsonResponse;
+
 
 class FactoryAuthService
 {
@@ -32,9 +39,9 @@ class FactoryAuthService
      * @param array $userData User data
      * @param array $factoryData Factory data
      * @param UploadedFile|null $commercialRecord Commercial record document
-     * @return array
+     * @return JsonResponse
      */
-    public function register(array $userData, array $factoryData, ?UploadedFile $commercialRecord = null): array
+    public function register(array $userData, array $factoryData, ?UploadedFile $commercialRecord = null): JsonResponse
     {
         try {
             DB::beginTransaction();
@@ -103,22 +110,25 @@ class FactoryAuthService
             
             DB::commit();
             
-            return [
-                'success' => true,
-                'user' => $user,
-                'factory' => $factory,
-                'token' => $token,
-            ];
+            return ResponseHelper::success(
+                __('messages.factory_registered_success'),
+                [
+                    'user' => new FactoryUserResource($user),
+                    'factory' => new FactoryResource($factory),
+                    'token' => $token
+                ]
+            );
         } catch (ValidationException $e) {
             DB::rollBack();
-            throw $e;
+            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
             DB::rollBack();
-            return [
-                'success' => false,
-                'message' => __('messages.factory_registration_failed'),
-                'error' => $e->getMessage()
-            ];
+            Log::error("Registration error: " . $e->getMessage(), [
+                'user_data' => $userData,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(__('messages.factory_registration_failed'));
         }
     }
     
@@ -127,9 +137,9 @@ class FactoryAuthService
      *
      * @param string $username Username or email
      * @param string $password Password
-     * @return array
+     * @return JsonResponse
      */
-    public function login(string $username, string $password): array
+    public function login(string $username, string $password): JsonResponse
     {
         try {
             // Find the user by username or email
@@ -137,29 +147,41 @@ class FactoryAuthService
                 ->orWhere('email', $username)
                 ->first();
             
-            // Check if user exists and password is correct
-            if (!$user || !Hash::check($password, $user->password)) {
-                return [
-                    'success' => false,
-                    'message' => __('messages.invalid_credentials')
-                ];
+            // Check if user exists
+            if (!$user) {
+                return ResponseHelper::error(
+                    __('messages.invalid_credentials'),
+                    null,
+                    ['error_type' => 'user_not_found']
+                );
+            }
+            
+            // Check if password is correct
+            if (!Hash::check($password, $user->password)) {
+                return ResponseHelper::error(
+                    __('messages.invalid_credentials'),
+                    null,
+                    ['error_type' => 'invalid_password']
+                );
             }
             
             // Check if user is active
             if (!$user->is_active) {
-                return [
-                    'success' => false,
-                    'message' => __('messages.account_inactive')
-                ];
+                return ResponseHelper::error(
+                    __('messages.account_inactive'),
+                    null,
+                    ['error_type' => 'account_inactive']
+                );
             }
             
             // Check if user is blocked
             if ($user->is_blocked === 'true') {
                 $blockReason = $user->block_reason ?? __('messages.account_blocked');
-                return [
-                    'success' => false,
-                    'message' => $blockReason . ' ' . __('messages.contact_admin')
-                ];
+                return ResponseHelper::error(
+                    $blockReason . ' ' . __('messages.contact_admin'),
+                    null,
+                    ['error_type' => 'account_blocked']
+                );
             }
             
             // Revoke previous tokens if using Passport
@@ -186,44 +208,60 @@ class FactoryAuthService
                 }
             }
             
-            return [
-                'success' => true,
-                'user' => $user,
-                'factory' => $factory,
-                'addresses' => $addresses,
-                'token' => $token,
-            ];
+            // تسجيل نجاح تسجيل الدخول
+            Log::info("User logged in successfully", [
+                'user_id' => $user->id,
+                'username' => $user->user_name,
+                'factory_id' => $factory ? $factory->id : null
+            ]);
+            
+            return ResponseHelper::success(
+                __('messages.login_success'),
+                [
+                    'user' => new FactoryUserResource($user),
+                    'factory' => $factory ? new FactoryResource($factory) : null,
+                    'addresses' => $addresses ? FactoryAddressResource::collection($addresses) : null,
+                    'token' => $token
+                ]
+            );
         } catch (Exception $e) {
-            return [
-                'success' => false,
-                'message' => __('messages.login_failed'),
-                'error' => $e->getMessage()
-            ];
+            Log::error("Login error: " . $e->getMessage(), [
+                'username' => $username,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                __('messages.login_failed')
+            );
         }
     }
+    
     
     /**
      * Logout the current user.
      *
      * @param FactoryUser $user
-     * @return array
+     * @return JsonResponse
      */
-    public function logout(FactoryUser $user): array
+    public function logout(FactoryUser $user): JsonResponse
     {
         try {
             // Revoke all tokens
             $user->tokens()->delete();
             
-            return [
-                'success' => true,
-                'message' => __('messages.logout_success')
-            ];
+            Log::info("User logged out successfully", [
+                'user_id' => $user->id,
+                'username' => $user->user_name
+            ]);
+            
+            return ResponseHelper::success(__('messages.logout_success'));
         } catch (Exception $e) {
-            return [
-                'success' => false,
-                'message' => __('messages.logout_failed'),
-                'error' => $e->getMessage()
-            ];
+            Log::error("Logout error: " . $e->getMessage(), [
+                'user_id' => $user->id,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(__('messages.logout_failed'));
         }
     }
     
@@ -232,31 +270,44 @@ class FactoryAuthService
      *
      * @param int $userId
      * @param \Illuminate\Http\UploadedFile $file
-     * @return array
+     * @return JsonResponse
      */
-    public function uploadCommercialRecord(int $userId, UploadedFile $file): array
+    public function uploadCommercialRecord(int $userId, UploadedFile $file): JsonResponse
     {
         try {
             DB::beginTransaction();
             
-            // Comprehensive validation - all business logic here
+            // التحقق من وجود المستخدم
+            $user = FactoryUser::find($userId);
+            if (!$user) {
+                DB::rollBack();
+                return ResponseHelper::error(
+                    __('messages.user_not_found'),
+                    null,
+                    ['error_type' => 'user_not_found']
+                );
+            }
+            
+            // التحقق من صلاحية الملف
             if (!$file->isValid()) {
-                throw ValidationException::withMessages([
+                DB::rollBack();
+                return ResponseHelper::validationError([
                     'commercial_record' => [__('messages.document_invalid')]
                 ]);
             }
             
-            // Validate file extension
+            // التحقق من امتداد الملف
             $extension = strtolower($file->getClientOriginalExtension());
             $allowedExtensions = ['jpg', 'jpeg', 'png', 'pdf'];
             
             if (!in_array($extension, $allowedExtensions)) {
-                throw ValidationException::withMessages([
+                DB::rollBack();
+                return ResponseHelper::validationError([
                     'commercial_record' => [__('messages.document_invalid_type')]
                 ]);
             }
             
-            // Validate MIME type
+            // التحقق من نوع MIME
             $mimeType = $file->getMimeType();
             $validMimeTypes = [
                 'jpg' => ['image/jpeg'],
@@ -267,17 +318,19 @@ class FactoryAuthService
             
             if (!isset($validMimeTypes[$extension]) || !in_array($mimeType, $validMimeTypes[$extension])) {
                 Log::warning("MIME type mismatch during commercial record upload. Extension: {$extension}, MIME: {$mimeType}");
-                throw ValidationException::withMessages([
+                DB::rollBack();
+                return ResponseHelper::validationError([
                     'commercial_record' => [__('messages.document_invalid_content')]
                 ]);
             }
             
-            // Validate file content
+            // التحقق من محتوى الملف
             if (in_array($extension, ['jpg', 'jpeg', 'png'])) {
                 $imageInfo = @getimagesize($file->getRealPath());
                 if (!$imageInfo) {
                     Log::warning("Invalid image content detected");
-                    throw ValidationException::withMessages([
+                    DB::rollBack();
+                    return ResponseHelper::validationError([
                         'commercial_record' => [__('messages.document_invalid_content')]
                     ]);
                 }
@@ -285,46 +338,52 @@ class FactoryAuthService
                 $content = file_get_contents($file->getRealPath());
                 if (strpos($content, '%PDF-') !== 0) {
                     Log::warning("Invalid PDF header detected");
-                    throw ValidationException::withMessages([
+                    DB::rollBack();
+                    return ResponseHelper::validationError([
                         'commercial_record' => [__('messages.document_invalid_content')]
                     ]);
                 }
             }
             
-            // Validate file size
+            // التحقق من حجم الملف
             $maxSize = 5 * 1024 * 1024; // 5MB
             if ($file->getSize() > $maxSize) {
-                throw ValidationException::withMessages([
+                DB::rollBack();
+                return ResponseHelper::validationError([
                     'commercial_record' => [__('messages.document_size_exceeded')]
                 ]);
             }
             
-            // Check limit of uploads per user
+            // التحقق من حد الملفات المرفوعة لكل مستخدم
             $existingRecords = FactoryFile::where('factory_user_id', $userId)
                 ->where('file_type', 'commercial_record')
                 ->count();
                 
-            if ($existingRecords >= 3) { // Limit to 3 commercial records
-                throw ValidationException::withMessages([
+            if ($existingRecords >= 3) { // الحد الأقصى 3 سجلات تجارية
+                DB::rollBack();
+                return ResponseHelper::validationError([
                     'commercial_record' => [__('messages.too_many_commercial_records')]
                 ]);
             }
             
-            // Create secure filename
+            // إنشاء اسم ملف آمن
             $safeFilename = 'commercial_record_' . time() . '_' . Str::random(10) . '.' . $extension;
             
-            // Store file
+            // تخزين الملف
             $path = 'factory_files/' . $userId . '/commercial_records';
             $fullPath = $file->storeAs($path, $safeFilename, 'public');
             
             if (!$fullPath) {
-                return [
-                    'success' => false,
-                    'message' => __('messages.document_storage_failed')
-                ];
+                DB::rollBack();
+                Log::error("Failed to store file for user ID: {$userId}");
+                return ResponseHelper::error(
+                    __('messages.document_storage_failed'),
+                    null,
+                    ['error_type' => 'storage_error']
+                );
             }
             
-            // Create file record
+            // إنشاء سجل الملف في قاعدة البيانات
             $fileRecord = FactoryFile::create([
                 'factory_user_id' => $userId,
                 'file_type' => 'commercial_record',
@@ -332,41 +391,57 @@ class FactoryAuthService
                 'uploaded_at' => now(),
             ]);
             
-            // Find the user and factory
-            $user = FactoryUser::findOrFail($userId);
+            // الحصول على معلومات المصنع
             $factory = $user->factory;
             
             if ($factory) {
-                // Activate the factory (but still not verified)
+                // تفعيل المصنع (ولكن ما زال غير مصدق عليه)
                 $factory->active_status = true;
                 $factory->save();
                 
-                // Create verification request for admin
+                // إنشاء طلب تحقق للإدارة
                 $this->createVerificationRequest($factory->id);
                 
-                // Log the factory activation
+                // تسجيل تفعيل المصنع
                 Log::info("Factory activated after commercial record upload. Factory ID: {$factory->id}");
+            } else {
+                // هذا مستخدم بدون مصنع مرتبط
+                Log::warning("Commercial record uploaded for user without associated factory. User ID: {$userId}");
             }
             
             DB::commit();
             
-            return [
-                'success' => true,
-                'file' => $fileRecord,
-                'message' => __('messages.commercial_record_uploaded'),
-            ];
+            // تسجيل نجاح الرفع
+            Log::info("Commercial record uploaded successfully. User ID: {$userId}, Factory ID: " . ($factory ? $factory->id : 'N/A'));
+            
+            // إعداد الرد للمستخدم
+            return ResponseHelper::success(
+                __('messages.commercial_record_uploaded'),
+                [
+                    'file' => new FactoryFileResource($fileRecord),
+                    'file_path' => Storage::url($fullPath), // URL للوصول للملف
+                    'factory_status' => [
+                        'is_active' => $factory ? $factory->active_status : null,
+                        'is_verified' => $user->is_verified,
+                        'next_step' => $user->is_verified ? __('messages.factory_verified') : __('messages.wait_for_verification')
+                    ]
+                ]
+            );
         } catch (ValidationException $e) {
             DB::rollBack();
-            throw $e;
+            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
             DB::rollBack();
-            Log::error("Error uploading commercial record: " . $e->getMessage());
+            Log::error("Error uploading commercial record: " . $e->getMessage(), [
+                'user_id' => $userId,
+                'trace' => $e->getTraceAsString()
+            ]);
             
-            return [
-                'success' => false,
-                'message' => __('messages.commercial_record_upload_failed'),
-                'error' => $e->getMessage()
-            ];
+            return ResponseHelper::error(
+                __('messages.commercial_record_upload_failed'),
+                null,
+                ['error_type' => 'system_error']
+            );
         }
     }
     
@@ -480,16 +555,16 @@ class FactoryAuthService
      * Request password reset for an admin.
      *
      * @param array $credentials
-     * @return array
+     * @return JsonResponse
      */
-    public function forgotPassword(array $credentials): array
+    public function forgotPassword(array $credentials): JsonResponse
     {
         try {
             // Validate email exists
             $user = FactoryUser::where('email', $credentials['email'])->first();
                 
             if (!$user) {
-                throw ValidationException::withMessages([
+                return ResponseHelper::validationError([
                     'email' => [__('messages.user_not_found')]
                 ]);
             }
@@ -501,31 +576,24 @@ class FactoryAuthService
                 // If we get here, it means no exception was thrown, so the email was sent successfully
                 Log::info("Password reset link sent successfully to: {$credentials['email']}");
                 
-                return [
-                    'success' => true, // Force success to true
-                    'message' => __('messages.password_reset_link_sent'),
-                    'email' => $user->email
-                ];
+                return ResponseHelper::success(
+                    __('messages.password_reset_link_sent'),
+                    ['email' => $user->email]
+                );
             } catch (Exception $e) {
                 Log::error("Failed to send password reset email: " . $e->getMessage());
                 
-                return [
-                    'success' => false,
-                    'message' => __('messages.password_reset_link_failed'),
-                    'email' => $user->email,
-                    'error' => $e->getMessage()
-                ];
+                return ResponseHelper::error(
+                    __('messages.password_reset_link_failed'),
+                    ['email' => $user->email]
+                );
             }
         } catch (ValidationException $e) {
-            throw $e;
+            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
             Log::error("Error in forgotPassword: " . $e->getMessage());
             
-            return [
-                'success' => false,
-                'message' => __('messages.password_reset_request_failed'),
-                'error' => $e->getMessage()
-            ];
+            return ResponseHelper::error(__('messages.password_reset_request_failed'));
         }
     }
     
@@ -533,9 +601,9 @@ class FactoryAuthService
      * Reset factory user password.
      *
      * @param array $data
-     * @return array
+     * @return JsonResponse
      */
-    public function resetPassword(array $data): array
+    public function resetPassword(array $data): JsonResponse
     {
         try {
             // Reset password using the common service
@@ -545,18 +613,15 @@ class FactoryAuthService
             $isSuccessMessage = str_contains($result['message'] ?? '', 'تم إعادة تعيين') || 
                                str_contains($result['message'] ?? '', 'reset successfully');
             
-            return [
-                'success' => $isSuccessMessage, 
-                'message' => $result['message']
-            ];
+            if ($isSuccessMessage) {
+                return ResponseHelper::success($result['message'] ?? __('messages.password_reset_success'));
+            } else {
+                return ResponseHelper::error($result['message'] ?? __('messages.password_reset_failed'));
+            }
         } catch (Exception $e) {
             Log::error("Error in resetPassword: " . $e->getMessage());
             
-            return [
-                'success' => false,
-                'message' => __('messages.password_reset_failed'),
-                'error' => $e->getMessage()
-            ];
+            return ResponseHelper::error(__('messages.password_reset_failed'));
         }
     }
     
@@ -565,14 +630,14 @@ class FactoryAuthService
      *
      * @param FactoryUser $user
      * @param array $data
-     * @return array
+     * @return JsonResponse
      */
-    public function changePassword(FactoryUser $user, array $data): array
+    public function changePassword(FactoryUser $user, array $data): JsonResponse
     {
         try {
             // Verify old password
             if (!Hash::check($data['old_password'], $user->password)) {
-                throw ValidationException::withMessages([
+                return ResponseHelper::validationError([
                     'old_password' => [__('messages.current_password_incorrect')]
                 ]);
             }
@@ -581,18 +646,16 @@ class FactoryAuthService
             $user->password = Hash::make($data['new_password']);
             $user->save();
             
-            return [
-                'success' => true,
-                'message' => __('messages.password_changed'),
-            ];
+            return ResponseHelper::success(__('messages.password_changed'));
         } catch (ValidationException $e) {
-            throw $e;
+            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            return [
-                'success' => false,
-                'message' => __('messages.password_change_failed'),
-                'error' => $e->getMessage()
-            ];
+            Log::error("Error changing password: " . $e->getMessage(), [
+                'user_id' => $user->id,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(__('messages.password_change_failed'));
         }
     }
     
@@ -600,11 +663,10 @@ class FactoryAuthService
      * Update user profile.
      *
      * @param FactoryUser $user
-     * @param array $userData
-     * @param array|null $factoryData
-     * @return array
+     * @param array $validatedData
+     * @return JsonResponse
      */
-    public function updateProfile(FactoryUser $user, array $validatedData): array
+    public function updateProfile(FactoryUser $user, array $validatedData): JsonResponse
     {
         try {
             DB::beginTransaction();
@@ -663,26 +725,24 @@ class FactoryAuthService
             // Refresh the user with factory
             $user = $user->fresh(['factory']);
             
-            return [
-                'success' => true,
-                'user' => $user,
-                'factory' => $user->factory,
-                'message' => __('messages.profile_updated'),
-            ];
+            return ResponseHelper::success(
+                __('messages.profile_updated'),
+                [
+                    'user' => new FactoryUserResource($user),
+                    'factory' => $user->factory ? new FactoryResource($user->factory) : null
+                ]
+            );
         } catch (ValidationException $e) {
             DB::rollBack();
-            throw $e;
+            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
             DB::rollBack();
             Log::error('Error updating profile: ' . $e->getMessage(), [
-                'user_id' => $user->id
+                'user_id' => $user->id,
+                'trace' => $e->getTraceAsString()
             ]);
             
-            return [
-                'success' => false,
-                'message' => __('messages.profile_update_failed'),
-                'error' => $e->getMessage()
-            ];
+            return ResponseHelper::error(__('messages.profile_update_failed'));
         }
     }
     
@@ -690,9 +750,9 @@ class FactoryAuthService
      * Delete user account.
      *
      * @param FactoryUser $user
-     * @return array
+     * @return JsonResponse
      */
-    public function deleteAccount(FactoryUser $user): array
+    public function deleteAccount(FactoryUser $user): JsonResponse
     {
         try {
             DB::beginTransaction();
@@ -708,10 +768,7 @@ class FactoryAuthService
                 
                 if ($hasActiveShipments) {
                     DB::rollBack();
-                    return [
-                        'success' => false,
-                        'message' => __('messages.cannot_delete_with_active_shipments')
-                    ];
+                    return ResponseHelper::error(__('messages.cannot_delete_with_active_shipments'));
                 }
                 
                 // Delete factory (cascade delete will handle related records)
@@ -723,32 +780,37 @@ class FactoryAuthService
             
             DB::commit();
             
-            return [
-                'success' => true,
-                'message' => __('messages.account_deleted'),
-            ];
+            return ResponseHelper::success(__('messages.account_deleted'));
         } catch (Exception $e) {
             DB::rollBack();
-            return [
-                'success' => false,
-                'message' => __('messages.account_deletion_failed'),
-                'error' => $e->getMessage()
-            ];
+            Log::error("Error deleting account: " . $e->getMessage(), [
+                'user_id' => $user->id,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(__('messages.account_deletion_failed'));
         }
     }
     
     /**
      * Add a new address for a factory.
      *
-     * @param Factory $factory
+     * @param FactoryUser $user
      * @param array $addressData
-     * @return array
+     * @return JsonResponse
      */
-    public function addFactoryAddress(Factory $factory, array $addressData): array
+    public function addFactoryAddress(FactoryUser $user, array $addressData): JsonResponse
     {
         try {
             DB::beginTransaction();
             
+            // Check if user has a factory
+            if (!$user->factory) {
+                DB::rollBack();
+                return ResponseHelper::error(__('messages.no_factory_associated'));
+            }
+            
+            $factory = $user->factory;
             $addressData['factory_id'] = $factory->id;
             
             // Check if this is marked as main address
@@ -767,30 +829,32 @@ class FactoryAuthService
             
             DB::commit();
             
-            return [
-                'success' => true,
-                'address' => $address,
-                'message' => __('messages.address_added'),
-            ];
+            return ResponseHelper::success(
+                __('messages.address_added'),
+                ['address' => new FactoryAddressResource($address)]
+            );
         } catch (Exception $e) {
             DB::rollBack();
-            return [
-                'success' => false,
-                'message' => __('messages.address_add_failed'),
-                'error' => $e->getMessage()
-            ];
+            Log::error("Error adding factory address: " . $e->getMessage(), [
+                'user_id' => $user->id,
+                'factory_id' => $user->factory->id ?? null,
+                'address_data' => $addressData,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(__('messages.address_add_failed'));
         }
     }
     
-    /**
+   /**
      * Update a factory address.
      *
-     * @param Factory $factory
+     * @param FactoryUser $user
      * @param int $addressId
      * @param array $addressData
-     * @return array
+     * @return JsonResponse
      */
-    public function updateFactoryAddress(FactoryUser $user, int $addressId, array $addressData): array
+    public function updateFactoryAddress(FactoryUser $user, int $addressId, array $addressData): JsonResponse
     {
         try {
             DB::beginTransaction();
@@ -798,10 +862,7 @@ class FactoryAuthService
             // Check if user has a factory
             if (!$user->factory) {
                 DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => __('messages.no_factory_associated')
-                ];
+                return ResponseHelper::error(__('messages.no_factory_associated'));
             }
             
             $factory = $user->factory;
@@ -812,10 +873,7 @@ class FactoryAuthService
                 
             if (!$address) {
                 DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => __('messages.address_not_found')
-                ];
+                return ResponseHelper::error(__('messages.address_not_found'));
             }
             
             // Check if this is being set as main address
@@ -830,24 +888,20 @@ class FactoryAuthService
             
             DB::commit();
             
-            return [
-                'success' => true,
-                'address' => $address,
-                'message' => __('messages.address_updated'),
-            ];
+            return ResponseHelper::success(
+                __('messages.address_updated'),
+                ['address' => new FactoryAddressResource($address)]
+            );
         } catch (Exception $e) {
             DB::rollBack();
             Log::error('Error updating factory address: ' . $e->getMessage(), [
                 'user_id' => $user->id,
                 'factory_id' => $user->factory->id ?? null,
-                'address_id' => $addressId
+                'address_id' => $addressId,
+                'trace' => $e->getTraceAsString()
             ]);
             
-            return [
-                'success' => false,
-                'message' => __('messages.address_update_failed'),
-                'error' => $e->getMessage()
-            ];
+            return ResponseHelper::error(__('messages.address_update_failed'));
         }
     }
     
@@ -855,14 +909,22 @@ class FactoryAuthService
     /**
      * Delete a factory address.
      *
-     * @param Factory $factory
+     * @param FactoryUser $user
      * @param int $addressId
-     * @return array
+     * @return JsonResponse
      */
-    public function deleteFactoryAddress(Factory $factory, int $addressId): array
+    public function deleteFactoryAddress(FactoryUser $user, int $addressId): JsonResponse
     {
         try {
             DB::beginTransaction();
+            
+            // Check if user has a factory
+            if (!$user->factory) {
+                DB::rollBack();
+                return ResponseHelper::error(__('messages.no_factory_associated'));
+            }
+            
+            $factory = $user->factory;
             
             $address = FactoryAddress::where('id', $addressId)
                 ->where('factory_id', $factory->id)
@@ -870,10 +932,7 @@ class FactoryAuthService
                 
             if (!$address) {
                 DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => __('messages.address_not_found')
-                ];
+                return ResponseHelper::error(__('messages.address_not_found'));
             }
             
             // Check if this is the main address
@@ -894,29 +953,137 @@ class FactoryAuthService
             
             DB::commit();
             
-            return [
-                'success' => true,
-                'message' => __('messages.address_deleted'),
-                'new_main_address_id' => $wasMain && isset($newMainAddress) ? $newMainAddress->id : null,
-            ];
+            return ResponseHelper::success(
+                __('messages.address_deleted'),
+                ['new_main_address_id' => $wasMain && isset($newMainAddress) ? $newMainAddress->id : null]
+            );
         } catch (Exception $e) {
             DB::rollBack();
-            return [
-                'success' => false,
-                'message' => __('messages.address_deletion_failed'),
-                'error' => $e->getMessage()
-            ];
+            Log::error("Error deleting factory address: " . $e->getMessage(), [
+                'user_id' => $user->id,
+                'factory_id' => $user->factory->id ?? null,
+                'address_id' => $addressId,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(__('messages.address_deletion_failed'));
         }
     }
     
+/**
+ * Get a specific factory address by ID.
+ *
+ * @param FactoryUser $user
+ * @param int $addressId
+ * @return JsonResponse
+ */
+public function getFactoryAddressById(FactoryUser $user, int $addressId): JsonResponse
+{
+    try {
+        // Check if user has a factory
+        if (!$user->factory) {
+            return ResponseHelper::error(
+                __('messages.no_factory_associated'),
+                null,
+                ['error_type' => 'no_factory_associated']
+            );
+        }
+        
+        $factory = $user->factory;
+        
+        // Find the address
+        $address = FactoryAddress::where('id', $addressId)
+            ->where('factory_id', $factory->id)
+            ->with('city')
+            ->first();
+            
+        if (!$address) {
+            return ResponseHelper::error(
+                __('messages.address_not_found'),
+                null,
+                ['error_type' => 'address_not_found']
+            );
+        }
+        
+        return ResponseHelper::success(
+            __('messages.address_fetched_successfully'),
+            ['address' => new FactoryAddressResource($address)]
+        );
+    } catch (Exception $e) {
+        Log::error("Error fetching factory address: " . $e->getMessage(), [
+            'user_id' => $user->id,
+            'factory_id' => $user->factory->id ?? null,
+            'address_id' => $addressId,
+            'trace' => $e->getTraceAsString()
+        ]);
+        
+        return ResponseHelper::error(
+            __('messages.address_fetch_failed'),
+            null,
+            ['error_type' => 'address_fetch_failed']
+        );
+    }
+}
+
+/**
+ * Get all addresses for the authenticated user's factory.
+ *
+ * @param FactoryUser $user
+ * @return JsonResponse
+ */
+public function getAuthFactoryAddresses(FactoryUser $user): JsonResponse
+{
+    try {
+        // Check if user has a factory
+        if (!$user->factory) {
+            return ResponseHelper::error(
+                __('messages.no_factory_associated'),
+                null,
+                ['error_type' => 'no_factory_associated']
+            );
+        }
+        
+        $factory = $user->factory;
+        
+        // Get all addresses for the factory with city relationship
+        $addresses = FactoryAddress::where('factory_id', $factory->id)
+            ->with('city')
+            ->get();
+            
+        // Find the main address
+        $mainAddress = $addresses->where('is_main', true)->first();
+        
+        return ResponseHelper::success(
+            __('messages.factory_addresses_fetched'),
+            [
+                'addresses' => FactoryAddressResource::collection($addresses),
+                'main_address' => $mainAddress ? new FactoryAddressResource($mainAddress) : null,
+                'count' => $addresses->count()
+            ]
+        );
+    } catch (Exception $e) {
+        Log::error("Error fetching factory addresses: " . $e->getMessage(), [
+            'user_id' => $user->id,
+            'factory_id' => $user->factory->id ?? null,
+            'trace' => $e->getTraceAsString()
+        ]);
+        
+        return ResponseHelper::error(
+            __('messages.factory_addresses_fetch_failed'),
+            null,
+            ['error_type' => 'factory_addresses_fetch_failed']
+        );
+    }
+}
+
     /**
      * Register a new employee for a factory.
      *
      * @param FactoryUser $admin Admin user creating the employee
      * @param EmployeeRequest $request The validated request
-     * @return array
+     * @return JsonResponse
      */
-    public function registerEmployee(FactoryUser $admin, EmployeeRequest $request): array
+    public function registerEmployee(FactoryUser $admin, EmployeeRequest $request): JsonResponse
     {
         try {
             DB::beginTransaction();
@@ -924,26 +1091,19 @@ class FactoryAuthService
             // Verify admin is a factory admin
             if (!$admin->is_admin || !$admin->factory) {
                 DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => __('messages.no_permission_create_employees')
-                ];
+                return ResponseHelper::error(__('messages.no_permission_create_employees'));
             }
             
             // Check if factory is active
             if (!$admin->factory->active_status) {
                 DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => __('messages.factory_not_active')
-                ];
+                return ResponseHelper::error(__('messages.factory_not_active'));
             }
+            
+            // Check if factory is verified
             if (!$admin->is_verified) {
                 DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => __('messages.factory_not_verified')
-                ];
+                return ResponseHelper::error(__('messages.factory_not_verified'));
             }
             
             // Extract validated data from request
@@ -964,29 +1124,30 @@ class FactoryAuthService
             
             DB::commit();
             
-            return [
-                'success' => true,
-                'user' => $employee,
-                'message' => __('messages.employee_created'),
-            ];
+            return ResponseHelper::success(
+                __('messages.employee_created'),
+                ['user' => new FactoryUserResource($employee)]
+            );
         } catch (Exception $e) {
             DB::rollBack();
-            return [
-                'success' => false,
-                'message' => __('messages.employee_creation_failed'),
-                'error' => $e->getMessage()
-            ];
+            Log::error("Error registering employee: " . $e->getMessage(), [
+                'admin_id' => $admin->id,
+                'factory_id' => $admin->factory->id ?? null,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(__('messages.employee_creation_failed'));
         }
     }
     
-/**
+    /**
      * Delete an employee account.
      *
      * @param FactoryUser $admin Admin user deleting the employee
      * @param int $employeeId Employee ID to delete
-     * @return array
+     * @return JsonResponse
      */
-    public function deleteEmployee(FactoryUser $admin, int $employeeId): array
+    public function deleteEmployee(FactoryUser $admin, int $employeeId): JsonResponse
     {
         try {
             DB::beginTransaction();
@@ -994,10 +1155,7 @@ class FactoryAuthService
             // Verify admin is a factory admin
             if (!$admin->is_admin || !$admin->factory) {
                 DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => __('messages.no_permission_delete_employees')
-                ];
+                return ResponseHelper::error(__('messages.no_permission_delete_employees'));
             }
             
             // Find employee
@@ -1008,10 +1166,7 @@ class FactoryAuthService
                 
             if (!$employee) {
                 DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => __('messages.employee_not_found')
-                ];
+                return ResponseHelper::error(__('messages.employee_not_found'));
             }
                 
             // Delete employee
@@ -1019,17 +1174,17 @@ class FactoryAuthService
             
             DB::commit();
             
-            return [
-                'success' => true,
-                'message' => __('messages.employee_deleted'),
-            ];
+            return ResponseHelper::success(__('messages.employee_deleted'));
         } catch (Exception $e) {
             DB::rollBack();
-            return [
-                'success' => false,
-                'message' => __('messages.employee_deletion_failed'),
-                'error' => $e->getMessage()
-            ];
+            Log::error("Error deleting employee: " . $e->getMessage(), [
+                'admin_id' => $admin->id,
+                'factory_id' => $admin->factory->id ?? null,
+                'employee_id' => $employeeId,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(__('messages.employee_deletion_failed'));
         }
     }
 
@@ -1037,33 +1192,32 @@ class FactoryAuthService
      * Get employee list for a factory.
      *
      * @param FactoryUser $admin Admin user
-     * @return array
+     * @return JsonResponse
      */
-    public function getEmployees(FactoryUser $admin): array
+    public function getEmployees(FactoryUser $admin): JsonResponse
     {
         try {
             // Verify admin is a factory admin
             if (!$admin->is_admin || !$admin->factory) {
-                return [
-                    'success' => false,
-                    'message' => __('messages.no_permission_view_employees')
-                ];
+                return ResponseHelper::error(__('messages.no_permission_view_employees'));
             }
             
             $employees = FactoryUser::where('factory_id', $admin->factory->id)
                 ->where('is_admin', false)
                 ->get();
                 
-            return [
-                'success' => true,
-                'employees' => $employees,
-            ];
+            return ResponseHelper::success(
+                __('messages.employees_fetched'), 
+                ['employees' => FactoryUserResource::collection($employees)]
+            );
         } catch (Exception $e) {
-            return [
-                'success' => false,
-                'message' => __('messages.employees_fetch_failed'),
-                'error' => $e->getMessage()
-            ];
+            Log::error("Error fetching employees: " . $e->getMessage(), [
+                'admin_id' => $admin->id,
+                'factory_id' => $admin->factory->id ?? null,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(__('messages.employees_fetch_failed'));
         }
     }
 
@@ -1073,9 +1227,9 @@ class FactoryAuthService
      * @param FactoryUser $admin Admin user updating the employee
      * @param int $employeeId Employee ID to update
      * @param array $userData New user data
-     * @return array
+     * @return JsonResponse
      */
-    public function updateEmployee(FactoryUser $admin, int $employeeId, array $userData): array
+    public function updateEmployee(FactoryUser $admin, int $employeeId, array $userData): JsonResponse
     {
         try {
             DB::beginTransaction();
@@ -1083,10 +1237,7 @@ class FactoryAuthService
             // Verify admin is a factory admin
             if (!$admin->is_admin || !$admin->factory) {
                 DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => __('messages.no_permission_update_employee')
-                ];
+                return ResponseHelper::error(__('messages.no_permission_update_employee'));
             }
             
             // Find employee
@@ -1097,10 +1248,7 @@ class FactoryAuthService
                 
             if (!$employee) {
                 DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => __('messages.employee_not_found')
-                ];
+                return ResponseHelper::error(__('messages.employee_not_found'));
             }
                 
             // Check username uniqueness if changed
@@ -1140,21 +1288,23 @@ class FactoryAuthService
             
             DB::commit();
             
-            return [
-                'success' => true,
-                'user' => $employee,
-                'message' => __('messages.employee_updated'),
-            ];
+            return ResponseHelper::success(
+                __('messages.employee_updated'),
+                ['user' => new FactoryUserResource($employee)]
+            );
         } catch (ValidationException $e) {
             DB::rollBack();
-            throw $e;
+            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
             DB::rollBack();
-            return [
-                'success' => false,
-                'message' => __('messages.employee_update_failed'),
-                'error' => $e->getMessage()
-            ];
+            Log::error("Error updating employee: " . $e->getMessage(), [
+                'admin_id' => $admin->id,
+                'factory_id' => $admin->factory->id ?? null,
+                'employee_id' => $employeeId,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(__('messages.employee_update_failed'));
         }
     }
 
@@ -1164,9 +1314,9 @@ class FactoryAuthService
      * @param FactoryUser $admin Admin user
      * @param int $employeeId Employee ID
      * @param bool $active Active status
-     * @return array
+     * @return JsonResponse
      */
-    public function setEmployeeActiveStatus(FactoryUser $admin, int $employeeId, bool $active): array
+    public function setEmployeeActiveStatus(FactoryUser $admin, int $employeeId, bool $active): JsonResponse
     {
         try {
             DB::beginTransaction();
@@ -1174,10 +1324,7 @@ class FactoryAuthService
             // Verify admin is a factory admin
             if (!$admin->is_admin || !$admin->factory) {
                 DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => __('messages.no_permission_change_employee_status')
-                ];
+                return ResponseHelper::error(__('messages.no_permission_change_employee_status'));
             }
             
             // Find employee
@@ -1188,10 +1335,7 @@ class FactoryAuthService
                 
             if (!$employee) {
                 DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => __('messages.employee_not_found')
-                ];
+                return ResponseHelper::error(__('messages.employee_not_found'));
             }
                 
             // Update status
@@ -1205,18 +1349,21 @@ class FactoryAuthService
             
             DB::commit();
             
-            return [
-                'success' => true,
-                'user' => $employee,
-                'message' => $active ? __('messages.employee_activated') : __('messages.employee_deactivated'),
-            ];
+            return ResponseHelper::success(
+                $active ? __('messages.employee_activated') : __('messages.employee_deactivated'),
+                ['user' => new FactoryUserResource($employee)]
+            );
         } catch (Exception $e) {
             DB::rollBack();
-            return [
-                'success' => false,
-                'message' => __('messages.employee_status_update_failed'),
-                'error' => $e->getMessage()
-            ];
+            Log::error("Error setting employee active status: " . $e->getMessage(), [
+                'admin_id' => $admin->id,
+                'factory_id' => $admin->factory->id ?? null,
+                'employee_id' => $employeeId,
+                'active' => $active,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(__('messages.employee_status_update_failed'));
         }
     }
 
@@ -1224,17 +1371,14 @@ class FactoryAuthService
      * Get factory verification status.
      *
      * @param FactoryUser $user Factory user
-     * @return array
+     * @return JsonResponse
      */
-    public function getVerificationStatus(FactoryUser $user): array
+    public function getVerificationStatus(FactoryUser $user): JsonResponse
     {
         try {
             // Check if user has factory
             if (!$user->factory) {
-                return [
-                    'success' => false,
-                    'message' => __('messages.no_factory_associated')
-                ];
+                return ResponseHelper::error(__('messages.no_factory_associated'));
             }
             
             // Get commercial records
@@ -1258,20 +1402,24 @@ class FactoryAuthService
                 $verificationMessage = __('messages.commercial_record_under_review');
             }
             
-            return [
-                'success' => true,
-                'is_activated' => $isActivated,
-                'is_verified' => $isVerified,
-                'has_commercial_records' => !$commercialRecords->isEmpty(),
-                'commercial_records' => $commercialRecords,
-                'verification_message' => $verificationMessage,
-            ];
+            return ResponseHelper::success(
+                __('messages.verification_status'),
+                [
+                    'is_activated' => $isActivated,
+                    'is_verified' => $isVerified,
+                    'has_commercial_records' => !$commercialRecords->isEmpty(),
+                    'commercial_records' => FactoryFileResource::collection($commercialRecords),
+                    'verification_message' => $verificationMessage,
+                ]
+            );
         } catch (Exception $e) {
-            return [
-                'success' => false,
-                'message' => __('messages.verification_status_fetch_failed'),
-                'error' => $e->getMessage()
-            ];
+            Log::error("Error fetching verification status: " . $e->getMessage(), [
+                'user_id' => $user->id,
+                'factory_id' => $user->factory->id ?? null,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(__('messages.verification_status_fetch_failed'));
         }
     }
 
@@ -1279,17 +1427,14 @@ class FactoryAuthService
      * Get factory profile with all related data.
      *
      * @param FactoryUser $user Factory user
-     * @return array
+     * @return JsonResponse
      */
-    public function getFactoryProfile(FactoryUser $user): array
+    public function getFactoryProfile(FactoryUser $user): JsonResponse
     {
         try {
             // Check if user has factory
             if (!$user->factory) {
-                return [
-                    'success' => false,
-                    'message' => __('messages.no_factory_associated')
-                ];
+                return ResponseHelper::error(__('messages.no_factory_associated'));
             }
             
             // Load factory with addresses
@@ -1310,25 +1455,66 @@ class FactoryAuthService
             }
             
             // Get verification status
-            $verificationStatus = $this->getVerificationStatus($user);
+            $verificationStatus = $this->getVerificationStatusData($user);
             
-            return [
-                'success' => true,
-                'user' => $user,
-                'factory' => $factory,
-                'addresses' => $factory->addresses,
-                'main_address' => $factory->addresses->where('is_main', true)->first(),
-                'commercial_records' => $commercialRecords,
-                'employees' => $employees,
-                'verification_status' => $verificationStatus,
-            ];
+            return ResponseHelper::success(__('messages.profile_fetched'), [
+                'user' => new FactoryUserResource($user),
+                'factory' => new FactoryResource($factory),
+                'addresses' => FactoryAddressResource::collection($factory->addresses),
+                'main_address' => $factory->addresses->where('is_main', true)->first() ? 
+                    new FactoryAddressResource($factory->addresses->where('is_main', true)->first()) : 
+                    null,
+                'commercial_records' => FactoryFileResource::collection($commercialRecords),
+                'employees' => !empty($employees) ? 
+                    FactoryUserResource::collection($employees) : 
+                    null,
+                'verification_status' => $verificationStatus
+            ]);
         } catch (Exception $e) {
-            return [
-                'success' => false,
-                'message' => __('messages.profile_fetch_failed'),
-                'error' => $e->getMessage()
-            ];
+            Log::error("Error fetching factory profile: " . $e->getMessage(), [
+                'user_id' => $user->id,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(__('messages.profile_fetch_failed'));
         }
+    }
+    
+    /**
+     * Get verification status data without JsonResponse wrapping.
+     *
+     * @param FactoryUser $user
+     * @return array
+     */
+    private function getVerificationStatusData(FactoryUser $user): array
+    {
+        // Get commercial records
+        $commercialRecords = FactoryFile::where('factory_user_id', $user->id)
+            ->where('file_type', 'commercial_record')
+            ->get();
+        
+        // Check if factory is activated
+        $isActivated = $user->factory->active_status;
+        
+        // Check if user is verified
+        $isVerified = $user->is_verified;
+        
+        // Get verification message
+        $verificationMessage = '';
+        if ($isActivated && $isVerified) {
+            $verificationMessage = __('messages.factory_and_account_verified');
+        } elseif ($commercialRecords->isEmpty()) {
+            $verificationMessage = __('messages.upload_commercial_record_required');
+        } else {
+            $verificationMessage = __('messages.commercial_record_under_review');
+        }
+        
+        return [
+            'is_activated' => $isActivated,
+            'is_verified' => $isVerified,
+            'has_commercial_records' => !$commercialRecords->isEmpty(),
+            'verification_message' => $verificationMessage,
+        ];
     }
 
     /**
@@ -1338,9 +1524,9 @@ class FactoryAuthService
      * @param int $factoryId Factory ID to verify
      * @param bool $approved Approval status
      * @param string|null $notes Rejection notes if not approved
-     * @return array
+     * @return JsonResponse
      */
-    public function verifyFactory(int $factoryId, bool $approved, ?string $notes = null): array
+    public function verifyFactory(int $factoryId, bool $approved, ?string $notes = null): JsonResponse
     {
         try {
             DB::beginTransaction();
@@ -1350,10 +1536,7 @@ class FactoryAuthService
             
             if (!$factory) {
                 DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => __('messages.factory_not_found')
-                ];
+                return ResponseHelper::error(__('messages.factory_not_found'));
             }
             
             // Find admin user
@@ -1361,10 +1544,7 @@ class FactoryAuthService
             
             if (!$admin) {
                 DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => __('messages.factory_admin_not_found')
-                ];
+                return ResponseHelper::error(__('messages.factory_admin_not_found'));
             }
             
             if ($approved) {
@@ -1401,19 +1581,22 @@ class FactoryAuthService
             
             DB::commit();
             
-            return [
-                'success' => true,
-                'factory' => $factory,
-                'admin' => $admin,
-                'message' => $approved ? __('messages.factory_verified') : __('messages.factory_verification_rejected'),
-            ];
+            return ResponseHelper::success(
+                $approved ? __('messages.factory_verified') : __('messages.factory_verification_rejected'),
+                [
+                    'factory' => new FactoryResource($factory),
+                    'admin' => new FactoryUserResource($admin)
+                ]
+            );
         } catch (Exception $e) {
             DB::rollBack();
-            return [
-                'success' => false,
-                'message' => __('messages.verification_process_failed'),
-                'error' => $e->getMessage()
-            ];
+            Log::error("Error verifying factory: " . $e->getMessage(), [
+                'factory_id' => $factoryId,
+                'approved' => $approved,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(__('messages.verification_process_failed'));
         }
     }
 
@@ -1497,9 +1680,9 @@ class FactoryAuthService
      *
      * @param int $userId User ID to block
      * @param string|null $reason Block reason
-     * @return array
+     * @return JsonResponse
      */
-    public function blockFactoryUser(int $userId, ?string $reason = null): array
+    public function blockFactoryUser(int $userId, ?string $reason = null): JsonResponse
     {
         try {
             DB::beginTransaction();
@@ -1509,10 +1692,7 @@ class FactoryAuthService
             
             if (!$user) {
                 DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => __('messages.user_not_found')
-                ];
+                return ResponseHelper::error(__('messages.user_not_found'));
             }
             
             // Block user
@@ -1528,18 +1708,19 @@ class FactoryAuthService
             
             DB::commit();
             
-            return [
-                'success' => true,
-                'user' => $user,
-                'message' => __('messages.user_blocked_success'),
-            ];
+            return ResponseHelper::success(
+                __('messages.user_blocked_success'),
+                ['user' => new FactoryUserResource($user)]
+            );
         } catch (Exception $e) {
             DB::rollBack();
-            return [
-                'success' => false,
-                'message' => __('messages.user_block_failed'),
-                'error' => $e->getMessage()
-            ];
+            Log::error("Error blocking factory user: " . $e->getMessage(), [
+                'user_id' => $userId,
+                'reason' => $reason,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(__('messages.user_block_failed'));
         }
     }
 
@@ -1548,9 +1729,9 @@ class FactoryAuthService
      * Admin dashboard use only.
      *
      * @param int $userId User ID to unblock
-     * @return array
+     * @return JsonResponse
      */
-    public function unblockFactoryUser(int $userId): array
+    public function unblockFactoryUser(int $userId): JsonResponse
     {
         try {
             DB::beginTransaction();
@@ -1560,10 +1741,7 @@ class FactoryAuthService
             
             if (!$user) {
                 DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => __('messages.user_not_found')
-                ];
+                return ResponseHelper::error(__('messages.user_not_found'));
             }
             
             // Unblock user
@@ -1576,18 +1754,18 @@ class FactoryAuthService
             
             DB::commit();
             
-            return [
-                'success' => true,
-                'user' => $user,
-                'message' => __('messages.user_unblocked_success'),
-            ];
+            return ResponseHelper::success(
+                __('messages.user_unblocked_success'),
+                ['user' => new FactoryUserResource($user)]
+            );
         } catch (Exception $e) {
             DB::rollBack();
-            return [
-                'success' => false,
-                'message' => __('messages.user_unblock_failed'),
-                'error' => $e->getMessage()
-            ];
+            Log::error("Error unblocking factory user: " . $e->getMessage(), [
+                'user_id' => $userId,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(__('messages.user_unblock_failed'));
         }
     }
 
@@ -1595,16 +1773,13 @@ class FactoryAuthService
      * Get factory statistics.
      *
      * @param FactoryUser $user
-     * @return array
+     * @return JsonResponse
      */
-    public function getFactoryStatistics(FactoryUser $user): array
+    public function getFactoryStatistics(FactoryUser $user): JsonResponse
     {
         try {
             if (!$user->is_admin || !$user->factory) {
-                return [
-                    'success' => false,
-                    'message' => __('messages.no_permission_view_factory_statistics')
-                ];
+                return ResponseHelper::error(__('messages.no_permission_view_factory_statistics'));
             }
             
             $factory = $user->factory;
@@ -1622,21 +1797,25 @@ class FactoryAuthService
                 ->limit(10)
                 ->get();
             
-            return [
-                'success' => true,
-                'factory' => $factory,
-                'stats' => [
-                    'total_employees' => $totalEmployees,
-                    'total_addresses' => $totalAddresses,
-                ],
-                'recent_activities' => $recentActivities,
-            ];
+            return ResponseHelper::success(
+                __('messages.factory_statistics_fetched'),
+                [
+                    'factory' => new FactoryResource($factory),
+                    'stats' => [
+                        'total_employees' => $totalEmployees,
+                        'total_addresses' => $totalAddresses,
+                    ],
+                    'recent_activities' => $recentActivities,
+                ]
+            );
         } catch (Exception $e) {
-            return [
-                'success' => false,
-                'message' => __('messages.factory_statistics_fetch_failed'),
-                'error' => $e->getMessage()
-            ];
+            Log::error("Error fetching factory statistics: " . $e->getMessage(), [
+                'user_id' => $user->id,
+                'factory_id' => $user->factory->id ?? null,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(__('messages.factory_statistics_fetch_failed'));
         }
     }
 }

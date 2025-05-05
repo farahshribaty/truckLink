@@ -3,12 +3,16 @@
 namespace App\Services\Admin;
 
 use App\Models\User;
+use App\Helpers\ResponseHelper;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use App\Notifications\AdminPasswordResetNotification;
+use Illuminate\Http\JsonResponse;
+use App\Http\Resources\Admin\AdminResource;
+use Exception;
 
 class AdminAuthService
 {
@@ -17,9 +21,9 @@ class AdminAuthService
      *
      * @param string $email
      * @param string $password
-     * @return array
+     * @return JsonResponse
      */
-    public function login(string $email, string $password): array
+    public function login(string $email, string $password): JsonResponse
     {
         // Find the user by email
         $user = User::where('email', $email)
@@ -28,18 +32,20 @@ class AdminAuthService
         
         // Check if user exists and password is correct
         if (!$user || !Hash::check($password, $user->password)) {
-            return [
-                'success' => false,
-                'message' => __('messages.invalid_credentials')
-            ];
+            return ResponseHelper::error(
+                __('messages.invalid_credentials'),
+                null,
+                ['error_type' => 'invalid_credentials']
+            );
         }
         
         // Check if user is active
         if (!$user->is_active) {
-            return [
-                'success' => false,
-                'message' => __('messages.account_inactive')
-            ];
+            return ResponseHelper::error(
+                __('messages.account_inactive'),
+                null,
+                ['error_type' => 'account_inactive']
+            );
         }
         
         try {
@@ -52,20 +58,23 @@ class AdminAuthService
             // Update last login time
             $user->updateLastLogin();
             
-            return [
-                'success' => true,
-                'user' => $user,
-                'token' => $token,
-                'message' => __('messages.login_success')
-            ];
-        } catch (\Exception $e) {
-            Log::error('Admin login error: ' . $e->getMessage());
+            return ResponseHelper::success(
+                __('messages.login_success'),
+                [
+                    'user' => new AdminResource($user),
+                    'token' => $token
+                ]
+            );
+        } catch (Exception $e) {
+            Log::error('Admin login error: ' . $e->getMessage(), [
+                'email' => $email,
+                'trace' => $e->getTraceAsString()
+            ]);
             
-            return [
-                'success' => false,
-                'message' => __('messages.login_error'),
-                'debug' => config('app.debug') ? $e->getMessage() : null
-            ];
+            return ResponseHelper::error(
+                __('messages.login_error'),
+                config('app.debug') ? ['debug' => $e->getMessage()] : null
+            );
         }
     }
     
@@ -73,26 +82,25 @@ class AdminAuthService
      * Logout the current admin.
      *
      * @param User $user
-     * @return array
+     * @return JsonResponse
      */
-    public function logout(User $user): array
+    public function logout(User $user): JsonResponse
     {
         try {
             // Revoke all tokens
             $user->tokens()->delete();
             
-            return [
-                'success' => true,
-                'message' => __('messages.logout_success')
-            ];
-        } catch (\Exception $e) {
-            Log::error('Admin logout error: ' . $e->getMessage());
+            return ResponseHelper::success(__('messages.logout_success'));
+        } catch (Exception $e) {
+            Log::error('Admin logout error: ' . $e->getMessage(), [
+                'user_id' => $user->id,
+                'trace' => $e->getTraceAsString()
+            ]);
             
-            return [
-                'success' => false,
-                'message' => __('messages.logout_error'),
-                'debug' => config('app.debug') ? $e->getMessage() : null
-            ];
+            return ResponseHelper::error(
+                __('messages.logout_error'),
+                config('app.debug') ? ['debug' => $e->getMessage()] : null
+            );
         }
     }
     
@@ -100,9 +108,9 @@ class AdminAuthService
      * Create a new super admin.
      *
      * @param array $userData
-     * @return array
+     * @return JsonResponse
      */
-    public function createSuperAdmin(array $userData): array
+    public function createSuperAdmin(array $userData): JsonResponse
     {
         try {
             DB::beginTransaction();
@@ -110,10 +118,7 @@ class AdminAuthService
             // Check if email already exists
             if (User::where('email', $userData['email'])->exists()) {
                 DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => __('messages.email_already_used')
-                ];
+                return ResponseHelper::error(__('messages.email_already_used'));
             }
             
             // Hash password
@@ -128,20 +133,21 @@ class AdminAuthService
             
             DB::commit();
             
-            return [
-                'success' => true,
-                'user' => $user,
-                'message' => __('messages.super_admin_created')
-            ];
-        } catch (\Exception $e) {
+            return ResponseHelper::success(
+                __('messages.super_admin_created'),
+                ['user' => new AdminResource($user)]
+            );
+        } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Admin creation error: ' . $e->getMessage());
+            Log::error('Admin creation error: ' . $e->getMessage(), [
+                'user_data' => $userData,
+                'trace' => $e->getTraceAsString()
+            ]);
             
-            return [
-                'success' => false,
-                'message' => __('messages.admin_creation_error'),
-                'debug' => config('app.debug') ? $e->getMessage() : null
-            ];
+            return ResponseHelper::error(
+                __('messages.admin_creation_error'),
+                config('app.debug') ? ['debug' => $e->getMessage()] : null
+            );
         }
     }
     
@@ -150,9 +156,9 @@ class AdminAuthService
      *
      * @param User $user
      * @param array $userData
-     * @return array
+     * @return JsonResponse
      */
-    public function updateProfile(User $user, array $userData): array
+    public function updateProfile(User $user, array $userData): JsonResponse
     {
         try {
             DB::beginTransaction();
@@ -161,10 +167,7 @@ class AdminAuthService
             if (isset($userData['email']) && $userData['email'] !== $user->email) {
                 if (User::where('email', $userData['email'])->exists()) {
                     DB::rollBack();
-                    return [
-                        'success' => false,
-                        'message' => __('messages.email_already_used')
-                    ];
+                    return ResponseHelper::error(__('messages.email_already_used'));
                 }
             }
             
@@ -173,20 +176,22 @@ class AdminAuthService
             
             DB::commit();
             
-            return [
-                'success' => true,
-                'user' => $user->fresh(),
-                'message' => __('messages.profile_updated')
-            ];
-        } catch (\Exception $e) {
+            return ResponseHelper::success(
+                __('messages.profile_updated'),
+                ['user' => new AdminResource($user->fresh())]
+            );
+        } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Admin profile update error: ' . $e->getMessage());
+            Log::error('Admin profile update error: ' . $e->getMessage(), [
+                'user_id' => $user->id,
+                'user_data' => $userData,
+                'trace' => $e->getTraceAsString()
+            ]);
             
-            return [
-                'success' => false,
-                'message' => __('messages.profile_update_error'),
-                'debug' => config('app.debug') ? $e->getMessage() : null
-            ];
+            return ResponseHelper::error(
+                __('messages.profile_update_error'),
+                config('app.debug') ? ['debug' => $e->getMessage()] : null
+            );
         }
     }
     
@@ -196,16 +201,13 @@ class AdminAuthService
      * @param User $user
      * @param string $currentPassword
      * @param string $newPassword
-     * @return array
+     * @return JsonResponse
      */
-    public function changePassword(User $user, string $currentPassword, string $newPassword): array
+    public function changePassword(User $user, string $currentPassword, string $newPassword): JsonResponse
     {
         // Verify current password
         if (!Hash::check($currentPassword, $user->password)) {
-            return [
-                'success' => false,
-                'message' => __('messages.current_password_incorrect')
-            ];
+            return ResponseHelper::error(__('messages.current_password_incorrect'));
         }
         
         try {
@@ -219,18 +221,17 @@ class AdminAuthService
                 $user->tokens()->where('id', '!=', $currentTokenId)->delete();
             }
             
-            return [
-                'success' => true,
-                'message' => __('messages.password_changed')
-            ];
-        } catch (\Exception $e) {
-            Log::error('Admin password change error: ' . $e->getMessage());
+            return ResponseHelper::success(__('messages.password_changed'));
+        } catch (Exception $e) {
+            Log::error('Admin password change error: ' . $e->getMessage(), [
+                'user_id' => $user->id,
+                'trace' => $e->getTraceAsString()
+            ]);
             
-            return [
-                'success' => false,
-                'message' => __('messages.password_change_error'),
-                'debug' => config('app.debug') ? $e->getMessage() : null
-            ];
+            return ResponseHelper::error(
+                __('messages.password_change_error'),
+                config('app.debug') ? ['debug' => $e->getMessage()] : null
+            );
         }
     }
     
@@ -238,9 +239,9 @@ class AdminAuthService
      * Request password reset for an admin.
      *
      * @param string $email
-     * @return array
+     * @return JsonResponse
      */
-    public function forgotPassword(string $email): array
+    public function forgotPassword(string $email): JsonResponse
     {
         try {
             $user = User::where('email', $email)
@@ -248,10 +249,7 @@ class AdminAuthService
                 ->first();
                 
             if (!$user) {
-                return [
-                    'success' => false,
-                    'message' => __('messages.user_not_found')
-                ];
+                return ResponseHelper::error(__('messages.user_not_found'));
             }
             
             $token = Str::random(60);
@@ -270,29 +268,31 @@ class AdminAuthService
                 
                 Log::info("Admin password reset link sent successfully to: {$email}");
                 
-                return [
-                    'success' => true,
-                    'message' => __('messages.password_reset_link_sent'),
-                    'email' => $user->email
-                ];
-            } catch (\Exception $e) {
-                Log::error("Failed to send admin password reset email: " . $e->getMessage());
+                return ResponseHelper::success(
+                    __('messages.password_reset_link_sent'),
+                    ['email' => $user->email]
+                );
+            } catch (Exception $e) {
+                Log::error("Failed to send admin password reset email: " . $e->getMessage(), [
+                    'email' => $email,
+                    'trace' => $e->getTraceAsString()
+                ]);
                 
-                return [
-                    'success' => false,
-                    'message' => __('messages.password_reset_link_failed'),
-                    'email' => $user->email,
-                    'debug' => config('app.debug') ? $e->getMessage() : null
-                ];
+                return ResponseHelper::error(
+                    __('messages.password_reset_link_failed'),
+                    ['email' => $user->email]
+                );
             }
-        } catch (\Exception $e) {
-            Log::error('Admin password reset request error: ' . $e->getMessage());
+        } catch (Exception $e) {
+            Log::error('Admin password reset request error: ' . $e->getMessage(), [
+                'email' => $email,
+                'trace' => $e->getTraceAsString()
+            ]);
             
-            return [
-                'success' => false,
-                'message' => __('messages.password_reset_request_error'),
-                'debug' => config('app.debug') ? $e->getMessage() : null
-            ];
+            return ResponseHelper::error(
+                __('messages.password_reset_request_error'),
+                config('app.debug') ? ['debug' => $e->getMessage()] : null
+            );
         }
     }
     
@@ -302,9 +302,9 @@ class AdminAuthService
      * @param string $email
      * @param string $token
      * @param string $password
-     * @return array
+     * @return JsonResponse
      */
-    public function resetPassword(string $email, string $token, string $password): array
+    public function resetPassword(string $email, string $token, string $password): JsonResponse
     {
         try {
             // التحقق من وجود الرمز
@@ -313,10 +313,7 @@ class AdminAuthService
                 ->first();
                 
             if (!$tokenRecord) {
-                return [
-                    'success' => false,
-                    'message' => __('messages.token_invalid_or_expired')
-                ];
+                return ResponseHelper::error(__('messages.token_invalid_or_expired'));
             }
             
             // التحقق من صحة الرمز
@@ -324,20 +321,14 @@ class AdminAuthService
             if (!$validToken) {
                 Log::info("Invalid token for admin email: {$email}");
                 
-                return [
-                    'success' => false,
-                    'message' => __('messages.token_invalid')
-                ];
+                return ResponseHelper::error(__('messages.token_invalid'));
             }
             
             // التحقق من صلاحية الرمز (1 ساعة)
             if (Carbon::parse($tokenRecord->created_at)->addHour()->isPast()) {
                 DB::table('password_reset_tokens')->where('email', $email)->delete();
                 
-                return [
-                    'success' => false,
-                    'message' => __('messages.token_expired')
-                ];
+                return ResponseHelper::error(__('messages.token_expired'));
             }
             
             // البحث عن المستخدم
@@ -346,10 +337,7 @@ class AdminAuthService
                 ->first();
                 
             if (!$user) {
-                return [
-                    'success' => false,
-                    'message' => __('messages.user_not_found')
-                ];
+                return ResponseHelper::error(__('messages.user_not_found'));
             }
             
             // تحديث كلمة المرور
@@ -362,44 +350,43 @@ class AdminAuthService
             // إلغاء جميع الرموز المميزة
             $user->tokens()->delete();
             
-            return [
-                'success' => true,
-                'message' => __('messages.password_reset_success')
-            ];
-        } catch (\Exception $e) {
-            Log::error('Admin password reset error: ' . $e->getMessage());
+            return ResponseHelper::success(__('messages.password_reset_success'));
+        } catch (Exception $e) {
+            Log::error('Admin password reset error: ' . $e->getMessage(), [
+                'email' => $email,
+                'trace' => $e->getTraceAsString()
+            ]);
             
-            return [
-                'success' => false,
-                'message' => __('messages.password_reset_error'),
-                'debug' => config('app.debug') ? $e->getMessage() : null
-            ];
+            return ResponseHelper::error(
+                __('messages.password_reset_error'),
+                config('app.debug') ? ['debug' => $e->getMessage()] : null
+            );
         }
     }
     
     /**
      * Get all super admins.
      *
-     * @return array
+     * @return JsonResponse
      */
-    public function getAllAdmins(): array
+    public function getAllAdmins(): JsonResponse
     {
         try {
             $admins = User::where('is_super_admin', true)->get();
             
-            return [
-                'success' => true,
-                'admins' => $admins,
-                'message' => __('messages.admins_fetched')
-            ];
-        } catch (\Exception $e) {
-            Log::error('Admin fetch error: ' . $e->getMessage());
+            return ResponseHelper::success(
+                __('messages.admins_fetched'),
+                ['admins' => AdminResource::collection($admins)]
+            );
+        } catch (Exception $e) {
+            Log::error('Admin fetch error: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
             
-            return [
-                'success' => false,
-                'message' => __('messages.admins_fetch_error'),
-                'debug' => config('app.debug') ? $e->getMessage() : null
-            ];
+            return ResponseHelper::error(
+                __('messages.admins_fetch_error'),
+                config('app.debug') ? ['debug' => $e->getMessage()] : null
+            );
         }
     }
     
@@ -408,9 +395,9 @@ class AdminAuthService
      *
      * @param int $adminId
      * @param bool $isActive
-     * @return array
+     * @return JsonResponse
      */
-    public function toggleAdminStatus(int $adminId, bool $isActive): array
+    public function toggleAdminStatus(int $adminId, bool $isActive): JsonResponse
     {
         try {
             // Find the admin
@@ -419,10 +406,7 @@ class AdminAuthService
                 ->first();
                 
             if (!$admin) {
-                return [
-                    'success' => false,
-                    'message' => __('messages.admin_not_found')
-                ];
+                return ResponseHelper::error(__('messages.admin_not_found'));
             }
             
             // Update status
@@ -434,19 +418,21 @@ class AdminAuthService
                 $admin->tokens()->delete();
             }
             
-            return [
-                'success' => true,
-                'admin' => $admin,
-                'message' => $isActive ? __('messages.admin_activated') : __('messages.admin_deactivated')
-            ];
-        } catch (\Exception $e) {
-            Log::error('Admin status toggle error: ' . $e->getMessage());
+            return ResponseHelper::success(
+                $isActive ? __('messages.admin_activated') : __('messages.admin_deactivated'),
+                ['admin' => new AdminResource($admin)]
+            );
+        } catch (Exception $e) {
+            Log::error('Admin status toggle error: ' . $e->getMessage(), [
+                'admin_id' => $adminId,
+                'is_active' => $isActive,
+                'trace' => $e->getTraceAsString()
+            ]);
             
-            return [
-                'success' => false,
-                'message' => __('messages.admin_status_toggle_error'),
-                'debug' => config('app.debug') ? $e->getMessage() : null
-            ];
+            return ResponseHelper::error(
+                __('messages.admin_status_toggle_error'),
+                config('app.debug') ? ['debug' => $e->getMessage()] : null
+            );
         }
     }
     
@@ -454,17 +440,14 @@ class AdminAuthService
      * Delete an admin.
      *
      * @param int $adminId
-     * @return array
+     * @return JsonResponse
      */
-    public function deleteAdmin(int $adminId): array
+    public function deleteAdmin(int $adminId): JsonResponse
     {
         try {
             // Ensure we're not deleting ourselves
             if (auth()->id() === $adminId) {
-                return [
-                    'success' => false,
-                    'message' => __('messages.cannot_delete_own_account')
-                ];
+                return ResponseHelper::error(__('messages.cannot_delete_own_account'));
             }
             
             // Find the admin
@@ -473,10 +456,7 @@ class AdminAuthService
                 ->first();
                 
             if (!$admin) {
-                return [
-                    'success' => false,
-                    'message' => __('messages.admin_not_found')
-                ];
+                return ResponseHelper::error(__('messages.admin_not_found'));
             }
             
             // Delete tokens first
@@ -485,18 +465,128 @@ class AdminAuthService
             // Delete admin
             $admin->delete();
             
-            return [
-                'success' => true,
-                'message' => __('messages.admin_deleted')
-            ];
-        } catch (\Exception $e) {
-            Log::error('Admin deletion error: ' . $e->getMessage());
+            return ResponseHelper::success(__('messages.admin_deleted'));
+        } catch (Exception $e) {
+            Log::error('Admin deletion error: ' . $e->getMessage(), [
+                'admin_id' => $adminId,
+                'trace' => $e->getTraceAsString()
+            ]);
             
-            return [
-                'success' => false,
-                'message' => __('messages.admin_deletion_error'),
-                'debug' => config('app.debug') ? $e->getMessage() : null
-            ];
+            return ResponseHelper::error(
+                __('messages.admin_deletion_error'),
+                config('app.debug') ? ['debug' => $e->getMessage()] : null
+            );
         }
     }
+    /**
+ * Get the admin profile details.
+ *
+ * @param User $user
+ * @return JsonResponse
+ */
+public function getProfile(User $user): JsonResponse
+{
+    try {
+        // Refresh to get the latest data
+        $user = $user->fresh();
+        
+        // Check if user is a super admin
+        if (!$user->is_super_admin) {
+            return ResponseHelper::error(
+                __('messages.not_authorized'),
+                null,
+                ['error_type' => 'not_admin']
+            );
+        }
+        
+        // Optional: Get additional data if needed
+        // For example, you might want to include last login timestamp
+        // Or the user's permission set
+        
+        return ResponseHelper::success(
+            __('messages.profile_fetched'),
+            ['user' => new AdminResource($user)]
+        );
+    } catch (Exception $e) {
+        Log::error('Error fetching admin profile: ' . $e->getMessage(), [
+            'user_id' => $user->id,
+            'trace' => $e->getTraceAsString()
+        ]);
+        
+        return ResponseHelper::error(
+            __('messages.profile_fetch_error'),
+            config('app.debug') ? ['debug' => $e->getMessage()] : null
+        );
+    }
+}
+
+/**
+ * Check if the user is authenticated and has admin privileges.
+ *
+ * @param User|null $user
+ * @return JsonResponse
+ */
+public function checkAuth(?User $user = null): JsonResponse
+{
+    try {
+        // Check if user is set or use the authenticated user
+        if (!$user) {
+            $user = auth()->user();
+        }
+        
+        // Check if a user is authenticated
+        if (!$user) {
+            return ResponseHelper::error(
+                __('messages.not_authenticated'),
+                null,
+                ['error_type' => 'unauthenticated'],
+                401
+            );
+        }
+        
+        // Check if user is a super admin
+        if (!$user->is_super_admin) {
+            return ResponseHelper::error(
+                __('messages.not_authorized'),
+                null,
+                ['error_type' => 'not_admin'],
+                403
+            );
+        }
+        
+        // Check if user is active
+        if (!$user->is_active) {
+            return ResponseHelper::error(
+                __('messages.account_inactive'),
+                null,
+                ['error_type' => 'account_inactive'],
+                403
+            );
+        }
+        
+        // Get last login info and other stats if needed
+        $stats = [
+            'last_login' => $user->last_login_at ? $user->last_login_at->diffForHumans() : null,
+            'login_count' => $user->login_count ?? 0
+        ];
+        
+        return ResponseHelper::success(
+            __('messages.authenticated_as_admin'),
+            [
+                'user' => new AdminResource($user),
+                'stats' => $stats
+            ]
+        );
+    } catch (Exception $e) {
+        Log::error('Error checking admin authentication: ' . $e->getMessage(), [
+            'user_id' => $user->id ?? 'null',
+            'trace' => $e->getTraceAsString()
+        ]);
+        
+        return ResponseHelper::error(
+            __('messages.auth_check_error'),
+            config('app.debug') ? ['debug' => $e->getMessage()] : null
+        );
+    }
+}
 }

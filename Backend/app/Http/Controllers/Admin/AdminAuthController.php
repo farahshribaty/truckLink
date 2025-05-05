@@ -2,19 +2,17 @@
 
 namespace App\Http\Controllers\Admin;
 
-
 use App\Http\Controllers\Controller;
-use App\Http\Resources\Admin\AdminResource;
 use App\Services\Admin\AdminAuthService;
-use App\Helpers\ResponseHelper;
-use Illuminate\Support\Facades\Auth;
 use App\Http\Requests\Admin\LoginRequest;
 use App\Http\Requests\Admin\CreateSuperAdminRequest;
 use App\Http\Requests\Admin\UpdateProfileRequest;
 use App\Http\Requests\Admin\ChangePasswordRequest;
 use App\Http\Requests\Admin\ForgotPasswordRequest;
 use App\Http\Requests\Admin\ResetPasswordRequest;
-use App\Http\Requests\Admin\ToggleAdminStatusRequest;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class AdminAuthController extends Controller
 {
@@ -26,167 +24,137 @@ class AdminAuthController extends Controller
     }
     
     /**
-     * Login a super admin.
+     * Admin login.
      */
-    public function login(LoginRequest $request)
+    public function login(LoginRequest $request): JsonResponse
     {
-        $loginData = $this->adminAuthService->login(
-            $request->validated('email'),
-            $request->validated('password')
-        );
-        
-        return ResponseHelper::success('messages.login_success', [
-            'user' => new AdminResource($loginData['user']),
-            'token' => $loginData['token']
-        ]);
+        return $this->adminAuthService->login($request->email, $request->password);
     }
     
     /**
-     * Logout the authenticated admin.
+     * Admin logout.
      */
-    public function logout()
+    public function logout(): JsonResponse
     {
         $user = Auth::guard('api')->user();
-        $this->adminAuthService->logout($user);
-        
-        return ResponseHelper::success('messages.logout_success');
+        return $this->adminAuthService->logout($user);
     }
     
     /**
-     * Create a new super admin.
+     * Get current admin profile.
      */
-    public function createSuperAdmin(CreateSuperAdminRequest $request)
-    {
-        $adminData = $this->adminAuthService->createSuperAdmin($request->validated());
-        
-        return ResponseHelper::success('messages.super_admin_created', [
-            'user' => new AdminResource($adminData['user'])
-        ]);
-    }
-    
-    /**
-     * Update the authenticated admin's profile.
-     */
-    public function updateProfile(UpdateProfileRequest $request)
+    public function getProfile(): JsonResponse
     {
         $user = Auth::guard('api')->user();
-        $updatedData = $this->adminAuthService->updateProfile($user, $request->validated());
-        
-        return ResponseHelper::success('messages.profile_updated', [
-            'user' => new AdminResource($updatedData['user'])
-        ]);
+        // Assuming the user data is already formatted in UserResource inside the service
+        return $this->adminAuthService->getProfile($user);
     }
     
     /**
-     * Change the authenticated admin's password.
+     * Update admin profile.
      */
-    public function changePassword(ChangePasswordRequest $request)
+    public function updateProfile(UpdateProfileRequest $request): JsonResponse
     {
         $user = Auth::guard('api')->user();
-        $this->adminAuthService->changePassword(
+        return $this->adminAuthService->updateProfile($user, $request->validated());
+    }
+    
+    /**
+     * Change admin password.
+     */
+    public function changePassword(ChangePasswordRequest $request): JsonResponse
+    {
+        $user = Auth::guard('api')->user();
+        return $this->adminAuthService->changePassword(
             $user,
-            $request->validated('current_password'),
-            $request->validated('password')
+            $request->current_password,
+            $request->new_password
         );
-        
-        return ResponseHelper::success('messages.password_changed');
     }
     
     /**
      * Request password reset.
      */
-    public function forgotPassword(ForgotPasswordRequest $request)
+    public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
     {
-        $email = $request->validated('email');
-        $result = $this->adminAuthService->forgotPassword($email);
-        
-        return ResponseHelper::success(
-            'messages.password_reset_link_sent',
-            ['email' => $result['email'] ?? $email]
+        return $this->adminAuthService->forgotPassword($request->email);
+    }
+    
+    /**
+     * Reset password with token.
+     */
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
+    {
+        return $this->adminAuthService->resetPassword(
+            $request->email,
+            $request->token,
+            $request->password
         );
     }
     
     /**
-     * Reset password.
+     * Create a new super admin.
      */
-    public function resetPassword(ResetPasswordRequest $request)
+    public function createAdmin(CreateSuperAdminRequest $request): JsonResponse
     {
-        $validated = $request->validated();
-        $this->adminAuthService->resetPassword(
-            $validated['email'],
-            $validated['token'],
-            $validated['password']
-        );
+        // Verify current user is super admin
+        $currentUser = Auth::guard('api')->user();
+        if (!$currentUser->is_super_admin) {
+            return response()->json([
+                'success' => false,
+                'message' => __('messages.not_authorized')
+            ], 403);
+        }
         
-        return ResponseHelper::success('messages.password_reset_success');
+        return $this->adminAuthService->createSuperAdmin($request->validated());
     }
     
     /**
      * Get all super admins.
      */
-    public function getAllAdmins()
+    public function getAllAdmins(): JsonResponse
     {
-        $result = $this->adminAuthService->getAllAdmins();
-        
-        return ResponseHelper::success('messages.admins_fetched', [
-            'admins' => AdminResource::collection($result['admins'])
-        ]);
+        return $this->adminAuthService->getAllAdmins();
     }
     
     /**
      * Toggle admin active status.
      */
-    public function toggleAdminStatus(int $adminId, ToggleAdminStatusRequest $request)
+    public function toggleAdminStatus(int $adminId, Request $request): JsonResponse
     {
-        $result = $this->adminAuthService->toggleAdminStatus(
-            $adminId,
-            $request->validated('is_active')
-        );
-        
-        return ResponseHelper::success('messages.admin_status_toggled', [
-            'admin' => new AdminResource($result['admin'])
+        $request->validate([
+            'is_active' => 'required|boolean'
         ]);
+        
+        return $this->adminAuthService->toggleAdminStatus($adminId, $request->is_active);
     }
     
     /**
      * Delete an admin.
      */
-    public function deleteAdmin(int $adminId)
+    public function deleteAdmin(int $adminId): JsonResponse
     {
-        $this->adminAuthService->deleteAdmin($adminId);
-        
-        return ResponseHelper::success('messages.admin_deleted');
+        return $this->adminAuthService->deleteAdmin($adminId);
     }
-    
-    /**
-     * Get authenticated admin profile.
-     */
-    public function getProfile()
-    {
-        $user = Auth::guard('api')->user();
-        
-        if (!$user) {
-            return ResponseHelper::unauthenticated();
-        }
-        
-        return ResponseHelper::success('messages.profile_fetched', [
-            'user' => new AdminResource($user)
-        ]);
-    }
-    
-    /**
-     * Check if a user is already authenticated.
-     */
-    public function checkAuth()
-    {
-        $user = Auth::guard('api')->user();
-        
-        if (!$user) {
-            return ResponseHelper::unauthenticated();
-        }
-        
-        return ResponseHelper::success('messages.user_authenticated', [
-            'user' => new AdminResource($user)
-        ]);
-    }
+    public function checkAuth(): JsonResponse
+{
+    $user = Auth::guard('api')->user();
+    return $this->adminAuthService->checkAuth($user);
 }
+
+/**
+ * Check if token is valid (useful for frontend auth validation).
+ *
+ * @return JsonResponse
+ */
+public function validateToken(): JsonResponse
+{
+    // If the user reaches this endpoint, it means their token is valid
+    // because the auth middleware has already checked it
+    $user = Auth::guard('api')->user();
+    return $this->adminAuthService->checkAuth($user);
+}
+}
+
+
+

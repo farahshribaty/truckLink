@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\MaterialRequest;
 use App\Http\Resources\ShippingCompany\MaterialResource;
 use App\Services\TransferredMaterialService;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 
 class TransferredMaterialController extends Controller
 {
@@ -19,57 +20,74 @@ class TransferredMaterialController extends Controller
     
     /**
      * Display a listing of materials.
+     *
+     * @param Request $request
+     * @return JsonResponse
      */
-    public function index(Request $request)
+    public function index(Request $request): JsonResponse
     {
-        $filters = $request->only(['search', 'sort_by', 'sort_direction']);
-        $materials = $this->materialService->getAllMaterials($filters)->paginate($request->perPage);
-        
-        return ResponseHelper::success('messages.materials_fetched', MaterialResource::collection($materials));
+        $filters = $request->only(['search', 'sort_by', 'sort_direction', 'per_page']);
+        // Service now returns JsonResponse directly
+        return $this->materialService->getAllMaterials($filters);
     }
     
     /**
      * Store a newly created material.
+     *
+     * @param MaterialRequest $request
+     * @return JsonResponse
      */
-    public function store(MaterialRequest $request)
+    public function store(MaterialRequest $request): JsonResponse
     {
-        $material = $this->materialService->createMaterial($request->validated());
-        return ResponseHelper::success('messages.material_created', $material);
+        // Service now returns JsonResponse directly
+        return $this->materialService->createMaterial($request->validated());
     }
     
     /**
      * Display the specified material.
+     *
+     * @param int $id
+     * @return JsonResponse
      */
-    public function show($id)
+    public function show($id): JsonResponse
     {
-        $material = $this->materialService->getMaterialById($id);
-        return ResponseHelper::success('messages.material_fetched' ,new MaterialResource($material));
+        // Service now returns JsonResponse directly
+        return $this->materialService->getMaterialById($id);
     }
     
     /**
      * Update the specified material.
+     *
+     * @param MaterialRequest $request
+     * @param int $id
+     * @return JsonResponse
      */
-    public function update(MaterialRequest $request, $id)
+    public function update(MaterialRequest $request, $id): JsonResponse
     {
-        $material = $this->materialService->updateMaterial($id, $request->validated());
-        return ResponseHelper::success('messages.material_updated', $material);
+        // Service now returns JsonResponse directly
+        return $this->materialService->updateMaterial($id, $request->validated());
     }
     
     /**
      * Remove the specified material.
+     *
+     * @param int $id
+     * @return JsonResponse
      */
-    public function destroy($id)
+    public function destroy($id): JsonResponse
     {
-        $this->materialService->deleteMaterial($id);
-        return ResponseHelper::success('messages.material_deleted');
+        // Service now returns JsonResponse directly
+        return $this->materialService->deleteMaterial($id);
     }
     
     /**
      * Get materials for dropdown.
+     *
+     * @return JsonResponse
      */
-    public function getDropdownOptions()
+    public function getDropdownOptions(): JsonResponse
     {
-        $materials = $this->materialService->getMaterialsForDropdown();
-        return ResponseHelper::success('messages.materials_fetched', $materials);
+        // Service now returns JsonResponse directly
+        return $this->materialService->getMaterialsForDropdown();
     }
 }

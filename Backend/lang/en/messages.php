@@ -17,6 +17,30 @@ return [
   'authentication_check_failed'   => 'Failed to check authentication',
   'blocked_account'               => 'This account is blocked',
   'validation_failed'             => 'The given data is invalid.',
+  'authenticated_as_admin'        => 'Authenticated as admin',
+  'auth_check_error'              => 'Error checking authentication',
+  'not_admin'                     => 'User is not an admin',
+  'not_authenticated'             => 'Not authenticated',
+  'email_already_used'            => 'Email is already in use',
+  'profile_fetch_error'           => 'Error fetching profile',
+  'password_change_error'         => 'Error changing password',
+  'password_reset_error'          => 'Error resetting password',
+  'password_reset_request_error'  => 'Error requesting password reset',
+  'factory_admin_not_found'       => 'Factory admin not found',
+  'factory_activated_successfully' => 'Factory activated successfully',
+  'factory_deactivated_successfully' => 'Factory deactivated successfully',
+  'factory_verification_success'  => 'Factory verification successful',
+  'document_access_denied'        => 'You do not have permission to access this document',
+  'document_delete_denied'        => 'You do not have permission to delete this document',
+  'notification_sent_successfully' => 'Notification sent successfully',
+  'shipment_request_cannot_be_edited' => 'This shipment request cannot be edited because offers have been made',
+  'shipment_request_cannot_be_deleted' => 'This shipment request cannot be deleted because offers have been made',
+  'shipment_request_fetched_successfully' => 'Shipment request fetched successfully',
+  'shipment_requests_fetched_successfully' => 'Shipment requests fetched successfully',
+  'marketplace_requests_fetched_successfully' => 'Marketplace requests fetched successfully',
+  'directory_creation_failed'     => 'Failed to create directory',
+  'file_creation_failed'          => 'Failed to create file',
+  
 ##################################################Branches#####################################################
   'branches_required' => 'Branches field is required.',
   'branches_array' => 'Branches must be an array.',
@@ -52,6 +76,10 @@ return [
   'admin_status_toggle_failed' => 'Failed to update admin status',
   'admin_deleted' => 'Admin deleted successfully',
   'admin_deletion_failed' => 'Failed to delete admin',
+  'admin_not_found' => 'Admin not found',
+  'admin_activated' => 'Admin activated successfully',
+  'admin_deactivated' => 'Admin deactivated',
+  'cannot_delete_own_account' => 'You cannot delete your own account',
   
   // Profile
   'profile_updated' => 'Profile updated successfully',
@@ -113,6 +141,7 @@ return [
   'document_storage_failed' => 'Failed to store file',
   'commercial_record_uploaded' => 'Commercial record uploaded successfully. It will be reviewed soon to activate your account',
   'commercial_record_upload_failed' => 'Failed to upload commercial record',
+  'document_details' => 'Document details retrieved successfully',
   
   // Notifications
   'notifications_fetched' => 'Notifications fetched successfully',
@@ -235,7 +264,7 @@ return [
 
   'deleted-successfully' => 'The record has been deleted successfully.',
 
-  // رسائل خاصة بـ transferred_materials
+  // Transferred Materials
   'materials_fetched' => 'Material categories fetched successfully.',
   'material_fetched' => 'Material category details fetched successfully.',
   'material_created' => 'Material category created successfully.',
@@ -252,9 +281,7 @@ return [
   'materials_fetch_failed' => 'Failed to fetch material categories.',
   'material_fetch_failed' => 'Failed to fetch material category details.',
 
-
-
-
+  // Shipment Types and Statuses
   'door_to_door' => 'Door-to-door',
   'partial' => 'Partial',
   'status_pending' => 'Pending',
@@ -262,7 +289,7 @@ return [
   'status_completed' => 'Completed',
   'status_cancelled' => 'Cancelled',
 
-  // رسائل لـ shipment
+  // Shipment Messages
   'shipment_request_created' => 'Shipment request created successfully.',
   'shipment_request_updated' => 'Shipment request updated successfully.',
   'shipment_request_deleted' => 'Shipment request deleted successfully.',
@@ -284,52 +311,94 @@ return [
   'shipment_offers_fetched' => 'Shipment offers fetched successfully.',
   'door_to_door_only_one_recipient' => 'Door-to-door shipments can only have one recipient.',
 
+  'shipment_request_details' => 'Shipment request details',
+  'shipment_requests_list' => 'Shipment requests list',
+  'marketplace' => 'Marketplace shipment requests',
+  
+  // Validation messages
+  'factory_address_required' => 'Factory address is required',
+  'factory_address_invalid' => 'Factory address is invalid',
+  'customs_document_required' => 'Customs document is required',
+  'customs_document_format_invalid' => 'Customs document format is invalid. Supported formats: PDF, JPG, JPEG, PNG',
+  'shipping_type_required' => 'Shipping type is required',
+  'shipping_type_invalid' => 'Shipping type is invalid. Must be either "door-to-door" or "partial"',
+  'is_express_required' => 'Express shipping option is required',
+  'is_express_invalid' => 'Express shipping value is invalid',
+  
+  // Recipient messages
+  'receiver_name_required' => 'Recipient name is required',
+  'receiver_phone_required' => 'Recipient phone number is required',
+  'receiver_national_id_required' => 'Recipient national ID is required',
+  'receiver_city_required' => 'Recipient city is required',
+  'receiver_city_invalid' => 'Recipient city is invalid',
+  'receiver_latitude_required' => 'Recipient location latitude is required',
+  'receiver_longitude_required' => 'Recipient location longitude is required',
+  'receiver_name_invalid' => 'Recipient name is invalid',
+  'receiver_phone_invalid' => 'Recipient phone number is invalid',
+  'receiver_national_id_invalid' => 'Recipient national ID is invalid',
+  'receiver_latitude_invalid' => 'Recipient location latitude is invalid',
+  'receiver_longitude_invalid' => 'Recipient location longitude is invalid',
+  
+  // Shipment items messages
+  'shipments_must_be_array' => 'Shipments must be an array',
+  'shipments_at_least_one' => 'At least one shipment item is required',
+  'shipment_name_required' => 'Shipment name is required',
+  'shipment_category_required' => 'Shipment category is required',
+  'shipment_category_invalid' => 'Shipment category is invalid',
+  'shipment_fragile_status_required' => 'Fragile status is required',
+  'shipment_fragile_status_invalid' => 'Fragile status value is invalid',
+  'shipment_item_not_found' => 'Shipment item not found',
+  'shipment_image_must_be_file' => 'Shipment image must be a valid file',
+  'shipment_image_format_invalid' => 'Shipment image format is invalid. Accepted formats are: jpg, jpeg, png',
+  'shipment_image_size_exceeded' => 'Shipment image size exceeds the allowed limit (5MB)',
+  'shipment_image_failed_upload' => 'Failed to upload shipment image. Please try again',
+  'shipment_description_too_long' => 'Shipment description is too long. Maximum is 500 characters',
+  
+  // Customs document messages
+  'customs_document_must_be_file' => 'Customs document must be a valid file',
+  'customs_document_size_exceeded' => 'Customs document size exceeds the allowed limit (5MB)',
+  'customs_document_failed_upload' => 'Failed to upload customs document. Please try again',
+  
+  // Address validation
+  'city_required' => 'City is required',
+  'city_must_be_numeric' => 'City ID must be numeric',
+  'city_not_exists' => 'Selected city does not exist',
+  'latitude_required' => 'Latitude is required',
+  'latitude_must_be_numeric' => 'Latitude must be numeric',
+  'longitude_required' => 'Longitude is required',
+  'longitude_must_be_numeric' => 'Longitude must be numeric',
+  'address_required' => 'Address is required',
+  'address_must_be_string' => 'Address must be a string',
+  'address_too_long' => 'Address cannot exceed 255 characters',
+  'is_main_must_be_boolean' => 'Main address value must be true or false',
+  
+  // Password change validation
+  'old_password_required' => 'Current password is required',
+  'old_password_must_be_string' => 'Current password must be a string',
+  'new_password_required' => 'New password is required',
+  'new_password_must_be_string' => 'New password must be a string',
+  'new_password_min_length' => 'New password must be at least 8 characters long',
+  'new_password_confirmation_mismatch' => 'New password confirmation does not match',
+  'new_password_must_be_different' => 'New password must be different from current password',
+  
+  // Other messages
+  'no_permission' => 'You do not have permission to perform this action',
+  'item_not_found' => 'Item not found',
+  'offers_exist' => 'Cannot edit or delete shipment request because it has offers',
 
+  'cities_fetched_successfully' => 'Cities fetched successfully',
+  'failed_to_fetch_cities' => 'Failed to fetch cities',
+  
+  // Admin Service Error Types
+  'admin_creation_error' => 'Error creating admin',
+  'admins_fetch_error' => 'Error fetching admins',
+  'admin_status_toggle_error' => 'Error toggling admin status',
+  'admin_deletion_error' => 'Error deleting admin',
+  'login_error' => 'Login error',
+  'logout_error' => 'Logout error',
 
-    'shipment_request_details' => 'Shipment request details',
-    'shipment_requests_list' => 'Shipment requests list',
-    'marketplace' => 'Marketplace shipment requests',
-    
-    // Validation messages
-    'factory_address_required' => 'Factory address is required',
-    'factory_address_invalid' => 'Factory address is invalid',
-    'customs_document_required' => 'Customs document is required',
-    'customs_document_format_invalid' => 'Customs document format is invalid. Supported formats: PDF, JPG, JPEG, PNG',
-    'shipping_type_required' => 'Shipping type is required',
-    'shipping_type_invalid' => 'Shipping type is invalid. Must be either "door-to-door" or "partial"',
-    'is_express_required' => 'Express shipping option is required',
-    'is_express_invalid' => 'Express shipping value is invalid',
-    
-    // Recipient messages
-    'receiver_name_required' => 'Recipient name is required',
-    'receiver_phone_required' => 'Recipient phone number is required',
-    'receiver_national_id_required' => 'Recipient national ID is required',
-    'receiver_city_required' => 'Recipient city is required',
-    'receiver_city_invalid' => 'Recipient city is invalid',
-    'receiver_latitude_required' => 'Recipient location latitude is required',
-    'receiver_longitude_required' => 'Recipient location longitude is required',
-    'receiver_name_invalid' => 'Recipient name is invalid',
-    'receiver_phone_invalid' => 'Recipient phone number is invalid',
-    'receiver_national_id_invalid' => 'Recipient national ID is invalid',
-    'receiver_latitude_invalid' => 'Recipient location latitude is invalid',
-    'receiver_longitude_invalid' => 'Recipient location longitude is invalid',
-    
-    // Shipment items messages
-    'shipments_must_be_array' => 'Shipments must be an array',
-    'shipments_at_least_one' => 'At least one shipment item is required',
-    'shipment_name_required' => 'Shipment name is required',
-    'shipment_category_required' => 'Shipment category is required',
-    'shipment_category_invalid' => 'Shipment category is invalid',
-    'shipment_fragile_status_required' => 'Fragile status is required',
-    'shipment_fragile_status_invalid' => 'Fragile status value is invalid',
-    'shipment_item_not_found' => 'Shipment item not found',
-    
-    // Other messages
-    'no_permission' => 'You do not have permission to perform this action',
-    'item_not_found' => 'Item not found',
-    'offers_exist' => 'Cannot edit or delete shipment request because it has offers',
-
-    'cities_fetched_successfully' => 'Cities fetched successfully',
-    'failed_to_fetch_cities' => 'Failed to fetch cities',
-    
+  // Address retrieval
+'address_not_found' => 'Address not found',
+'address_fetched_successfully' => 'Address details fetched successfully',
+'address_fetch_failed' => 'Failed to fetch address details',
 ];
