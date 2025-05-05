@@ -11,6 +11,7 @@ use App\Models\VerificationRequest;
 use Exception;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -21,8 +22,12 @@ class AuthService{
     public function __construct(private FileService $fileService) {
     }
 
-    public function register(array $userData ,array $companyData , array $companyMaterial)
+    public function register($request)
     {
+        $userData = $request->userData();
+        $companyData = $request->companyData();
+        $companyMaterial = $request->companyMaterial();
+
         $user = ShippingCompanyUser::create($userData);
         $user->is_company = true;
         $user->account_status = AccountStatus::PENDING->value;
@@ -54,6 +59,50 @@ class AuthService{
         }
         $accessToken = $user->createToken('accessToken')->accessToken;
         return $accessToken;
+    }
+
+    public function publicProfile($id)
+    {
+        $company = ShippingCompany::with('materials')->findOrFail($id);
+        if (!$company) {
+            throw new ModelNotFoundException();
+        }
+        return $company;
+    }
+
+    public function updateProfile($request)
+    {
+        $user = auth()->guard('shipping')->user();
+        $company = $user->shippingCompany;
+
+        $userData = $request->userData();
+        $companyData = $request->companyData();
+        $companyMaterial = $request->companyMaterial();
+        
+        if (!empty($userData['password'])) {
+            $userData['password'] = bcrypt($userData['password']);
+        } else {
+            unset($userData['password']); 
+        }
+
+        $user->update($userData);
+    
+        if (isset($companyData['company_image'])) {
+            $companyData['company_image'] = $companyData['company_image']->store('company_images');
+        }
+    
+        if (isset($companyData['cover_image'])) {
+            $companyData['cover_image'] = $companyData['cover_image']->store('company_images');
+        }
+    
+        $company->update($companyData);
+
+        if (!empty($companyMaterial)) {
+            $company->materials()->sync($companyMaterial);
+        }
+        
+        $user->load('shippingCompany.materials');
+        return $user;
     }
 
     public function handleVerificationRequest($file, string $fileType, $company, $user)

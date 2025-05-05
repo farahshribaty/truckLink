@@ -13,6 +13,7 @@ class CompanyInfoResource extends JsonResource
     {
         return [
             'company_name' => $this->resource['company_name'],
+            'company_email' => $this->resource['company_email'],
             'company_image' => $this->when(
                 !empty($this->resource['company_image']),
                 fn () => asset('storage/'.$this->resource['company_image']),
@@ -24,6 +25,7 @@ class CompanyInfoResource extends JsonResource
                 null
             ),
             'description' => $this->resource['description'],
+            'founding_date' => $this->resource['founding_date'],
             'operating_days' => [
                 'start' => $this->formatDay($this->resource['start_day']),
                 'end' => $this->formatDay($this->resource['end_day']),
@@ -32,6 +34,7 @@ class CompanyInfoResource extends JsonResource
                 'start' => $this->resource['start_hour'],
                 'end' => $this->resource['end_hour'],
             ],
+            'is_available' => $this->resource['is_available'],
             'shipping_type' => ShippingType::getLabel($this->resource['shipping_type']),
             'branches' => BranchResource::collection($this->whenLoaded('branches')),
             'materials' => MaterialResource::collection($this->whenLoaded('materials')),

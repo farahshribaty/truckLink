@@ -31,9 +31,11 @@ class RegisterRequest extends FormRequest
             'user_name' => 'required|string|max:255|unique:shipping_company_users,user_name',
             'password' => 'required|string|min:8|confirmed',
             'company_name' => 'required|string|max:45',
+            'company_email' => 'required|string|email|max:255|unique:shipping_companies,company_email',
             'company_image' => 'required|image|max:2048',
             'cover_image' => 'required|image|max:2048',
             'description' => 'nullable|string|max:255',
+            'founding_date' => 'required|date_format:Y-m-d',
             'start_day' => 'required|integer|between:1,7',
             'end_day' => 'required|integer|between:1,7|gte:start_day',
             'start_hour' => 'required|date_format:H:i',
@@ -59,9 +61,11 @@ class RegisterRequest extends FormRequest
     {
         return Arr::only($this->validated() , [
             'company_name',
+            'company_email',
             'company_image',
             'cover_image',
             'description',
+            'founding_date',
             'start_day',
             'end_day',
             'start_hour',
