@@ -16,7 +16,7 @@ class ShippingCompanyResetPassword extends ResetPassword
      */
     public function toMail($notifiable)
     {
-        $url = url("https://grad-trucklink-shipping-company.8byteslab/auth/reset-password/{$this->token}?email=" . urlencode($notifiable->getEmailForPasswordReset()));
+        $url = "https://grad-trucklink-shipping-company.8byteslab/auth/reset-password?token={$this->token}&email=" . urlencode($notifiable->getEmailForPasswordReset());
 
         return (new MailMessage)
             ->subject('Reset your password')
