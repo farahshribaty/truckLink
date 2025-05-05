@@ -13,9 +13,14 @@ class CompanyInfoResource extends JsonResource
     {
         return [
             'company_name' => $this->resource['company_name'],
-            'logo' => $this->when(
+            'company_image' => $this->when(
                 !empty($this->resource['company_image']),
                 fn () => asset('storage/'.$this->resource['company_image']),
+                null
+            ),
+            'cover_image' => $this->when(
+                !empty($this->resource['cover_image']),
+                fn () => asset('storage/'.$this->resource['cover_image']),
                 null
             ),
             'description' => $this->resource['description'],

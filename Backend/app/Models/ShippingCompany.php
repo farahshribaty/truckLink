@@ -27,6 +27,7 @@ class ShippingCompany extends Model
         'shipping_company_user_id',
         'company_name',
         'company_image',
+        'cover_image',
         'description',
         'start_day',
         'end_day',
