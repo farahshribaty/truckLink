@@ -26,9 +26,11 @@ class ShippingCompany extends Model
     protected $fillable = [
         'shipping_company_user_id',
         'company_name',
+        'company_email',
         'company_image',
         'cover_image',
         'description',
+        'founding_date',
         'start_day',
         'end_day',
         'start_hour',
@@ -36,6 +38,9 @@ class ShippingCompany extends Model
         'shipping_type',
     ];
 
+    protected $casts = [
+        'is_available' => 'boolean'
+    ];
     /**
      * The accessors to append to the model's array form.
      *
