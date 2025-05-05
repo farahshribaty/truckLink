@@ -37,16 +37,24 @@ class BranchesController extends Controller
             return ResponseHelper::error('messages.branches_fetch_failed', errors: ['error' => $e->getMessage()]);
         }
     }
-//still need to be edit hereeeee:
-    public function update(BranchRequest $request, $id)
+
+    public function update(BranchRequest $request ,$id)
     {
-        $branch = $this->branchService->update($id, $request->validated());
-        return ResponseHelper::success(data : new BranchResource($branch));
+        try{
+            $branch = $this->branchService->update($request->validated() ,$id);
+            return ResponseHelper::success(data : new BranchResource($branch));
+        }catch(Exception $e){
+            return ResponseHelper::error('messages.branch_status_toggle_failed', errors: ['error' => $e->getMessage()]);
+        }
     }
 
     public function destroy($id)
     {
-        $this->branchService->delete($id);
-        return ResponseHelper::success('messages.deleted-successfully');
+        try{
+            $this->branchService->delete($id);
+            return ResponseHelper::success('messages.deleted-successfully');
+        }catch(Exception $e){
+            return ResponseHelper::error('messages.branch_deletion_failed', errors: ['error' => $e->getMessage()]);
+        }
     }
 }

@@ -11,6 +11,18 @@ class BranchRequest extends FormRequest
 {
     public function rules(): array
     {
+        if ($this->isUpdateRoute()) {
+            return [
+                'shipping_company_id' => ['prohibited'],
+                'city_id' => ['required', 'exists:cities,id'],
+                'location' => ['required', 'string', 'max:255'],
+                'phone' => ['required', 'string', 'max:20'],
+                'is_main' => ['sometimes', 'boolean'],
+                'opening_time' => ['nullable', 'date_format:H:i'],
+                'closing_time' => ['nullable', 'date_format:H:i', 'after:opening_time'],
+            ];
+        }
+
         return [
             'branches' => ['required', 'array'],
             'branches.*.shipping_company_id' => ['prohibited'],
@@ -21,6 +33,11 @@ class BranchRequest extends FormRequest
             'branches.*.opening_time' => ['nullable', 'date_format:H:i'],
             'branches.*.closing_time' => ['nullable', 'date_format:H:i', 'after:branches.*.opening_time'],
         ];
+    }
+
+    private function isUpdateRoute(): bool
+    {
+        return $this->routeIs('branches.update');
     }
     // public function messages(): array
     // {
