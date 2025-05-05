@@ -33,7 +33,6 @@ class TransferredMaterialService
             $perPage = $filters['per_page'] ?? 10;
             $materials = $query->paginate($perPage);
             
-            // Ensure the collection includes IDs
             foreach ($materials as $material) {
                 $material->makeVisible(['id']);
             }
