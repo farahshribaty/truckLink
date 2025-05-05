@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Factory\FactoryAuthController;
 use App\Http\Controllers\Factory\FactoryDocumentController;
 use App\Http\Controllers\Factory\ShipmentRequestController;
+use App\Http\Controllers\Factory\TransferredMaterialController;
 use App\Http\Controllers\CityController;
 
 /*
@@ -16,6 +17,7 @@ use App\Http\Controllers\CityController;
 */
 
 Route::get('/cities/select', [CityController::class, 'select']);
+Route::get('materials-dropdown', [TransferredMaterialController::class, 'getDropdownOptions']);
 
 
 // Factory Auth Routes (Public)
@@ -77,5 +79,9 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
         Route::post('/{id}', [ShipmentRequestController::class, 'update'])->name('shipment-requests.update');
         Route::delete('/{id}', [ShipmentRequestController::class, 'destroy'])->name('shipment-requests.destroy');
     });
+    Route::get('/materials', [TransferredMaterialController::class, 'index']);
+
+
+   
 });
 
