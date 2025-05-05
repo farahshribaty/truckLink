@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum FileType: string
+enum FileType: int
 {
     case Commercial_Register = 0;
     case License = 1;
