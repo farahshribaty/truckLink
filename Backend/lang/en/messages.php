@@ -40,7 +40,7 @@ return [
   'marketplace_requests_fetched_successfully' => 'Marketplace requests fetched successfully',
   'directory_creation_failed'     => 'Failed to create directory',
   'file_creation_failed'          => 'Failed to create file',
-  
+  'verification_failed'           => 'verification request already sent!',
 ##################################################Branches#####################################################
   'branches_required' => 'Branches field is required.',
   'branches_array' => 'Branches must be an array.',

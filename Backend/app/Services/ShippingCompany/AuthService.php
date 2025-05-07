@@ -3,11 +3,13 @@
 namespace App\Services\ShippingCompany;
 
 use App\Enums\AccountStatus;
+use App\Enums\FileType;
 use App\Enums\RequestStatus;
 use App\Models\ShippingCompany;
 use Illuminate\Support\Str;
 use App\Models\ShippingCompanyUser;
 use App\Models\VerificationRequest;
+use DomainException;
 use Exception;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Events\PasswordReset;
@@ -105,7 +107,7 @@ class AuthService{
         return $user;
     }
 
-    public function handleVerificationRequest($file, string $fileType, $company, $user)
+    public function handleVerificationRequest($file1, $file2 , $company, $user)
     {
         DB::beginTransaction();
 
@@ -113,30 +115,26 @@ class AuthService{
             $existingRequest = VerificationRequest::where('company_id', $company->id)->latest()->first();
 
             if ($existingRequest && !in_array($existingRequest->status, ['rejected'])) {
-                throw new \DomainException(__('messages.already-exists'));
+                throw new DomainException(__('messages.verification_failed'));
             }
 
-            $uploadedFile = $this->fileService->uploadFile($file, $fileType, $company->id);
+            $this->fileService->uploadFile($file1, FileType::Commercial_Register->value, $company->id);
+            $this->fileService->uploadFile($file2, FileType::License->value, $company->id);
+
             $newRequest = VerificationRequest::create([
                 'company_id'   => $company->id,
-                'status'       => RequestStatus::getLabel(0), // e.g. pending
+                'status'       => RequestStatus::getLabel(0),
                 'submitted_at' => now(),
             ]);
-
-            if (!$user->account_status === AccountStatus::ACTIVE) {
-                $user->update(['account_status' => AccountStatus::ACTIVE->value]);
-            }
+            $user->update(['account_status' => AccountStatus::ACTIVE->value]);
 
             // (Optional) Event or Notification here
             // event(new NewVerificationRequestSubmitted($newRequest));
 
             DB::commit();
 
-            return [
-                'file' => $uploadedFile,
-                'company' => $company,
-                'verification_request' => $newRequest
-            ];
+            return $newRequest;
+
         } catch (\Throwable $e) {
             DB::rollBack();
             throw $e;

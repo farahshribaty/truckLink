@@ -14,7 +14,6 @@ Route::prefix('shipping-company')->group(function () {
     Route::get('materials-dropdown', [TransferredMaterialController::class, 'getDropdownOptions']);
     Route::post('forgot-password', [AuthController::class, 'forgetPassword']);
     Route::post('reset-password', [AuthController::class, 'resetPassword'])->name('password.reset');
-    Route::get('public-profile/{id}', [AuthController::class, 'publicProfile']);
 
     Route::middleware('auth:shipping')->group(function () { 
         Route::post('logout', [AuthController::class, 'logout']);
@@ -23,10 +22,14 @@ Route::prefix('shipping-company')->group(function () {
         Route::post('updateProfile', [AuthController::class, 'updateProfile']);
         Route::prefix('branches')->group(function () {
             Route::get('', [BranchesController::class , 'index']);
-            Route::get('/{id}', [BranchesController::class , 'show']);
+            Route::get('{id}', [BranchesController::class , 'show']);
             Route::post('store', [BranchesController::class , 'store']);
             Route::post('update/{id}', [BranchesController::class , 'update'])->name('branches.update');
-            Route::post('destroy/{id}', [BranchesController::class , 'destroy']);
+            Route::delete('{id}', [BranchesController::class , 'destroy']);
         });
+    });
+
+    Route::middleware('auth:api')->group(function () { 
+        Route::get('public-profile/{id}', [AuthController::class, 'publicProfile']);
     });
 }); 

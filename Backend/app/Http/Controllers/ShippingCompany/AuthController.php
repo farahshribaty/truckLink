@@ -12,11 +12,9 @@ use App\Http\Requests\ShippingCompany\ResetPasswordRequest;
 use App\Http\Requests\ShippingCompany\UpdateProfileRequest;
 use App\Http\Resources\ShippingCompany\PublicCompanyProfileResource;
 use App\Http\Resources\ShippingCompany\UserResource;
-use App\Models\ShippingCompany;
 use App\Services\ShippingCompany\AuthService;
 use App\Services\ShippingCompany\FileService;
 use Exception;
-use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
@@ -78,14 +76,15 @@ class AuthController extends Controller
         $company = $user->shippingCompany;
 
         try {
-            $result = $this->authService->handleVerificationRequest($request->file('file'),$request->fileType,
+            $result = $this->authService->handleVerificationRequest($request->file('Commercial_Register'),$request->file('License'),
                 $company,$user);
 
             return ResponseHelper::success(data: $result);
+
         } catch (\DomainException $e) {
-            return ResponseHelper::error($e->getMessage(), 409);
+            return ResponseHelper::error($e->getMessage());
+
         } catch (\Exception $e) {
-            Log::error('Verification request failed', ['error' => $e->getMessage()]);
             return ResponseHelper::error('messages.failed', 500);
         }
     }   
