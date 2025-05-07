@@ -4,7 +4,6 @@ namespace App\Services\ShippingCompany;
 
 use App\Models\Branch;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class BranchService 
 {
@@ -17,6 +16,7 @@ class BranchService
     {
         $branch = Branch::where('id', $id)
         ->where('shipping_company_id', $companyId)
+        ->with('city')
         ->first();
 
         if (!$branch) {
@@ -41,6 +41,10 @@ class BranchService
 
         if (!$branch) {
             throw new ModelNotFoundException("Branch not found or doesn't belong to your company.");
+        }
+
+        if(array_key_exists('is_main' ,$data) && $data['is_main'] == false){
+            throw new \Exception("You cannot unset this branch as main. Each city must have at least one main branch.");
         }
 
         $branch->update($data);

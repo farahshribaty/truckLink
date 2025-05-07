@@ -22,7 +22,7 @@ return new class extends Migration
             $table->time('start_hour')->nullable();
             $table->time('end_hour')->nullable();
             $table->json('contact_numbers')->nullable();
-            $table->string('shipping_type', 45);
+            $table->tinyInteger('shipping_type');
             $table->timestamps();
             
             // Indexing for improved performance
