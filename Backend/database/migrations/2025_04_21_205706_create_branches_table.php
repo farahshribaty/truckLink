@@ -16,10 +16,10 @@ return new class extends Migration
             $table->foreignId('shipping_company_id')->constrained('shipping_companies')->cascadeOnDelete();
             $table->foreignId('city_id')->constrained('cities')->restrictOnDelete();
             $table->string('location', 255);
+            $table->decimal('lat', 10, 7)->nullable();
+            $table->decimal('long', 10, 7)->nullable();
             $table->string('phone', 20);
             $table->boolean('is_main')->default(false);
-            $table->time('opening_time')->nullable();
-            $table->time('closing_time')->nullable();
             $table->softDeletes();
             $table->timestamps();
 
