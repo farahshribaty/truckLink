@@ -126,10 +126,7 @@ class AuthService{
                 'status'       => RequestStatus::getLabel(0),
                 'submitted_at' => now(),
             ]);
-
-            if (!$user->account_status === AccountStatus::ACTIVE) {
-                $user->update(['account_status' => AccountStatus::ACTIVE->value]);
-            }
+            $user->update(['account_status' => AccountStatus::ACTIVE->value]);
 
             // (Optional) Event or Notification here
             // event(new NewVerificationRequestSubmitted($newRequest));
