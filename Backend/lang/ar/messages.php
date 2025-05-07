@@ -416,5 +416,7 @@ return [
 'address_not_found' => 'العنوان غير موجود',
 'address_fetched_successfully' => 'تم جلب تفاصيل العنوان بنجاح',
 'address_fetch_failed' => 'فشل في جلب تفاصيل العنوان',
-
+'commercial_register_updated' => 'تم تحديث السجل التجاري بنجاح',
+'document_updated' => 'تم تحديث المستند بنجاح',
+'wait_for_verification' => 'تم رفع السجل التجاري وحسابك قيد المراجعة من قبل الإدارة',
 ];

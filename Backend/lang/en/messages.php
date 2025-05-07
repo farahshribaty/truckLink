@@ -401,4 +401,8 @@ return [
 'address_not_found' => 'Address not found',
 'address_fetched_successfully' => 'Address details fetched successfully',
 'address_fetch_failed' => 'Failed to fetch address details',
+
+'commercial_register_updated' => 'Commercial Register has been updated successfully',
+'document_updated' => 'Document has been updated successfully',
+'wait_for_verification' => 'Your Commercial Register has been uploaded and your account is under review by administration',
 ];

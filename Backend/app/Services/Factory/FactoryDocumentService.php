@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Http\JsonResponse;
 use Exception;
+use App\Enums\FileType;
 
 class FactoryDocumentService
 {
@@ -66,7 +67,10 @@ class FactoryDocumentService
             // Get the original filename or create one based on file type and extension
             $originalName = basename($file->file_path);
             $extension = pathinfo($file->file_path, PATHINFO_EXTENSION);
-            $filename = $file->file_type . '_' . $file->factory_user_id . '.' . $extension;
+            
+            // Generate filename based on file type label
+            $fileTypeLabel = $file->file_type_label;
+            $filename = Str::slug($fileTypeLabel) . '_' . $file->factory_user_id . '.' . $extension;
             
             // Log the download attempt
             Log::info("Document download successful. File ID: {$fileId}, Path: {$file->file_path}");
@@ -91,6 +95,239 @@ class FactoryDocumentService
     }
     
     /**
+     * Upload a factory document.
+     *
+     * @param int $factoryUserId
+     * @param int|string $fileType
+     * @param \Illuminate\Http\UploadedFile $file
+     * @return JsonResponse
+     */
+    public function uploadDocument(int $factoryUserId, $fileType, $file): JsonResponse
+    {
+        try {
+            // Validate file
+            if (!$file->isValid()) {
+                return ResponseHelper::error(
+                    'messages.document_invalid',
+                    null,
+                    ['error_type' => 'document_invalid']
+                );
+            }
+            
+            // Check if the file type is a Commercial Register
+            $isCommercialRegister = false;
+            
+            if (is_numeric($fileType)) {
+                try {
+                    $fileTypeEnum = FileType::from((int)$fileType);
+                    $isCommercialRegister = $fileTypeEnum === FileType::Commercial_Register;
+                } catch (\ValueError $e) {
+                    // If invalid enum value, don't treat as Commercial Register
+                }
+            } elseif ($fileType === 'commercial_record') {
+                $isCommercialRegister = true;
+                // Convert to enum value
+                $fileType = FileType::Commercial_Register->value;
+            }
+            
+            // For Commercial Register documents, check if one already exists and update it
+            if ($isCommercialRegister) {
+                $existingFile = FactoryFile::commercialRegister()->forUser($factoryUserId)->first();
+                
+                if ($existingFile) {
+                    return $this->updateExistingDocument($existingFile, $file);
+                }
+            }
+            
+            // Create a sanitized file name with randomness for security
+            $extension = $file->getClientOriginalExtension();
+            $safeFilename = time() . '_' . Str::random(10) . '.' . $extension;
+            
+            // Create a unique path based on the file type
+            $folderName = $this->getFolderNameFromFileType($fileType);
+            $path = 'factory_files/' . $factoryUserId . '/' . $folderName;
+            
+            // Choose the appropriate disk (use public disk for commercial records)
+            $disk = $isCommercialRegister ? 'public' : 'local';
+            
+            // Store the file
+            $fullPath = $file->storeAs($path, $safeFilename, $disk);
+            
+            if (!$fullPath) {
+                return ResponseHelper::error(
+                    'messages.document_storage_failed',
+                    null,
+                    ['error_type' => 'document_storage_failed']
+                );
+            }
+            
+            // Create record in database
+            $fileRecord = FactoryFile::create([
+                'factory_user_id' => $factoryUserId,
+                'file_type' => $fileType,
+                'file_path' => $fullPath,
+                'uploaded_at' => now(),
+            ]);
+            
+            // Log successful upload
+            $fileTypeLabel = $fileRecord->file_type_label;
+            Log::info("Document uploaded successfully. ID: {$fileRecord->id}, Path: {$fullPath}, Type: {$fileTypeLabel}");
+            
+            return ResponseHelper::success(
+                'messages.document_uploaded',
+                $fileRecord
+            );
+        } catch (Exception $e) {
+            Log::error("Error uploading document: " . $e->getMessage());
+            
+            return ResponseHelper::error(
+                'messages.document_upload_failed',
+                null,
+                ['error_type' => 'document_upload_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+    
+    /**
+     * Update an existing document with a new file.
+     *
+     * @param FactoryFile $existingFile
+     * @param \Illuminate\Http\UploadedFile $newFile
+     * @return JsonResponse
+     */
+    private function updateExistingDocument(FactoryFile $existingFile, $newFile): JsonResponse
+    {
+        try {
+            // Get the old file path to delete later
+            $oldFilePath = $existingFile->file_path;
+            $oldDisk = $this->determineDiskForFile($existingFile);
+            
+            // Create a sanitized file name with randomness for security
+            $extension = $newFile->getClientOriginalExtension();
+            $safeFilename = time() . '_' . Str::random(10) . '.' . $extension;
+            
+            // Create a unique path based on the file type
+            $folderName = $this->getFolderNameFromFileType($existingFile->file_type);
+            $path = 'factory_files/' . $existingFile->factory_user_id . '/' . $folderName;
+            
+            // Store the new file on the public disk for commercial registers
+            $disk = $existingFile->isCommercialRegister() ? 'public' : 'local';
+            $newFilePath = $newFile->storeAs($path, $safeFilename, $disk);
+            
+            if (!$newFilePath) {
+                return ResponseHelper::error(
+                    'messages.document_storage_failed',
+                    null,
+                    ['error_type' => 'document_storage_failed']
+                );
+            }
+            
+            // Update the record with the new file path
+            $existingFile->file_path = $newFilePath;
+            $existingFile->uploaded_at = now();
+            $existingFile->save();
+            
+            // Try to delete the old file after successful update
+            if (Storage::disk($oldDisk)->exists($oldFilePath)) {
+                Storage::disk($oldDisk)->delete($oldFilePath);
+            } else {
+                // Try alternative disks
+                if ($oldDisk === 'public' && Storage::exists($oldFilePath)) {
+                    Storage::delete($oldFilePath);
+                } elseif ($oldDisk === 'local' && Storage::disk('public')->exists($oldFilePath)) {
+                    Storage::disk('public')->delete($oldFilePath);
+                }
+            }
+            
+            // Log successful update
+            $fileTypeLabel = $existingFile->file_type_label;
+            Log::info("{$fileTypeLabel} updated successfully. ID: {$existingFile->id}, New Path: {$newFilePath}");
+            
+            $updateMessage = $existingFile->isCommercialRegister() ? 
+                'messages.commercial_register_updated' : 
+                'messages.document_updated';
+                
+            return ResponseHelper::success($updateMessage, $existingFile);
+        } catch (Exception $e) {
+            Log::error("Error updating document: " . $e->getMessage());
+            
+            return ResponseHelper::error(
+                'messages.document_update_failed',
+                null,
+                ['error_type' => 'document_update_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+    
+    /**
+     * Delete a factory document.
+     *
+     * @param int $fileId
+     * @return JsonResponse
+     */
+    public function deleteDocument(int $fileId): JsonResponse
+    {
+        try {
+            $file = FactoryFile::findOrFail($fileId);
+            
+            // Determine the disk
+            $disk = $this->determineDiskForFile($file);
+            
+            // Delete file from storage
+            if (Storage::disk($disk)->exists($file->file_path)) {
+                Storage::disk($disk)->delete($file->file_path);
+            } else if ($disk === 'public' && Storage::exists($file->file_path)) {
+                // Try the default disk if not found in public
+                Storage::delete($file->file_path);
+            } else if ($disk === 'local' && Storage::disk('public')->exists($file->file_path)) {
+                // Try the public disk if not found in default
+                Storage::disk('public')->delete($file->file_path);
+            }
+            
+            // Before deleting, log the deletion for auditing
+            $fileTypeLabel = $file->file_type_label;
+            Log::info("{$fileTypeLabel} deleted: ID {$fileId}, Path: {$file->file_path}, User: {$file->factory_user_id}");
+            
+            // Delete record from database
+            $file->delete();
+            
+            return ResponseHelper::success('messages.document_deleted');
+        } catch (Exception $e) {
+            Log::error("Error deleting document: " . $e->getMessage());
+            
+            return ResponseHelper::error(
+                'messages.document_deletion_failed',
+                null,
+                ['error_type' => 'document_deletion_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+    
+    /**
+     * Get folder name from file type.
+     *
+     * @param int|string $fileType
+     * @return string
+     */
+    private function getFolderNameFromFileType($fileType): string
+    {
+        if (is_numeric($fileType)) {
+            try {
+                return strtolower(str_replace('_', '-', FileType::from((int)$fileType)->name));
+            } catch (\ValueError $e) {
+                return 'other-documents';
+            }
+        }
+        
+        // Legacy string support
+        if ($fileType === 'commercial_record') {
+            return 'commercial-register';
+        }
+        
+        return strtolower(str_replace('_', '-', $fileType));
+    }
+    
+    /**
      * Determine the appropriate disk for a file.
      *
      * @param FactoryFile $file
@@ -103,8 +340,8 @@ class FactoryDocumentService
             return 'public';
         }
         
-        // Check if file_type is commercial_record, which seems to use the public disk
-        if ($file->file_type === 'commercial_record') {
+        // Check if file is a commercial record, which uses the public disk
+        if ($file->isCommercialRegister()) {
             return 'public';
         }
         
@@ -179,115 +416,5 @@ class FactoryDocumentService
         }
         
         return true;
-    }
-    
-    /**
-     * Upload a factory document.
-     *
-     * @param int $factoryUserId
-     * @param string $fileType
-     * @param \Illuminate\Http\UploadedFile $file
-     * @return JsonResponse
-     */
-    public function uploadDocument(int $factoryUserId, string $fileType, $file): JsonResponse
-    {
-        try {
-            // Validate file
-            if (!$file->isValid()) {
-                return ResponseHelper::error(
-                    'messages.document_invalid',
-                    null,
-                    ['error_type' => 'document_invalid']
-                );
-            }
-            
-            // Create a sanitized file name with randomness for security
-            $extension = $file->getClientOriginalExtension();
-            $safeFilename = time() . '_' . Str::random(10) . '.' . $extension;
-            
-            // Create a unique path
-            $path = 'factory_files/' . $factoryUserId . '/' . $fileType;
-            
-            // Choose the appropriate disk (use local disk for most files for security)
-            $disk = $fileType === 'commercial_record' ? 'public' : 'local';
-            
-            // Store the file
-            $filePath = $file->storeAs($path, $safeFilename, $disk);
-            
-            if (!$filePath) {
-                return ResponseHelper::error(
-                    'messages.document_storage_failed',
-                    null,
-                    ['error_type' => 'document_storage_failed']
-                );
-            }
-            
-            // Create record in database
-            $fileRecord = FactoryFile::create([
-                'factory_user_id' => $factoryUserId,
-                'file_type' => $fileType,
-                'file_path' => $filePath,
-                'uploaded_at' => now(),
-            ]);
-            
-            // Log successful upload
-            Log::info("Document uploaded successfully. ID: {$fileRecord->id}, Path: {$filePath}, Type: {$fileType}");
-            
-            return ResponseHelper::success(
-                'messages.document_uploaded',
-                $fileRecord
-            );
-        } catch (Exception $e) {
-            Log::error("Error uploading document: " . $e->getMessage());
-            
-            return ResponseHelper::error(
-                'messages.document_upload_failed',
-                null,
-                ['error_type' => 'document_upload_failed', 'error' => $e->getMessage()]
-            );
-        }
-    }
-    
-    /**
-     * Delete a factory document.
-     *
-     * @param int $fileId
-     * @return JsonResponse
-     */
-    public function deleteDocument(int $fileId): JsonResponse
-    {
-        try {
-            $file = FactoryFile::findOrFail($fileId);
-            
-            // Determine the disk
-            $disk = $this->determineDiskForFile($file);
-            
-            // Delete file from storage
-            if (Storage::disk($disk)->exists($file->file_path)) {
-                Storage::disk($disk)->delete($file->file_path);
-            } else if ($disk === 'public' && Storage::exists($file->file_path)) {
-                // Try the default disk if not found in public
-                Storage::delete($file->file_path);
-            } else if ($disk === 'local' && Storage::disk('public')->exists($file->file_path)) {
-                // Try the public disk if not found in default
-                Storage::disk('public')->delete($file->file_path);
-            }
-            
-            // Before deleting, log the deletion for auditing
-            Log::info("Document deleted: ID {$fileId}, Path: {$file->file_path}, User: {$file->factory_user_id}");
-            
-            // Delete record from database
-            $file->delete();
-            
-            return ResponseHelper::success('messages.document_deleted');
-        } catch (Exception $e) {
-            Log::error("Error deleting document: " . $e->getMessage());
-            
-            return ResponseHelper::error(
-                'messages.document_deletion_failed',
-                null,
-                ['error_type' => 'document_deletion_failed', 'error' => $e->getMessage()]
-            );
-        }
     }
 }

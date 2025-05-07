@@ -22,6 +22,7 @@ use App\Http\Resources\Factory\FactoryUserResource;
 use App\Http\Resources\Factory\FactoryAddressResource;
 use App\Http\Resources\Factory\FactoryFileResource;
 use Illuminate\Http\JsonResponse;
+use App\Enums\FileType;
 
 
 class FactoryAuthService
@@ -115,7 +116,7 @@ class FactoryAuthService
                 [
                     'user' => new FactoryUserResource($user),
                     'factory' => new FactoryResource($factory),
-                    'token' => $token
+                    'accessToken' => $token
                 ]
             );
         } catch (ValidationException $e) {
@@ -221,7 +222,7 @@ class FactoryAuthService
                     'user' => new FactoryUserResource($user),
                     'factory' => $factory ? new FactoryResource($factory) : null,
                     'addresses' => $addresses ? FactoryAddressResource::collection($addresses) : null,
-                    'token' => $token
+                    'accessToken' => $token
                 ]
             );
         } catch (Exception $e) {
@@ -275,170 +276,75 @@ class FactoryAuthService
     public function uploadCommercialRecord(int $userId, UploadedFile $file): JsonResponse
     {
         try {
-            DB::beginTransaction();
+            // Get the document service
+            $documentService = app(FactoryDocumentService::class);
             
-            // التحقق من وجود المستخدم
+            // Validate file type
+            if (!$documentService->isAllowedFileType($file)) {
+                return ResponseHelper::error(
+                    'messages.document_invalid_type',
+                    null,
+                    ['error_type' => 'document_invalid_type']
+                );
+            }
+            
+            // Use proper FileType enum value for Commercial Register
+            $uploadResult = $documentService->uploadDocument(
+                $userId,
+                FileType::Commercial_Register->value,
+                $file
+            );
+            
+            // If upload failed, return the error response
+            $resultData = json_decode($uploadResult->getContent());
+            if (!$resultData->success) {
+                return $uploadResult;
+            }
+            
+            // Get uploaded file record
+            $fileRecord = $resultData->data;
+            
+            // Find the user and their factory
             $user = FactoryUser::find($userId);
-            if (!$user) {
-                DB::rollBack();
-                return ResponseHelper::error(
-                    __('messages.user_not_found'),
-                    null,
-                    ['error_type' => 'user_not_found']
-                );
-            }
             
-            // التحقق من صلاحية الملف
-            if (!$file->isValid()) {
-                DB::rollBack();
-                return ResponseHelper::validationError([
-                    'commercial_record' => [__('messages.document_invalid')]
-                ]);
-            }
-            
-            // التحقق من امتداد الملف
-            $extension = strtolower($file->getClientOriginalExtension());
-            $allowedExtensions = ['jpg', 'jpeg', 'png', 'pdf'];
-            
-            if (!in_array($extension, $allowedExtensions)) {
-                DB::rollBack();
-                return ResponseHelper::validationError([
-                    'commercial_record' => [__('messages.document_invalid_type')]
-                ]);
-            }
-            
-            // التحقق من نوع MIME
-            $mimeType = $file->getMimeType();
-            $validMimeTypes = [
-                'jpg' => ['image/jpeg'],
-                'jpeg' => ['image/jpeg'],
-                'png' => ['image/png'],
-                'pdf' => ['application/pdf']
-            ];
-            
-            if (!isset($validMimeTypes[$extension]) || !in_array($mimeType, $validMimeTypes[$extension])) {
-                Log::warning("MIME type mismatch during commercial record upload. Extension: {$extension}, MIME: {$mimeType}");
-                DB::rollBack();
-                return ResponseHelper::validationError([
-                    'commercial_record' => [__('messages.document_invalid_content')]
-                ]);
-            }
-            
-            // التحقق من محتوى الملف
-            if (in_array($extension, ['jpg', 'jpeg', 'png'])) {
-                $imageInfo = @getimagesize($file->getRealPath());
-                if (!$imageInfo) {
-                    Log::warning("Invalid image content detected");
-                    DB::rollBack();
-                    return ResponseHelper::validationError([
-                        'commercial_record' => [__('messages.document_invalid_content')]
-                    ]);
-                }
-            } elseif ($extension === 'pdf') {
-                $content = file_get_contents($file->getRealPath());
-                if (strpos($content, '%PDF-') !== 0) {
-                    Log::warning("Invalid PDF header detected");
-                    DB::rollBack();
-                    return ResponseHelper::validationError([
-                        'commercial_record' => [__('messages.document_invalid_content')]
-                    ]);
-                }
-            }
-            
-            // التحقق من حجم الملف
-            $maxSize = 5 * 1024 * 1024; // 5MB
-            if ($file->getSize() > $maxSize) {
-                DB::rollBack();
-                return ResponseHelper::validationError([
-                    'commercial_record' => [__('messages.document_size_exceeded')]
-                ]);
-            }
-            
-            // التحقق من حد الملفات المرفوعة لكل مستخدم
-            $existingRecords = FactoryFile::where('factory_user_id', $userId)
-                ->where('file_type', 'commercial_record')
-                ->count();
+            // Continue only if the user has a factory
+            if ($user && $user->factory) {
+                $factory = $user->factory;
                 
-            if ($existingRecords >= 3) { // الحد الأقصى 3 سجلات تجارية
-                DB::rollBack();
-                return ResponseHelper::validationError([
-                    'commercial_record' => [__('messages.too_many_commercial_records')]
-                ]);
-            }
-            
-            // إنشاء اسم ملف آمن
-            $safeFilename = 'commercial_record_' . time() . '_' . Str::random(10) . '.' . $extension;
-            
-            // تخزين الملف
-            $path = 'factory_files/' . $userId . '/commercial_records';
-            $fullPath = $file->storeAs($path, $safeFilename, 'public');
-            
-            if (!$fullPath) {
-                DB::rollBack();
-                Log::error("Failed to store file for user ID: {$userId}");
-                return ResponseHelper::error(
-                    __('messages.document_storage_failed'),
-                    null,
-                    ['error_type' => 'storage_error']
-                );
-            }
-            
-            // إنشاء سجل الملف في قاعدة البيانات
-            $fileRecord = FactoryFile::create([
-                'factory_user_id' => $userId,
-                'file_type' => 'commercial_record',
-                'file_path' => $fullPath,
-                'uploaded_at' => now(),
-            ]);
-            
-            // الحصول على معلومات المصنع
-            $factory = $user->factory;
-            
-            if ($factory) {
-                // تفعيل المصنع (ولكن ما زال غير مصدق عليه)
+                // Activate the factory (but not verified yet)
                 $factory->active_status = true;
                 $factory->save();
                 
-                // إنشاء طلب تحقق للإدارة
+                // Create verification request for admin
                 $this->createVerificationRequest($factory->id);
                 
-                // تسجيل تفعيل المصنع
+                // Log the factory activation
                 Log::info("Factory activated after commercial record upload. Factory ID: {$factory->id}");
-            } else {
-                // هذا مستخدم بدون مصنع مرتبط
-                Log::warning("Commercial record uploaded for user without associated factory. User ID: {$userId}");
             }
             
-            DB::commit();
-            
-            // تسجيل نجاح الرفع
-            Log::info("Commercial record uploaded successfully. User ID: {$userId}, Factory ID: " . ($factory ? $factory->id : 'N/A'));
-            
-            // إعداد الرد للمستخدم
+            // Return success response with additional information
             return ResponseHelper::success(
-                __('messages.commercial_record_uploaded'),
+                'messages.commercial_record_uploaded',
                 [
-                    'file' => new FactoryFileResource($fileRecord),
-                    'file_path' => Storage::url($fullPath), // URL للوصول للملف
+                    'file' => $fileRecord,
+                    'file_path' => Storage::url($fileRecord->file_path),
                     'factory_status' => [
-                        'is_active' => $factory ? $factory->active_status : null,
-                        'is_verified' => $user->is_verified,
-                        'next_step' => $user->is_verified ? __('messages.factory_verified') : __('messages.wait_for_verification')
+                        'is_active' => $user && $user->factory ? $user->factory->active_status : null,
+                        'is_verified' => $user ? $user->is_verified : null,
+                        'next_step' => $user && $user->is_verified ? 
+                            'messages.factory_verified' : 
+                            'messages.wait_for_verification'
                     ]
                 ]
             );
-        } catch (ValidationException $e) {
-            DB::rollBack();
-            return ResponseHelper::validationError($e->errors());
         } catch (Exception $e) {
-            DB::rollBack();
             Log::error("Error uploading commercial record: " . $e->getMessage(), [
                 'user_id' => $userId,
                 'trace' => $e->getTraceAsString()
             ]);
             
             return ResponseHelper::error(
-                __('messages.commercial_record_upload_failed'),
+                'messages.commercial_record_upload_failed',
                 null,
                 ['error_type' => 'system_error']
             );

@@ -2,11 +2,13 @@
 
 namespace App\Services\Factory;
 
+use App\Enums\FileType;
 use App\Enums\RequestStatus;
 use App\Enums\ShippingType;
 use App\Models\ShipmentRequest;
 use App\Models\ShipmentRequestItem;
 use App\Models\FactoryUser;
+use App\Http\Resources\Factory\ShipmentRequestResource;
 use App\Helpers\ResponseHelper;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -14,6 +16,7 @@ use Illuminate\Support\Str;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Http\JsonResponse;
+use Exception;
 
 class ShipmentRequestService
 {
@@ -54,15 +57,17 @@ class ShipmentRequestService
             
             DB::commit();
             
-            $shipmentRequest = $shipmentRequest->fresh(['items', 'factoryAddress', 'receiverCity']);
+            $shipmentRequest = $shipmentRequest->fresh(['items.category', 'factoryAddress.city', 'receiverCity']);
             
             return ResponseHelper::success(
                 'messages.shipment_request_created_successfully',
-                $shipmentRequest
+                new ShipmentRequestResource($shipmentRequest)
             );
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Error creating shipment request: ' . $e->getMessage());
+            Log::error('Error creating shipment request: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
             
             return ResponseHelper::error(
                 'messages.shipment_request_creation_failed',
@@ -131,15 +136,17 @@ class ShipmentRequestService
             
             DB::commit();
             
-            $shipmentRequest = $shipmentRequest->fresh(['items', 'factoryAddress', 'receiverCity']);
+            $shipmentRequest = $shipmentRequest->fresh(['items.category', 'factoryAddress.city', 'receiverCity']);
             
             return ResponseHelper::success(
                 'messages.shipment_request_updated_successfully',
-                $shipmentRequest
+                new ShipmentRequestResource($shipmentRequest)
             );
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Error updating shipment request: ' . $e->getMessage());
+            Log::error('Error updating shipment request: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
             
             return ResponseHelper::error(
                 'messages.shipment_request_update_failed',
@@ -201,9 +208,11 @@ class ShipmentRequestService
             DB::commit();
             
             return ResponseHelper::success('messages.shipment_request_deleted_successfully');
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Error deleting shipment request: ' . $e->getMessage());
+            Log::error('Error deleting shipment request: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
             
             return ResponseHelper::error(
                 'messages.shipment_request_deletion_failed',
@@ -223,7 +232,12 @@ class ShipmentRequestService
     public function getById(FactoryUser $user, int $id): JsonResponse
     {
         try {
-            $query = ShipmentRequest::with(['items', 'factoryAddress', 'receiverCity', 'factory']);
+            $query = ShipmentRequest::with([
+                'items.category', 
+                'factoryAddress.city', 
+                'receiverCity', 
+                'factory'
+            ]);
             
             // If the user is a factory user, they can only see their own requests
             if ($user->is_factory) {
@@ -242,10 +256,12 @@ class ShipmentRequestService
             
             return ResponseHelper::success(
                 'messages.shipment_request_fetched_successfully',
-                $shipmentRequest
+                new ShipmentRequestResource($shipmentRequest)
             );
-        } catch (\Exception $e) {
-            Log::error('Error fetching shipment request: ' . $e->getMessage());
+        } catch (Exception $e) {
+            Log::error('Error fetching shipment request: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
             
             return ResponseHelper::error(
                 'messages.shipment_request_fetch_failed',
@@ -268,7 +284,8 @@ public function getAll(FactoryUser $user, array $filters = []): JsonResponse
         $query = ShipmentRequest::with([
             'factory', 
             'factoryAddress.city', 
-            'receiverCity'
+            'receiverCity',
+            'items' // Always load items for the index view
         ]);
         
         // Factory users can only see their own requests
@@ -294,10 +311,20 @@ public function getAll(FactoryUser $user, array $filters = []): JsonResponse
         
         return ResponseHelper::success(
             'messages.shipment_requests_fetched_successfully',
-            $shipmentRequests
+            [
+                'data' => ShipmentRequestResource::collection($shipmentRequests),
+                'pagination' => [
+                    'total' => $shipmentRequests->total(),
+                    'per_page' => $shipmentRequests->perPage(),
+                    'current_page' => $shipmentRequests->currentPage(),
+                    'last_page' => $shipmentRequests->lastPage(),
+                ]
+            ]
         );
-    } catch (\Exception $e) {
-        Log::error('Error fetching shipment requests: ' . $e->getMessage());
+    } catch (Exception $e) {
+        Log::error('Error fetching shipment requests: ' . $e->getMessage(), [
+            'trace' => $e->getTraceAsString()
+        ]);
         
         return ResponseHelper::error(
             'messages.shipment_requests_fetch_failed',
@@ -316,7 +343,7 @@ public function getAll(FactoryUser $user, array $filters = []): JsonResponse
     public function getMarketplace(array $filters = []): JsonResponse
     {
         try {
-            $query = ShipmentRequest::with(['factory'])
+            $query = ShipmentRequest::with(['factory', 'factoryAddress.city', 'receiverCity'])
                 ->where('status', RequestStatus::Pending->value);
             
             // Apply filters
@@ -339,10 +366,20 @@ public function getAll(FactoryUser $user, array $filters = []): JsonResponse
             
             return ResponseHelper::success(
                 'messages.marketplace_requests_fetched_successfully',
-                $shipmentRequests
+                [
+                    'data' => ShipmentRequestResource::collection($shipmentRequests),
+                    'pagination' => [
+                        'total' => $shipmentRequests->total(),
+                        'per_page' => $shipmentRequests->perPage(),
+                        'current_page' => $shipmentRequests->currentPage(),
+                        'last_page' => $shipmentRequests->lastPage(),
+                    ]
+                ]
             );
-        } catch (\Exception $e) {
-            Log::error('Error fetching marketplace requests: ' . $e->getMessage());
+        } catch (Exception $e) {
+            Log::error('Error fetching marketplace requests: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
             
             return ResponseHelper::error(
                 'messages.marketplace_requests_fetch_failed',
@@ -353,7 +390,7 @@ public function getAll(FactoryUser $user, array $filters = []): JsonResponse
     }
     
     /**
-     * Upload customs document.
+     * Upload customs document using FileType enum.
      *
      * @param FactoryUser $user
      * @param UploadedFile $file
@@ -361,9 +398,20 @@ public function getAll(FactoryUser $user, array $filters = []): JsonResponse
      */
     private function uploadCustomsDocument(FactoryUser $user, UploadedFile $file)
     {
-        $extension = $file->getClientOriginalExtension();
-        $filename = 'customs_doc_' . time() . '_' . Str::random(10) . '.' . $extension;
-        $path = 'factory_files/' . $user->factory->id . '/customs_documents';
+        // Validate file extension
+        $extension = strtolower($file->getClientOriginalExtension());
+        $allowedExtensions = ['pdf', 'jpg', 'jpeg', 'png'];
+        
+        if (!in_array($extension, $allowedExtensions)) {
+            throw new Exception('Invalid file extension. Allowed: ' . implode(', ', $allowedExtensions));
+        }
+        
+        // Create folder path using FileType enum
+        $folderPath = strtolower(str_replace('_', '-', FileType::Customs_Declaration->name));
+        
+        // Create a unique filename
+        $filename = $folderPath . '_' . time() . '_' . Str::random(10) . '.' . $extension;
+        $path = 'factory_files/' . $user->factory->id . '/' . $folderPath;
         
         return $file->storeAs($path, $filename, 'public');
     }
@@ -483,7 +531,7 @@ public function getAll(FactoryUser $user, array $filters = []): JsonResponse
     }
     
     /**
-     * Upload product image.
+     * Upload product image with validation.
      *
      * @param ShipmentRequest $shipmentRequest
      * @param UploadedFile $file
@@ -491,7 +539,21 @@ public function getAll(FactoryUser $user, array $filters = []): JsonResponse
      */
     private function uploadProductImage(ShipmentRequest $shipmentRequest, UploadedFile $file)
     {
-        $extension = $file->getClientOriginalExtension();
+        // Validate file extension
+        $extension = strtolower($file->getClientOriginalExtension());
+        $allowedExtensions = ['jpg', 'jpeg', 'png'];
+        
+        if (!in_array($extension, $allowedExtensions)) {
+            throw new Exception('Invalid file extension. Allowed: ' . implode(', ', $allowedExtensions));
+        }
+        
+        // Check file size
+        $maxSize = 5 * 1024 * 1024; // 5MB
+        if ($file->getSize() > $maxSize) {
+            throw new Exception('File size exceeds the maximum allowed (5MB)');
+        }
+        
+        // Create a unique filename
         $filename = 'product_img_' . time() . '_' . Str::random(10) . '.' . $extension;
         $path = 'factory_files/' . $shipmentRequest->factory_id . '/shipment_items';
         

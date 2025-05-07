@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Exception;
 use App\Models\FactoryFile;
 use Illuminate\Support\Facades\Log;
+use App\Enums\FileType;
 
 class FactoryDocumentController extends Controller
 {
@@ -24,6 +25,197 @@ class FactoryDocumentController extends Controller
     public function __construct(FactoryDocumentService $documentService)
     {
         $this->documentService = $documentService;
+    }
+    
+    /**
+     * Upload a factory document.
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function uploadDocument(Request $request): JsonResponse
+    {
+        try {
+            // Validate request using FileType enum values
+            $request->validate([
+                'file' => 'required|file|max:10240', // 10MB max
+                'file_type' => [
+                    'required',
+                    'integer',
+                    'in:' . implode(',', array_map(fn($type) => $type->value, FileType::cases()))
+                ],
+            ]);
+            
+            $user = Auth::guard('factory')->user();
+            
+            // Check file content security
+            if (!$this->documentService->isAllowedFileType($request->file('file'))) {
+                return ResponseHelper::error(
+                    'messages.document_invalid_type',
+                    null,
+                    ['error_type' => 'document_invalid_type']
+                );
+            }
+            
+            // Pass to service for handling
+            return $this->documentService->uploadDocument(
+                $user->id,
+                (int)$request->input('file_type'),
+                $request->file('file')
+            );
+        } catch (Exception $e) {
+            Log::error("Error in uploadDocument controller: " . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.document_upload_failed',
+                null,
+                ['error_type' => 'document_upload_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+    
+    /**
+     * Upload a commercial record specifically.
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function uploadCommercialRecord(Request $request): JsonResponse
+    {
+        try {
+            // Validate request
+            $request->validate([
+                'file' => 'required|file|max:10240', // 10MB max
+            ]);
+            
+            $user = Auth::guard('factory')->user();
+            
+            // Check file content security
+            if (!$this->documentService->isAllowedFileType($request->file('file'))) {
+                return ResponseHelper::error(
+                    'messages.document_invalid_type',
+                    null,
+                    ['error_type' => 'document_invalid_type']
+                );
+            }
+            
+            // Use Commercial Register enum value
+            return $this->documentService->uploadDocument(
+                $user->id,
+                FileType::Commercial_Register->value,
+                $request->file('file')
+            );
+        } catch (Exception $e) {
+            Log::error("Error in uploadCommercialRecord controller: " . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.commercial_record_upload_failed',
+                null,
+                ['error_type' => 'document_upload_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+    
+    /**
+     * List all documents for the current user.
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function listDocuments(Request $request): JsonResponse
+    {
+        try {
+            $user = Auth::guard('factory')->user();
+            $perPage = $request->input('per_page', 15);
+            $fileType = $request->input('file_type', null);
+            
+            $query = FactoryFile::forUser($user->id);
+            
+            // Filter by file type if provided
+            if ($fileType !== null) {
+                // Handle both enum values and legacy string values
+                if (is_numeric($fileType)) {
+                    $query->where('file_type', (int)$fileType);
+                } else if ($fileType === 'commercial_record') {
+                    $query->commercialRegister();
+                } else {
+                    $query->where('file_type', $fileType);
+                }
+            }
+            
+            // Order by upload date, newest first
+            $query->orderBy('uploaded_at', 'desc');
+            
+            // Paginate results
+            $documents = $query->paginate($perPage);
+            
+            return ResponseHelper::success(
+                'messages.documents_fetched_successfully',
+                [
+                    'documents' => $documents,
+                    'total' => $documents->total(),
+                    'per_page' => $documents->perPage(),
+                    'current_page' => $documents->currentPage(),
+                    'last_page' => $documents->lastPage(),
+                ]
+            );
+        } catch (Exception $e) {
+            Log::error("Error listing documents: " . $e->getMessage(), [
+                'user_id' => Auth::guard('factory')->id(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.document_fetch_failed',
+                null,
+                ['error_type' => 'document_fetch_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+    
+    /**
+     * Get a specific document by ID.
+     *
+     * @param int $fileId
+     * @return JsonResponse
+     */
+    public function getDocument(int $fileId): JsonResponse
+    {
+        try {
+            $user = Auth::guard('factory')->user();
+            $document = FactoryFile::findOrFail($fileId);
+            
+            // Check if user can access this document
+            if (!$this->canAccessFile($user, $document)) {
+                return ResponseHelper::error(
+                    'messages.document_access_denied',
+                    null,
+                    ['error_type' => 'document_access_denied'],
+                    403
+                );
+            }
+            
+            return ResponseHelper::success(
+                'messages.document_fetched_successfully',
+                ['document' => $document]
+            );
+        } catch (Exception $e) {
+            Log::error("Error fetching document: " . $e->getMessage(), [
+                'user_id' => Auth::guard('factory')->id(),
+                'file_id' => $fileId,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.document_fetch_failed',
+                null,
+                ['error_type' => 'document_fetch_failed', 'error' => $e->getMessage()]
+            );
+        }
     }
     
     /**
@@ -81,51 +273,16 @@ class FactoryDocumentController extends Controller
                 ]
             );
         } catch (Exception $e) {
+            Log::error("Error downloading document: " . $e->getMessage(), [
+                'user_id' => Auth::guard('factory')->id(),
+                'file_id' => $fileId,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
             return ResponseHelper::error(
                 'messages.document_download_failed',
                 null,
                 ['error_type' => 'document_download_failed', 'error' => $e->getMessage()]
-            );
-        }
-    }
-    
-    /**
-     * Upload a factory document.
-     *
-     * @param Request $request
-     * @return JsonResponse
-     */
-    public function uploadDocument(Request $request): JsonResponse
-    {
-        try {
-            // Validate request
-            $validated = $request->validate([
-                'file' => 'required|file|max:10240', // 10MB max
-                'file_type' => 'required|string|in:commercial_record,license,certificate,other',
-            ]);
-            
-            $user = Auth::guard('factory')->user();
-            
-            // Check file content security
-            if (!$this->documentService->isAllowedFileType($request->file('file'))) {
-                return ResponseHelper::error(
-                    'messages.document_invalid_type',
-                    null,
-                    ['error_type' => 'document_invalid_type']
-                );
-            }
-            
-            // The service now returns JsonResponse directly
-            return $this->documentService->uploadDocument(
-                $user->id,
-                $validated['file_type'],
-                $request->file('file')
-            );
-        } catch (Exception $e) {
-            return ResponseHelper::error(
-                'messages.document_upload_failed',
-                null,
-                ['error_type' => 'document_upload_failed', 'error' => $e->getMessage()]
             );
         }
     }
@@ -156,9 +313,32 @@ class FactoryDocumentController extends Controller
             // Log the deletion
             Log::info("Document deletion requested: {$fileId} by user {$user->id}");
             
-            // The service now returns JsonResponse directly
+            // For Commercial Register, check if factory activation needs to be reverted
+            if ($file->isCommercialRegister() && $user->factory) {
+                // Check if this is the only commercial register for this user
+                $commercialRegisters = FactoryFile::commercialRegister()
+                    ->forUser($user->id)
+                    ->where('id', '!=', $fileId)
+                    ->count();
+                
+                if ($commercialRegisters === 0) {
+                    // This is the only commercial register - deactivate factory
+                    $user->factory->active_status = false;
+                    $user->factory->save();
+                    
+                    Log::info("Factory deactivated after deleting last commercial record. Factory ID: {$user->factory->id}");
+                }
+            }
+            
+            // The service handles the actual deletion
             return $this->documentService->deleteDocument($fileId);
         } catch (Exception $e) {
+            Log::error("Error deleting document: " . $e->getMessage(), [
+                'user_id' => Auth::guard('factory')->id(),
+                'file_id' => $fileId,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
             return ResponseHelper::error(
                 'messages.document_deletion_failed',
                 null,
@@ -221,10 +401,109 @@ class FactoryDocumentController extends Controller
                 ]
             );
         } catch (Exception $e) {
+            Log::error("Error viewing document: " . $e->getMessage(), [
+                'user_id' => Auth::guard('factory')->id(),
+                'file_id' => $fileId,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
             return ResponseHelper::error(
                 'messages.document_view_failed',
                 null,
                 ['error_type' => 'document_view_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+    
+    /**
+     * Get all commercial register documents for the current user.
+     *
+     * @return JsonResponse
+     */
+    public function getCommercialRegister(): JsonResponse
+    {
+        try {
+            $user = Auth::guard('factory')->user();
+            
+            // Get all commercial register documents for this user
+            $documents = FactoryFile::commercialRegister()
+                ->forUser($user->id)
+                ->orderBy('uploaded_at', 'desc')
+                ->get();
+            
+            return ResponseHelper::success(
+                'messages.commercial_register_fetched',
+                ['documents' => $documents]
+            );
+        } catch (Exception $e) {
+            Log::error("Error fetching commercial register: " . $e->getMessage(), [
+                'user_id' => Auth::guard('factory')->id(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.commercial_register_fetch_failed',
+                null,
+                ['error_type' => 'document_fetch_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+    
+    /**
+     * Get documents by file type.
+     *
+     * @param Request $request
+     * @param int $fileType
+     * @return JsonResponse
+     */
+    public function getDocumentsByType(Request $request, int $fileType): JsonResponse
+    {
+        try {
+            $user = Auth::guard('factory')->user();
+            $perPage = $request->input('per_page', 15);
+            
+            // Validate file type enum value
+            try {
+                $fileTypeEnum = FileType::from($fileType);
+            } catch (\ValueError $e) {
+                return ResponseHelper::error(
+                    'messages.invalid_file_type',
+                    null,
+                    ['error_type' => 'invalid_file_type'],
+                    400
+                );
+            }
+            
+            // Get all documents of specified type
+            $query = FactoryFile::where('file_type', $fileType)
+                ->forUser($user->id)
+                ->orderBy('uploaded_at', 'desc');
+                
+            $documents = $query->paginate($perPage);
+            
+            return ResponseHelper::success(
+                'messages.documents_fetched_successfully',
+                [
+                    'file_type' => $fileType,
+                    'file_type_label' => $fileTypeEnum->label(),
+                    'documents' => $documents,
+                    'total' => $documents->total(),
+                    'per_page' => $documents->perPage(),
+                    'current_page' => $documents->currentPage(),
+                    'last_page' => $documents->lastPage(),
+                ]
+            );
+        } catch (Exception $e) {
+            Log::error("Error fetching documents by type: " . $e->getMessage(), [
+                'user_id' => Auth::guard('factory')->id(),
+                'file_type' => $fileType,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.document_fetch_failed',
+                null,
+                ['error_type' => 'document_fetch_failed', 'error' => $e->getMessage()]
             );
         }
     }
@@ -236,7 +515,7 @@ class FactoryDocumentController extends Controller
      * @param \App\Models\FactoryFile $file
      * @return bool
      */
-    protected function canAccessFile($user, $file)
+    protected function canAccessFile($user, $file): bool
     {
         // User can access if:
         // 1. User owns the file
@@ -247,6 +526,11 @@ class FactoryDocumentController extends Controller
         // 2. User belongs to the same factory as the file owner
         $fileOwner = $file->factoryUser;
         if ($fileOwner && $user->factory_id == $fileOwner->factory_id) {
+            return true;
+        }
+        
+        // 3. User is a super admin (if applicable)
+        if ($user->is_admin && $user->is_super_admin) {
             return true;
         }
         

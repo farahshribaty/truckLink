@@ -43,7 +43,7 @@ class ShipmentRequestItem extends Model
     /**
      * Get the material category for this item.
      */
-    public function material()
+    public function category()
     {
         return $this->belongsTo(TransferredMaterial::class, 'transferred_materials_id');
     }

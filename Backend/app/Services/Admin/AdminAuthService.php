@@ -62,7 +62,7 @@ class AdminAuthService
                 __('messages.login_success'),
                 [
                     'user' => new AdminResource($user),
-                    'token' => $token
+                    'accessToken' => $token
                 ]
             );
         } catch (Exception $e) {
