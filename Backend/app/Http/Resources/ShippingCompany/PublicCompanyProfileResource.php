@@ -16,8 +16,8 @@ class PublicCompanyProfileResource extends JsonResource
     {
         return [
             'company_name' => $this->company_name,
-            'company_image' => $this->company_image ? asset('storage/' . $this->company_image) : null,
-            'cover_image' => $this->cover_image ? asset('storage/' . $this->cover_image) : null,
+            'company_image' => $this->company_image ? $this->company_image : null,
+            'cover_image' => $this->cover_image ?  $this->cover_image : null,
             'description' => $this->description,
             'founding_date' => $this->founding_date,
             'shipping_type' => $this->shipping_type,

@@ -23,10 +23,10 @@ Route::prefix('shipping-company')->group(function () {
         Route::post('updateProfile', [AuthController::class, 'updateProfile']);
         Route::prefix('branches')->group(function () {
             Route::get('', [BranchesController::class , 'index']);
-            Route::get('/{id}', [BranchesController::class , 'show']);
+            Route::get('{id}', [BranchesController::class , 'show']);
             Route::post('store', [BranchesController::class , 'store']);
             Route::post('update/{id}', [BranchesController::class , 'update'])->name('branches.update');
-            Route::post('destroy/{id}', [BranchesController::class , 'destroy']);
+            Route::delete('{id}', [BranchesController::class , 'destroy']);
         });
     });
 }); 
