@@ -14,7 +14,7 @@ trait HasFiles
         $encryptedContent = Crypt::encrypt(file_get_contents($file->getRealPath()));
         $filename = Str::uuid()->toString() . '.' . $file->getClientOriginalExtension();
         $path = $folder . '/' . $filename;
-        dd($filename);
+
         Storage::disk($disk)->put($path, $encryptedContent);
         return $path;
     }
