@@ -82,7 +82,7 @@ class AuthController extends Controller
             return ResponseHelper::success(data: $result);
 
         } catch (\DomainException $e) {
-            return ResponseHelper::error($e->getMessage(), 409);
+            return ResponseHelper::error($e->getMessage());
 
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.failed', 500);

@@ -15,19 +15,17 @@ class Branch extends Model
         'shipping_company_id',
         'city_id',
         'location',
-        'email',
+        'lat',
+        'long',
         'phone',
         'is_main',
-        'manager_name',
-        'opening_time',
-        'closing_time',
     ];
 
     protected $casts = [
         'is_main' => 'boolean',
-        'opening_time' => 'datetime:H:i',
-        'closing_time' => 'datetime:H:i'
     ];
+
+    protected $with = ['city'];
 
     public function shippingCompany(): BelongsTo
     {
