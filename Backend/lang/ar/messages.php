@@ -380,7 +380,15 @@ return [
     'new_password_min_length' => 'يجب أن تتكون كلمة المرور الجديدة من 8 أحرف على الأقل',
     'new_password_confirmation_mismatch' => 'تأكيد كلمة المرور الجديدة غير متطابق',
     'new_password_must_be_different' => 'يجب أن تكون كلمة المرور الجديدة مختلفة عن كلمة المرور الحالية',
-    
+    'password_confirmation_mismatch' => 'تأكيد كلمة المرور غير متطابق.',
+    'first_name_string' => 'الاسم الأول يجب أن يكون نصًا',
+    'last_name_string' => 'الاسم الأخير يجب أن يكون نصًا',
+    'phone_regex' => 'رقم الهاتف غير صالح، يجب أن يكون رقم سوري',
+    'phone_unique' => 'رقم الهاتف مستخدم بالفعل',
+    'email_invalid' => 'البريد الإلكتروني غير صالح',
+    'email_unique' => 'البريد الإلكتروني مستخدم بالفعل',
+    'factory_name_string' => 'اسم المصنع يجب أن يكون نصًا',
+    'address_string' => 'العنوان يجب أن يكون نصًا',
     // General Messages
     'no_permission' => 'ليس لديك صلاحية للقيام بهذا الإجراء',
     'item_not_found' => 'العنصر غير موجود',
@@ -397,13 +405,7 @@ return [
     // Document Service Success Messages
     'document_details' => 'تم جلب تفاصيل المستند بنجاح',
     
-    // Shipment Service Error Types
-    'shipment_request_creation_failed' => 'فشل في إنشاء طلب الشحن',
-    'shipment_request_update_failed' => 'فشل في تحديث طلب الشحن',
-    'shipment_request_fetch_failed' => 'فشل في جلب تفاصيل طلب الشحن',
-    'shipment_requests_fetch_failed' => 'فشل في جلب طلبات الشحن',
-    'marketplace_requests_fetch_failed' => 'فشل في جلب طلبات السوق',
-    'shipment_request_deletion_failed' => 'فشل في حذف طلب الشحن',
+
     
     // Admin Error Types
     'admin_creation_error' => 'خطأ في إنشاء المسؤول',
@@ -412,7 +414,7 @@ return [
     'admin_deletion_error' => 'خطأ في حذف المسؤول',
     'login_error' => 'خطأ في تسجيل الدخول',
     'logout_error' => 'خطأ في تسجيل الخروج',
-
+'email_not_found' => 'لا يمكننا العثور على مستخدم بهذا البريد الإلكتروني.',
     // Address retrieval
 'address_not_found' => 'العنوان غير موجود',
 'address_fetched_successfully' => 'تم جلب تفاصيل العنوان بنجاح',
@@ -420,4 +422,15 @@ return [
 'commercial_register_updated' => 'تم تحديث السجل التجاري بنجاح',
 'document_updated' => 'تم تحديث المستند بنجاح',
 'wait_for_verification' => 'تم رفع السجل التجاري وحسابك قيد المراجعة من قبل الإدارة',
+
+'user_name_unique' => 'اسم المستخدم مستخدم بالفعل',
+'password_min' => 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل',
+'password_confirmed' => 'تأكيد كلمة المرور غير متطابق',
+'phone_invalid' => 'رقم الهاتف غير صالح، يجب أن يكون رقم سوري',
+'phone_unique' => 'رقم الهاتف مستخدم بالفعل',
+'email_invalid' => 'البريد الإلكتروني غير صالح',
+'email_unique' => 'البريد الإلكتروني مستخدم بالفعل',
+'factory_name_required' => 'اسم المصنع مطلوب',
+'commercial_record_mimes' => 'يجب أن يكون السجل التجاري بصيغة jpg أو jpeg أو png أو pdf',
+'commercial_record_max' => 'يجب ألا يتجاوز حجم السجل التجاري 5 ميجابايت',
 ];

@@ -10,9 +10,11 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Exception;
 use App\Models\FactoryFile;
+use App\Models\ShipmentRequestItem;
+use App\Models\ShipmentRequest;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use App\Enums\FileType;
-
 class FactoryDocumentController extends Controller
 {
     protected $documentService;
@@ -536,4 +538,393 @@ class FactoryDocumentController extends Controller
         
         return false;
     }
+
+     /**
+     * View a product image from shipment request item.
+     *
+     * @param int $itemId
+     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
+     */
+    public function viewProductImage(int $itemId)
+    {
+        try {
+            // Find the shipment item with its request and factory
+            $item = ShipmentRequestItem::with('shipmentRequest')->findOrFail($itemId);
+            
+            // Check if item has an image
+            if (empty($item->product_image)) {
+                return ResponseHelper::error(
+                    'messages.product_image_not_found',
+                    null,
+                    ['error_type' => 'product_image_not_found'],
+                    404
+                );
+            }
+            
+            // Check authorization
+            $user = Auth::guard('factory')->user();
+            if (!$this->canAccessShipmentItem($user, $item)) {
+                return ResponseHelper::error(
+                    'messages.product_image_access_denied', 
+                    null, 
+                    ['error_type' => 'product_image_access_denied'], 
+                    403
+                );
+            }
+            
+            // Log the view
+            Log::info("Product image view requested: Item ID {$itemId} by user {$user->id}");
+            
+            // Check if file exists in storage
+            if (!Storage::exists($item->product_image)) {
+                return ResponseHelper::error(
+                    'messages.product_image_file_not_found',
+                    null,
+                    ['error_type' => 'product_image_file_not_found'],
+                    404
+                );
+            }
+            
+            // Get the file path and determine content type
+            $filePath = Storage::path($item->product_image);
+            $extension = pathinfo($item->product_image, PATHINFO_EXTENSION);
+            $contentType = $this->getContentTypeFromExtension($extension);
+            
+            // Return file as inline display with security headers
+            return response()->file(
+                $filePath,
+                [
+                    'Content-Type' => $contentType,
+                    'Content-Disposition' => 'inline',
+                    'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                    'Pragma' => 'no-cache',
+                    'Expires' => '0',
+                    'X-Content-Type-Options' => 'nosniff'
+                ]
+            );
+        } catch (Exception $e) {
+            Log::error("Error viewing product image: " . $e->getMessage(), [
+                'user_id' => Auth::guard('factory')->id(),
+                'item_id' => $itemId,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.product_image_view_failed',
+                null,
+                ['error_type' => 'product_image_view_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+    
+    /**
+     * Download a product image from shipment request item.
+     *
+     * @param int $itemId
+     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
+     */
+    public function downloadProductImage(int $itemId)
+    {
+        try {
+            // Find the shipment item with its request and factory
+            $item = ShipmentRequestItem::with('shipmentRequest')->findOrFail($itemId);
+            
+            // Check if item has an image
+            if (empty($item->product_image)) {
+                return ResponseHelper::error(
+                    'messages.product_image_not_found',
+                    null,
+                    ['error_type' => 'product_image_not_found'],
+                    404
+                );
+            }
+            
+            // Check authorization
+            $user = Auth::guard('factory')->user();
+            if (!$this->canAccessShipmentItem($user, $item)) {
+                return ResponseHelper::error(
+                    'messages.product_image_access_denied', 
+                    null, 
+                    ['error_type' => 'product_image_access_denied'], 
+                    403
+                );
+            }
+            
+            // Log the download
+            Log::info("Product image download requested: Item ID {$itemId} by user {$user->id}");
+            
+            // Check if file exists in storage
+            if (!Storage::exists($item->product_image)) {
+                return ResponseHelper::error(
+                    'messages.product_image_file_not_found',
+                    null,
+                    ['error_type' => 'product_image_file_not_found'],
+                    404
+                );
+            }
+            
+            // Get the file path and prepare downloadable filename
+            $filePath = Storage::path($item->product_image);
+            $extension = pathinfo($item->product_image, PATHINFO_EXTENSION);
+            $sanitizedProductName = preg_replace('/[^a-zA-Z0-9_-]/', '_', $item->product_name);
+            $filename = "product_image_{$sanitizedProductName}_{$item->id}.{$extension}";
+            $contentType = $this->getContentTypeFromExtension($extension);
+            
+            // Return file download response with proper headers
+            return response()->download(
+                $filePath,
+                $filename,
+                [
+                    'Content-Type' => $contentType,
+                    'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+                    'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                    'Pragma' => 'no-cache',
+                    'Expires' => '0'
+                ]
+            );
+        } catch (Exception $e) {
+            Log::error("Error downloading product image: " . $e->getMessage(), [
+                'user_id' => Auth::guard('factory')->id(),
+                'item_id' => $itemId,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.product_image_download_failed',
+                null,
+                ['error_type' => 'product_image_download_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+
+    /**
+     * View a customs document from a shipment request.
+     *
+     * @param int $requestId
+     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
+     */
+    public function viewCustomsDocument(int $requestId)
+    {
+        try {
+            // Find the shipment request
+            $shipmentRequest = ShipmentRequest::findOrFail($requestId);
+            
+            // Check if request has a customs document
+            if (empty($shipmentRequest->customs_document)) {
+                return ResponseHelper::error(
+                    'messages.customs_document_not_found',
+                    null,
+                    ['error_type' => 'customs_document_not_found'],
+                    404
+                );
+            }
+            
+            // Check authorization
+            $user = Auth::guard('factory')->user();
+            if (!$this->canAccessShipmentRequest($user, $shipmentRequest)) {
+                return ResponseHelper::error(
+                    'messages.customs_document_access_denied', 
+                    null, 
+                    ['error_type' => 'customs_document_access_denied'], 
+                    403
+                );
+            }
+            
+            // Log the view
+            Log::info("Customs document view requested: Request ID {$requestId} by user {$user->id}");
+            
+            // Check if file exists in storage
+            if (!Storage::exists($shipmentRequest->customs_document)) {
+                return ResponseHelper::error(
+                    'messages.customs_document_file_not_found',
+                    null,
+                    ['error_type' => 'customs_document_file_not_found'],
+                    404
+                );
+            }
+            
+            // Get the file path and determine content type
+            $filePath = Storage::path($shipmentRequest->customs_document);
+            $extension = pathinfo($shipmentRequest->customs_document, PATHINFO_EXTENSION);
+            $contentType = $this->getContentTypeFromExtension($extension);
+            
+            // Return file as inline display with security headers
+            return response()->file(
+                $filePath,
+                [
+                    'Content-Type' => $contentType,
+                    'Content-Disposition' => 'inline',
+                    'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                    'Pragma' => 'no-cache',
+                    'Expires' => '0',
+                    'X-Content-Type-Options' => 'nosniff'
+                ]
+            );
+        } catch (Exception $e) {
+            Log::error("Error viewing customs document: " . $e->getMessage(), [
+                'user_id' => Auth::guard('factory')->id(),
+                'request_id' => $requestId,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.customs_document_view_failed',
+                null,
+                ['error_type' => 'customs_document_view_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+    
+    /**
+     * Download a customs document from a shipment request.
+     *
+     * @param int $requestId
+     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
+     */
+    public function downloadCustomsDocument(int $requestId)
+    {
+        try {
+            // Find the shipment request
+            $shipmentRequest = ShipmentRequest::findOrFail($requestId);
+            
+            // Check if request has a customs document
+            if (empty($shipmentRequest->customs_document)) {
+                return ResponseHelper::error(
+                    'messages.customs_document_not_found',
+                    null,
+                    ['error_type' => 'customs_document_not_found'],
+                    404
+                );
+            }
+            
+            // Check authorization
+            $user = Auth::guard('factory')->user();
+            if (!$this->canAccessShipmentRequest($user, $shipmentRequest)) {
+                return ResponseHelper::error(
+                    'messages.customs_document_access_denied', 
+                    null, 
+                    ['error_type' => 'customs_document_access_denied'], 
+                    403
+                );
+            }
+            
+            // Log the download
+            Log::info("Customs document download requested: Request ID {$requestId} by user {$user->id}");
+            
+            // Check if file exists in storage
+            if (!Storage::exists($shipmentRequest->customs_document)) {
+                return ResponseHelper::error(
+                    'messages.customs_document_file_not_found',
+                    null,
+                    ['error_type' => 'customs_document_file_not_found'],
+                    404
+                );
+            }
+            
+            // Get the file path and prepare downloadable filename
+            $filePath = Storage::path($shipmentRequest->customs_document);
+            $extension = pathinfo($shipmentRequest->customs_document, PATHINFO_EXTENSION);
+            $filename = "customs_document_request_{$requestId}.{$extension}";
+            $contentType = $this->getContentTypeFromExtension($extension);
+            
+            // Return file download response with proper headers
+            return response()->download(
+                $filePath,
+                $filename,
+                [
+                    'Content-Type' => $contentType,
+                    'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+                    'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                    'Pragma' => 'no-cache',
+                    'Expires' => '0'
+                ]
+            );
+        } catch (Exception $e) {
+            Log::error("Error downloading customs document: " . $e->getMessage(), [
+                'user_id' => Auth::guard('factory')->id(),
+                'request_id' => $requestId,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.customs_document_download_failed',
+                null,
+                ['error_type' => 'customs_document_download_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+    
+    /**
+     * Get content type from file extension.
+     *
+     * @param string $extension
+     * @return string
+     */
+    private function getContentTypeFromExtension(string $extension): string
+    {
+        $extension = strtolower($extension);
+        $contentTypes = [
+            'pdf' => 'application/pdf',
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'gif' => 'image/gif',
+            'svg' => 'image/svg+xml',
+            'doc' => 'application/msword',
+            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'xls' => 'application/vnd.ms-excel',
+            'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'txt' => 'text/plain',
+        ];
+        
+        return $contentTypes[$extension] ?? 'application/octet-stream';
+    }
+    
+    /**
+     * Check if a user can access a shipment request item.
+     *
+     * @param \App\Models\FactoryUser $user
+     * @param \App\Models\ShipmentRequestItem $item
+     * @return bool
+     */
+    protected function canAccessShipmentItem($user, $item): bool
+    {
+        // User can access if:
+        // 1. User is from the same factory as the shipment request
+        if ($item->shipmentRequest && $item->shipmentRequest->factory_id === $user->factory_id) {
+            return true;
+        }
+        
+        // 2. User is a super admin (if applicable)
+        if ($user->is_admin && ($user->is_super_admin ?? false)) {
+            return true;
+        }
+        
+        return false;
+    }
+    
+    /**
+     * Check if a user can access a shipment request.
+     *
+     * @param \App\Models\FactoryUser $user
+     * @param \App\Models\ShipmentRequest $request
+     * @return bool
+     */
+    protected function canAccessShipmentRequest($user, $request): bool
+    {
+        // User can access if:
+        // 1. User is from the same factory as the shipment request
+        if ($request->factory_id === $user->factory_id) {
+            return true;
+        }
+        
+        // 2. User is a super admin (if applicable)
+        if ($user->is_admin && ($user->is_super_admin ?? false)) {
+            return true;
+        }
+        
+        return false;
+    }
+
+  
 }

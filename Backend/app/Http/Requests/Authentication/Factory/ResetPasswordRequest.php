@@ -3,10 +3,12 @@
 namespace App\Http\Requests\Authentication\Factory;
 
 use Illuminate\Foundation\Http\FormRequest;
-use App\Helpers\LanguageHelper;
+use App\Traits\FailedValidation;
 
 class ResetPasswordRequest extends FormRequest
 {
+    use FailedValidation;
+
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -39,14 +41,8 @@ class ResetPasswordRequest extends FormRequest
     public function messages()
     {
         return [
-            'email.exists' => LanguageHelper::getMessage(
-                'لا يمكننا العثور على مستخدم بهذا البريد الإلكتروني.',
-                'We cannot find a user with that email address.'
-            ),
-            'password.confirmed' => LanguageHelper::getMessage(
-                'تأكيد كلمة المرور غير متطابق.',
-                'The password confirmation does not match.'
-            ),
+            'email.exists' => __('messages.email_not_found'),
+            'password.confirmed' => __('messages.password_confirmation_mismatch'),
         ];
     }
 }

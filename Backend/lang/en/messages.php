@@ -204,10 +204,20 @@ return [
   'last_name_required' => 'Last name is required',
   'user_name_required' => 'Username is required',
   'email_required' => 'Email is required',
-  'phone_required' => 'Phone number is required',
   'password_required' => 'Password is required',
   'user_not_found' => 'User not found',
-  
+  'user_name_unique' => 'Username is already taken.',
+  'password_min' => 'Password must be at least 8 characters.',
+  'password_confirmed' => 'Password confirmation does not match.',
+  'phone_invalid' => 'Phone number is invalid. It must be a Syrian number.',
+  'phone_unique' => 'Phone number is already in use.',
+  'email_invalid' => 'Email is not valid.',
+  'email_unique' => 'Email is already in use.',
+  'factory_name_required' => 'Factory name is required.',
+  'commercial_record_mimes' => 'Commercial record must be a JPG, JPEG, PNG, or PDF file.',
+  'commercial_record_max' => 'Commercial record must not exceed 5MB.',
+
+
   // Factory Verification/Status
   'factory_error' => 'An error occurred in factory management',
   'factory_verified' => 'Factory verified successfully',
@@ -230,7 +240,7 @@ return [
   'factory_and_account_verified' => 'Your factory and account have been successfully verified',
   'upload_commercial_record_required' => 'Please upload your factory commercial record to verify your account',
   'commercial_record_under_review' => 'Commercial record has been uploaded and your account is under review by administration',
-  
+    'email_not_found' => 'We cannot find a user with that email address.',
   // File Management
   'document_invalid_type' => 'Invalid file type',
   'document_invalid_content' => 'Invalid file content',
@@ -380,7 +390,13 @@ return [
   'new_password_min_length' => 'New password must be at least 8 characters long',
   'new_password_confirmation_mismatch' => 'New password confirmation does not match',
   'new_password_must_be_different' => 'New password must be different from current password',
-  
+  'password_confirmation_mismatch' => 'The password confirmation does not match.',
+
+  'first_name_string' => 'First name must be a string',
+  'last_name_string' => 'Last name must be a string',
+  'phone_regex' => 'Phone number is invalid, must be a Syrian number',
+  'factory_name_string' => 'Factory name must be a string',
+  'address_string' => 'Address must be a string',
   // Other messages
   'no_permission' => 'You do not have permission to perform this action',
   'item_not_found' => 'Item not found',

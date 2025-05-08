@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Authentication\Factory;
 
 use Illuminate\Foundation\Http\FormRequest;
-use App\Helpers\LanguageHelper;
 
 class ForgotPasswordRequest extends FormRequest
 {
@@ -37,10 +36,9 @@ class ForgotPasswordRequest extends FormRequest
     public function messages()
     {
         return [
-            'email.exists' => LanguageHelper::getMessage(
-                'لا يمكننا العثور على مستخدم بهذا البريد الإلكتروني.',
-                'We cannot find a user with that email address.'
-            ),
+            'email.required' => __('messages.email_required'),
+            'email.email' => __('messages.email_invalid'),
+            'email.exists' => __('messages.email_not_found'),
         ];
     }
 }

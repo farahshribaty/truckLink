@@ -38,18 +38,9 @@ class LoginRequest extends FormRequest
      */
     public function messages(): array
     {
-        $lang = $this->input('lang', 'en');
-        
-        if ($lang === 'ar') {
-            return [
-                'username.required' => 'اسم المستخدم أو البريد الإلكتروني مطلوب',
-                'password.required' => 'كلمة المرور مطلوبة',
-            ];
-        }
-        
         return [
-            'username.required' => 'Username or email is required',
-            'password.required' => 'Password is required',
+            'username.required' => __('messages.username_required'),
+            'password.required' => __('messages.password_required'),
         ];
     }
 }
