@@ -14,7 +14,7 @@ return [
     'unauthenticated'           => 'غير مصرح',
     'forbidden'                 => 'ممنوع الوصول',
     'validation_error'          => 'أخطاء في التحقق من البيانات',
-    'default_error'             => 'حدث خطأ',
+    'default_error'             => 'حدث خطأ ما، يرجى المحاولة لاحقاً',
     'success'                   => 'تمت العملية بنجاح',
     'blocked_account'           => 'هذا الحساب محظور',
     'verification_failed'       => '!تم إرسال طلب التحقق بالفعل',
@@ -42,8 +42,13 @@ return [
     'branch_status_toggle_failed' => 'فشل في تحديث حالة الفرع', // Failed to update branch status
     'branch_deleted'            => 'تم حذف الفرع بنجاح', // Branch deleted successfully
     'branch_deletion_failed'    => 'فشل في حذف الفرع', // Failed to delete branch
-
-
+    ##################################################Offers#####################################################
+    'offer_created'             => 'تم إنشاء العرض بنجاح',
+    'offer_updated'             => 'تم تعديل العرض بنجاح',
+    'offer_deleted'             => 'تم حذف العرض بنجاح',
+    'offer_locked'              => 'لا يمكنك تعديل أو حذف هذا العرض لأنه تمت معالجته',
+    'offer_not_found'           => 'عرض الشحن غير موجود',
+    
     // المصادقة
     'login_success' => 'تم تسجيل الدخول بنجاح',
     'login_failed' => 'فشل في تسجيل الدخول',
