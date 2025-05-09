@@ -4,6 +4,7 @@ namespace api;
 
 use App\Http\Controllers\ShippingCompany\AuthController;
 use App\Http\Controllers\ShippingCompany\BranchesController;
+use App\Http\Controllers\ShippingCompany\ShippingOfferController;
 use App\Http\Controllers\TransferredMaterialController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,15 @@ Route::prefix('shipping-company')->group(function () {
         Route::get('profile', [AuthController::class, 'profile']);
         Route::post('makeVerifyRequest', [AuthController::class, 'makeVerifyRequest']);
         Route::post('updateProfile', [AuthController::class, 'updateProfile']);
+        
+        Route::prefix('offers')->group(function () {
+            Route::get('/', [ShippingOfferController::class, 'index']);
+            Route::get('{shippingOffer}', [ShippingOfferController::class, 'show']);
+            Route::post('store', [ShippingOfferController::class, 'store']);
+            Route::post('{shippingOffer}', [ShippingOfferController::class, 'update']);
+            Route::delete('{shippingOffer}', [ShippingOfferController::class, 'destroy']);
+        });
+
         Route::prefix('branches')->group(function () {
             Route::get('', [BranchesController::class , 'index']);
             Route::get('{id}', [BranchesController::class , 'show']);
