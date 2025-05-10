@@ -68,6 +68,12 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
         Route::get('/{fileId}/view', [FactoryDocumentController::class, 'viewDocument']);
         Route::post('/upload', [FactoryDocumentController::class, 'uploadDocument']);
         Route::delete('/{fileId}', [FactoryDocumentController::class, 'deleteDocument']);
+
+        Route::get('product-images/{itemId}/view', [FactoryDocumentController::class, 'viewProductImage'])
+        ->name('factory.product-images.view');
+    Route::get('product-images/{itemId}/download', [FactoryDocumentController::class, 'downloadProductImage'])
+        ->name('factory.product-images.download');
+
     });
 
     // Shipment Requests

@@ -9,6 +9,7 @@ enum FileType: int
     case Customs_Declaration = 2;
     case Front_ID_Image = 3;
     case Back_ID_Image = 4;
+    case Shipment_Customs_Document = 5; 
 
     public function label(): string
     {
@@ -18,6 +19,7 @@ enum FileType: int
             self::Customs_Declaration => 'Customs Declaration',
             self::Front_ID_Image => 'Front ID Image',
             self::Back_ID_Image => 'Back ID Image',
+            self::Shipment_Customs_Document => 'Shipment Customs Document',
         };
     }
 

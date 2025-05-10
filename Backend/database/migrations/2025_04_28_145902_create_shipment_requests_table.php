@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('factory_id')->constrained('factories')->onDelete('cascade');
             $table->foreignId('factory_address_id')->constrained('factory_addresses')->onDelete('cascade');
-            $table->string('customs_document', 255);
+            $table->foreignId('customs_document_id')->nullable()->constrained('factory_files')->nullOnDelete();
             $table->tinyInteger('shipping_type')->default(0); // 0: Full, 1: Partial, 2: Both
             $table->boolean('is_express')->default(false);
             

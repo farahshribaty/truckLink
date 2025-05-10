@@ -539,163 +539,9 @@ class FactoryDocumentController extends Controller
         return false;
     }
 
-     /**
-     * View a product image from shipment request item.
-     *
-     * @param int $itemId
-     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
-     */
-    public function viewProductImage(int $itemId)
-    {
-        try {
-            // Find the shipment item with its request and factory
-            $item = ShipmentRequestItem::with('shipmentRequest')->findOrFail($itemId);
-            
-            // Check if item has an image
-            if (empty($item->product_image)) {
-                return ResponseHelper::error(
-                    'messages.product_image_not_found',
-                    null,
-                    ['error_type' => 'product_image_not_found'],
-                    404
-                );
-            }
-            
-            // Check authorization
-            $user = Auth::guard('factory')->user();
-            if (!$this->canAccessShipmentItem($user, $item)) {
-                return ResponseHelper::error(
-                    'messages.product_image_access_denied', 
-                    null, 
-                    ['error_type' => 'product_image_access_denied'], 
-                    403
-                );
-            }
-            
-            // Log the view
-            Log::info("Product image view requested: Item ID {$itemId} by user {$user->id}");
-            
-            // Check if file exists in storage
-            if (!Storage::exists($item->product_image)) {
-                return ResponseHelper::error(
-                    'messages.product_image_file_not_found',
-                    null,
-                    ['error_type' => 'product_image_file_not_found'],
-                    404
-                );
-            }
-            
-            // Get the file path and determine content type
-            $filePath = Storage::path($item->product_image);
-            $extension = pathinfo($item->product_image, PATHINFO_EXTENSION);
-            $contentType = $this->getContentTypeFromExtension($extension);
-            
-            // Return file as inline display with security headers
-            return response()->file(
-                $filePath,
-                [
-                    'Content-Type' => $contentType,
-                    'Content-Disposition' => 'inline',
-                    'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
-                    'Pragma' => 'no-cache',
-                    'Expires' => '0',
-                    'X-Content-Type-Options' => 'nosniff'
-                ]
-            );
-        } catch (Exception $e) {
-            Log::error("Error viewing product image: " . $e->getMessage(), [
-                'user_id' => Auth::guard('factory')->id(),
-                'item_id' => $itemId,
-                'trace' => $e->getTraceAsString()
-            ]);
-            
-            return ResponseHelper::error(
-                'messages.product_image_view_failed',
-                null,
-                ['error_type' => 'product_image_view_failed', 'error' => $e->getMessage()]
-            );
-        }
-    }
+
     
-    /**
-     * Download a product image from shipment request item.
-     *
-     * @param int $itemId
-     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
-     */
-    public function downloadProductImage(int $itemId)
-    {
-        try {
-            // Find the shipment item with its request and factory
-            $item = ShipmentRequestItem::with('shipmentRequest')->findOrFail($itemId);
-            
-            // Check if item has an image
-            if (empty($item->product_image)) {
-                return ResponseHelper::error(
-                    'messages.product_image_not_found',
-                    null,
-                    ['error_type' => 'product_image_not_found'],
-                    404
-                );
-            }
-            
-            // Check authorization
-            $user = Auth::guard('factory')->user();
-            if (!$this->canAccessShipmentItem($user, $item)) {
-                return ResponseHelper::error(
-                    'messages.product_image_access_denied', 
-                    null, 
-                    ['error_type' => 'product_image_access_denied'], 
-                    403
-                );
-            }
-            
-            // Log the download
-            Log::info("Product image download requested: Item ID {$itemId} by user {$user->id}");
-            
-            // Check if file exists in storage
-            if (!Storage::exists($item->product_image)) {
-                return ResponseHelper::error(
-                    'messages.product_image_file_not_found',
-                    null,
-                    ['error_type' => 'product_image_file_not_found'],
-                    404
-                );
-            }
-            
-            // Get the file path and prepare downloadable filename
-            $filePath = Storage::path($item->product_image);
-            $extension = pathinfo($item->product_image, PATHINFO_EXTENSION);
-            $sanitizedProductName = preg_replace('/[^a-zA-Z0-9_-]/', '_', $item->product_name);
-            $filename = "product_image_{$sanitizedProductName}_{$item->id}.{$extension}";
-            $contentType = $this->getContentTypeFromExtension($extension);
-            
-            // Return file download response with proper headers
-            return response()->download(
-                $filePath,
-                $filename,
-                [
-                    'Content-Type' => $contentType,
-                    'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-                    'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
-                    'Pragma' => 'no-cache',
-                    'Expires' => '0'
-                ]
-            );
-        } catch (Exception $e) {
-            Log::error("Error downloading product image: " . $e->getMessage(), [
-                'user_id' => Auth::guard('factory')->id(),
-                'item_id' => $itemId,
-                'trace' => $e->getTraceAsString()
-            ]);
-            
-            return ResponseHelper::error(
-                'messages.product_image_download_failed',
-                null,
-                ['error_type' => 'product_image_download_failed', 'error' => $e->getMessage()]
-            );
-        }
-    }
+
 
     /**
      * View a customs document from a shipment request.
@@ -881,29 +727,6 @@ class FactoryDocumentController extends Controller
     }
     
     /**
-     * Check if a user can access a shipment request item.
-     *
-     * @param \App\Models\FactoryUser $user
-     * @param \App\Models\ShipmentRequestItem $item
-     * @return bool
-     */
-    protected function canAccessShipmentItem($user, $item): bool
-    {
-        // User can access if:
-        // 1. User is from the same factory as the shipment request
-        if ($item->shipmentRequest && $item->shipmentRequest->factory_id === $user->factory_id) {
-            return true;
-        }
-        
-        // 2. User is a super admin (if applicable)
-        if ($user->is_admin && ($user->is_super_admin ?? false)) {
-            return true;
-        }
-        
-        return false;
-    }
-    
-    /**
      * Check if a user can access a shipment request.
      *
      * @param \App\Models\FactoryUser $user
@@ -926,5 +749,93 @@ class FactoryDocumentController extends Controller
         return false;
     }
 
-  
+    /**
+     * View a product image.
+     *
+     * @param int $itemId
+     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
+     */
+    public function viewProductImage(int $itemId)
+    {
+        try {
+            $user = Auth::guard('factory')->user();
+            
+            // Get product image view result from service
+            $result = $this->documentService->getProductImageForView($itemId, $user->id);
+            
+            // Let service handle the response
+            return $this->documentService->handleProductImageViewResponse($result);
+            
+        } catch (Exception $e) {
+            Log::error("Error in viewProductImage controller: " . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.product_image_view_failed',
+                null,
+                ['error_type' => 'product_image_view_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+    
+    /**
+     * Download a product image.
+     *
+     * @param int $itemId
+     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
+     */
+    public function downloadProductImage(int $itemId)
+    {
+        try {
+            $user = Auth::guard('factory')->user();
+            
+            // Get product image download result from service
+            $result = $this->documentService->getProductImageForDownload($itemId, $user->id);
+            
+            // Let service handle the response
+            return $this->documentService->handleProductImageDownloadResponse($result);
+            
+        } catch (Exception $e) {
+            Log::error("Error in downloadProductImage controller: " . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.product_image_download_failed',
+                null,
+                ['error_type' => 'product_image_download_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+    
+    /**
+     * Check if a user can access a shipment request item.
+     *
+     * @param \App\Models\FactoryUser $user
+     * @param \App\Models\ShipmentRequestItem $item
+     * @return bool
+     */
+  /**
+ * Check if a user can access a shipment request item.
+ *
+ * @param \App\Models\FactoryUser $user
+ * @param \App\Models\ShipmentRequestItem $item
+ * @return bool
+ */
+protected function canAccessShipmentItem($user, $item): bool
+{
+    // User can access if:
+    // 1. User is from the same factory as the shipment request
+    if ($item->shipmentRequest && $item->shipmentRequest->factory_id === $user->factory_id) {
+        return true;
+    }
+    
+    // 2. User is a super admin (if applicable)
+    if ($user->is_admin && ($user->is_super_admin ?? false)) {
+        return true;
+    }
+    
+    return false;
+}
 }

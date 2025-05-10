@@ -267,4 +267,5 @@ class FactoryAuthController extends Controller
             $request->active
         );
     }
+ 
 }

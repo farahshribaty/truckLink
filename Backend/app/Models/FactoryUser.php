@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use App\Enums\AccountStatus;
+use App\Enums\FileType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Passport\HasApiTokens;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
+
 class FactoryUser extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
@@ -23,19 +28,19 @@ class FactoryUser extends Authenticatable
      * @var array<int, string>
      */
     protected $fillable = [
-        'factory_id',
         'first_name',
         'last_name',
         'phone',
-        'location',
         'user_name',
         'email',
         'password',
         'is_active',
-        'is_admin',
         'is_verified',
+        'is_admin',
         'is_blocked',
         'is_factory',
+        'account_status',
+        'factory_id'
     ];
 
     /**
@@ -55,6 +60,7 @@ class FactoryUser extends Authenticatable
      */
     protected $appends = [
         'full_name',
+        'account_status_label',
     ];
 
     /**
@@ -63,13 +69,15 @@ class FactoryUser extends Authenticatable
      * @var array<string, string>
      */
     protected $casts = [
+        'password' => 'hashed',
         'is_active' => 'boolean',
         'is_verified' => 'boolean',
+        'is_admin' => 'boolean',
         'is_factory' => 'boolean',
-        'password' => 'hashed',
+        'account_status' => 'integer',
     ];
 
-      /**
+    /**
      * Get the factory this user belongs to (if they're an employee)
      */
     public function employeeOf()    
@@ -84,14 +92,16 @@ class FactoryUser extends Authenticatable
     {
         return $this->hasOne(Factory::class, 'user_id');
     }
- /**
+
+    /**
      * Determine if this user is an employee of a specific factory
      */
     public function belongsToFactory(int $factoryId): bool
     {
         return $this->factory_id === $factoryId;
     }
-      /**
+
+    /**
      * Determine if this user is associated with a factory (either as admin or employee)
      */
     public function isAssociatedWithFactory(int $factoryId): bool
@@ -104,6 +114,7 @@ class FactoryUser extends Authenticatable
         // Check if user is an employee of this factory
         return $this->factory_id === $factoryId;
     }
+
     /**
      * Get the files for the factory user.
      */
@@ -113,11 +124,137 @@ class FactoryUser extends Authenticatable
     }
 
     /**
+     * Get the commercial records for the factory user.
+     */
+    public function commercialRecords(): HasMany
+    {
+        return $this->hasMany(FactoryFile::class, 'factory_user_id')
+            ->where('file_type', FileType::Commercial_Register->value)
+            ->orderBy('created_at', 'desc');
+    }
+
+    /**
+     * Get the verification requests for the factory.
+     */
+    public function verificationRequests()
+    {
+        if ($this->factory) {
+            return DB::table('verification_requests')
+                ->where('factory_id', $this->factory->id)
+                ->orderBy('created_at', 'desc');
+        }
+        
+        return null;
+    }
+
+    /**
+     * Get the latest verification request for the factory.
+     */
+    public function latestVerificationRequest()
+    {
+        if ($this->factory) {
+            return DB::table('verification_requests')
+                ->where('factory_id', $this->factory->id)
+                ->orderBy('created_at', 'desc')
+                ->first();
+        }
+        
+        return null;
+    }
+
+    /**
      * Get the user's full name.
      */
     public function getFullNameAttribute(): string
     {
         return "{$this->first_name} {$this->last_name}";
+    }
+
+    /**
+     * Get the account status label.
+     */
+    public function getAccountStatusLabelAttribute(): string
+    {
+        if (!isset($this->account_status)) {
+            return AccountStatus::PENDING->label();
+        }
+        
+        try {
+            return AccountStatus::from($this->account_status)->label();
+        } catch (\ValueError $e) {
+            return 'Unknown';
+        }
+    }
+
+    /**
+     * Check if account status is pending verification.
+     */
+    public function isPendingVerification(): bool
+    {
+        return $this->account_status === AccountStatus::PENDING->value;
+    }
+
+    /**
+     * Check if account is verified.
+     */
+    public function isVerified(): bool
+    {
+        return $this->account_status === AccountStatus::VERIFIED->value;
+    }
+
+    /**
+     * Check if account is active.
+     */
+    public function isActive(): bool
+    {
+        return $this->account_status === AccountStatus::ACTIVE->value;
+    }
+
+    /**
+     * Check if account is blocked.
+     */
+    public function isBlocked(): bool
+    {
+        return $this->account_status === AccountStatus::BLOCKED->value || $this->is_blocked === 'true';
+    }
+
+    /**
+     * Set account status to pending.
+     */
+    public function setStatusPending(): bool
+    {
+        $this->account_status = AccountStatus::PENDING->value;
+        return $this->save();
+    }
+
+    /**
+     * Set account status to active.
+     */
+    public function setStatusActive(): bool
+    {
+        $this->account_status = AccountStatus::ACTIVE->value;
+        return $this->save();
+    }
+
+    /**
+     * Set account status to verified.
+     */
+    public function setStatusVerified(): bool
+    {
+        $this->account_status = AccountStatus::VERIFIED->value;
+        $this->is_verified = true;
+        return $this->save();
+    }
+
+    /**
+     * Set account status to blocked.
+     */
+    public function setStatusBlocked(string $reason = null): bool
+    {
+        $this->account_status = AccountStatus::BLOCKED->value;
+        $this->is_blocked = 'true';
+        $this->block_reason = $reason;
+        return $this->save();
     }
 
     /**
@@ -133,7 +270,10 @@ class FactoryUser extends Authenticatable
      */
     public function scopeVerified($query)
     {
-        return $query->where('is_verified', true);
+        return $query->where(function($q) {
+            $q->where('is_verified', true)
+              ->orWhere('account_status', AccountStatus::VERIFIED->value);
+        });
     }
 
     /**
@@ -144,6 +284,9 @@ class FactoryUser extends Authenticatable
         return $query->where(function ($query) {
             $query->whereNull('is_blocked')
                 ->orWhere('is_blocked', '!=', 'true');
+        })->where(function($q) {
+            $q->where('account_status', '!=', AccountStatus::BLOCKED->value)
+              ->orWhereNull('account_status');
         });
     }
 
@@ -153,6 +296,14 @@ class FactoryUser extends Authenticatable
     public function scopeFactoryType($query)
     {
         return $query->where('is_factory', true);
+    }
+    
+    /**
+     * Scope a query to only include pending verification users.
+     */
+    public function scopePendingVerification($query)
+    {
+        return $query->where('account_status', AccountStatus::PENDING->value);
     }
 
     /**

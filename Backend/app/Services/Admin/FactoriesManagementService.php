@@ -10,10 +10,12 @@ use App\Services\Factory\FactoryAuthService;
 use App\Helpers\ResponseHelper;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
-use App\Notifications\FactoryVerifiedNotification;
 use Illuminate\Http\JsonResponse;
 use Exception;
+use App\Enums\AccountStatus;
+use App\Enums\FileType;
 
 class FactoriesManagementService
 {
@@ -37,9 +39,8 @@ class FactoriesManagementService
             
             // Get pending verification requests
             $factories = Factory::with(['user'])
-                ->where('active_status', true)
                 ->whereHas('user', function($query) {
-                    $query->where('is_verified', false);
+                    $query->where('account_status', AccountStatus::PENDING->value);
                 })
                 ->paginate($perPage);
                 
@@ -47,30 +48,260 @@ class FactoriesManagementService
             foreach ($factories as $factory) {
                 if ($factory->user) {
                     $commercialRecords = FactoryFile::where('factory_user_id', $factory->user->id)
-                        ->where('file_type', 'commercial_record')
+                        ->where('file_type', FileType::Commercial_Register->value)
                         ->orderBy('created_at', 'desc')
                         ->get();
                         
                     // Manually attach the commercial records to each factory
                     $factory->commercial_records = $commercialRecords;
+                    
+                    // Get latest verification request
+                    $factory->verification_request = DB::table('verification_requests')
+                        ->where('factory_id', $factory->id)
+                        ->orderBy('created_at', 'desc')
+                        ->first();
                 }
             }
             
-            return ResponseHelper::success('messages.pending_verifications_fetched', $factories);
+            return ResponseHelper::success('messages.pending_verifications_fetched', [
+                'factories' => $factories,
+                'pagination' => [
+                    'total' => $factories->total(),
+                    'per_page' => $factories->perPage(),
+                    'current_page' => $factories->currentPage(),
+                    'last_page' => $factories->lastPage()
+                ]
+            ]);
                 
         } catch (Exception $e) {
             // Log the error
             Log::error('Error fetching pending verifications: ' . $e->getMessage());
             
-            // Return an empty collection
+            // Return error response
             return ResponseHelper::error(
                 'messages.pending_verifications_fetch_failed', 
-                Factory::where('id', 0)->paginate($perPage),
-                ['error_type' => 'pending_verifications_fetch_failed']
+                null,
+                ['error_type' => 'pending_verifications_fetch_failed', 'error' => $e->getMessage()]
             );
         }
     }
     
+    /**
+     * Verify a factory.
+     *
+     * @param int $factoryId
+     * @param bool $approved
+     * @param string|null $notes
+     * @return JsonResponse
+     */
+    public function verifyFactory(int $factoryId, bool $approved, ?string $notes = null): JsonResponse
+    {
+        try {
+            DB::beginTransaction();
+            
+            // Find factory
+            $factory = Factory::find($factoryId);
+            
+            if (!$factory) {
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.factory_not_found',
+                    null,
+                    ['error_type' => 'factory_not_found']
+                );
+            }
+            
+            // Find admin user
+            $admin = $factory->user;
+            
+            if (!$admin) {
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.factory_admin_not_found',
+                    null,
+                    ['error_type' => 'factory_admin_not_found']
+                );
+            }
+            
+            // Get latest verification request
+            $verificationRequest = DB::table('verification_requests')
+                ->where('factory_id', $factoryId)
+                ->orderBy('created_at', 'desc')
+                ->first();
+                
+            if (!$verificationRequest) {
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.verification_request_not_found',
+                    null,
+                    ['error_type' => 'verification_request_not_found']
+                );
+            }
+            
+            $isUpdate = $verificationRequest->is_update ?? false;
+            
+            if ($approved) {
+                // Mark account as verified
+                $admin->account_status = AccountStatus::VERIFIED->value;
+                $admin->save();
+                
+                // Send notification to factory admin
+                $this->sendVerificationNotification($admin, $isUpdate);
+            } else {
+                // Store rejection notes
+                $rejectionData = [
+                    'factory_id' => $factoryId,
+                    'notes' => $notes,
+                    'rejected_at' => now(),
+                    'is_update' => $isUpdate
+                ];
+                
+                // Store rejection in database
+                DB::table('factory_rejections')->insert($rejectionData);
+                
+                // Send notification to admin with rejection reason
+                $this->sendRejectionNotification($admin, $notes, $isUpdate);
+                
+                // Set account status to ACTIVE (not VERIFIED)
+                $admin->account_status = AccountStatus::ACTIVE->value;
+                $admin->save();
+            }
+            
+            // Update verification request status
+            DB::table('verification_requests')
+                ->where('id', $verificationRequest->id)
+                ->update([
+                    'status' => $approved ? 'approved' : 'rejected',
+                    'processed_at' => now(),
+                    'admin_notes' => $notes,
+                    'updated_at' => now()
+                ]);
+            
+            DB::commit();
+            
+            return ResponseHelper::success(
+                $approved ? 'messages.factory_verified' : 'messages.factory_verification_rejected',
+                [
+                    'factory' => $factory,
+                    'admin' => $admin,
+                    'verification_request' => DB::table('verification_requests')
+                        ->where('id', $verificationRequest->id)
+                        ->first()
+                ]
+            );
+        } catch (Exception $e) {
+            DB::rollBack();
+            Log::error("Error verifying factory: " . $e->getMessage(), [
+                'factory_id' => $factoryId,
+                'approved' => $approved,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.verification_process_failed',
+                null,
+                ['error_type' => 'verification_process_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+    
+    /**
+     * Send verification notification to factory admin
+     *
+     * @param FactoryUser $admin
+     * @param bool $isUpdate
+     * @return void
+     */
+    private function sendVerificationNotification(FactoryUser $admin, bool $isUpdate = false): void
+    {
+        try {
+            // Check if the admin has an email
+            if (empty($admin->email)) {
+                Log::warning("Cannot send verification notification - admin user ID {$admin->id} has no email");
+                return;
+            }
+            
+            // Create notification title and body based on whether it's an update or new verification
+            $title = $isUpdate ? 
+                __('messages.commercial_record_update_approved_title') : 
+                __('messages.factory_verified_title');
+                
+            $body = $isUpdate ? 
+                __('messages.commercial_record_update_approved_body') : 
+                __('messages.factory_verified_body');
+            
+            // Create in-app notification
+            DB::table('notifications')->insert([
+                'user_id' => $admin->id,
+                'type' => $isUpdate ? 'commercial_record_update_approved' : 'factory_verified',
+                'title' => $title,
+                'body' => $body,
+                'data' => json_encode([
+                    'factory_id' => $admin->factory->id,
+                    'factory_name' => $admin->factory->factory_name,
+                    'verified_at' => now()->toDateTimeString(),
+                    'is_update' => $isUpdate
+                ]),
+                'read' => false,
+                'created_at' => now(),
+            ]);
+            
+            $actionType = $isUpdate ? 'commercial record update' : 'verification';
+            Log::info("{$actionType} approval notification sent to factory admin {$admin->id} for factory {$admin->factory->id}");
+        } catch (Exception $e) {
+            Log::error("Failed to send verification notification to factory admin {$admin->id}: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * Send rejection notification to factory admin
+     *
+     * @param FactoryUser $admin
+     * @param string|null $notes
+     * @param bool $isUpdate
+     * @return void
+     */
+    private function sendRejectionNotification(FactoryUser $admin, ?string $notes = null, bool $isUpdate = false): void
+    {
+        try {
+            // Check if the admin has an email
+            if (empty($admin->email)) {
+                Log::warning("Cannot send rejection notification - admin user ID {$admin->id} has no email");
+                return;
+            }
+            
+            // Create notification title and body based on whether it's an update or new verification
+            $title = $isUpdate ? 
+                __('messages.commercial_record_update_rejected_title') : 
+                __('messages.factory_rejected_title');
+                
+            $body = $notes ?? ($isUpdate ? 
+                __('messages.commercial_record_update_rejected_body') : 
+                __('messages.factory_rejected_body'));
+            
+            // Create in-app notification
+            DB::table('notifications')->insert([
+                'user_id' => $admin->id,
+                'type' => $isUpdate ? 'commercial_record_update_rejected' : 'factory_verification_rejected',
+                'title' => $title,
+                'body' => $body,
+                'data' => json_encode([
+                    'factory_id' => $admin->factory->id,
+                    'factory_name' => $admin->factory->factory_name,
+                    'rejected_at' => now()->toDateTimeString(),
+                    'notes' => $notes,
+                    'is_update' => $isUpdate
+                ]),
+                'read' => false,
+                'created_at' => now(),
+            ]);
+            
+            $actionType = $isUpdate ? 'commercial record update' : 'verification';
+            Log::info("{$actionType} rejection notification sent to factory admin {$admin->id} for factory {$admin->factory->id}");
+        } catch (Exception $e) {
+            Log::error("Failed to send rejection notification to factory admin {$admin->id}: " . $e->getMessage());
+        }
+    }
     /**
      * Get all factories with filtering.
      *
@@ -185,93 +416,7 @@ class FactoriesManagementService
         }
     }
 
-    /**
-     * Verify a factory.
-     *
-     * @param int $factoryId
-     * @param bool $approved
-     * @param string|null $notes
-     * @return JsonResponse
-     */
-    public function verifyFactory(int $factoryId, bool $approved, ?string $notes = null): JsonResponse
-    {
-        try {
-            DB::beginTransaction();
-            
-            // Find factory
-            $factory = Factory::find($factoryId);
-            
-            if (!$factory) {
-                DB::rollBack();
-                return ResponseHelper::error(
-                    'messages.factory_not_found',
-                    null,
-                    ['error_type' => 'factory_not_found']
-                );
-            }
-            
-            // Find admin user
-            $admin = $factory->user;
-            
-            if (!$admin) {
-                DB::rollBack();
-                return ResponseHelper::error(
-                    'messages.factory_admin_not_found',
-                    null,
-                    ['error_type' => 'factory_admin_not_found']
-                );
-            }
-            
-            if ($approved) {
-                // Mark admin as verified
-                $admin->is_verified = true;
-                $admin->save();
-                
-                // Send notification to factory admin
-                $this->sendVerificationNotification($admin);
-            } else {
-                // Store rejection notes
-                $rejectionData = [
-                    'factory_id' => $factoryId,
-                    'notes' => $notes,
-                    'rejected_at' => now(),
-                ];
-                
-                // Store rejection in database
-                DB::table('factory_rejections')->insert($rejectionData);
-                
-                // Send notification to admin with rejection reason
-                $this->sendRejectionNotification($admin, $notes);
-            }
-            
-            // Update verification request status
-            DB::table('verification_requests')
-                ->where('factory_id', $factoryId)
-                ->update([
-                    'status' => $approved ? 'approved' : 'rejected',
-                    'processed_at' => now(),
-                    'admin_notes' => $notes,
-                    'updated_at' => now()
-                ]);
-            
-            DB::commit();
-            
-            return ResponseHelper::success(
-                $approved ? 'messages.factory_verified' : 'messages.factory_verification_rejected',
-                [
-                    'factory' => $factory,
-                    'admin' => $admin
-                ]
-            );
-        } catch (Exception $e) {
-            DB::rollBack();
-            return ResponseHelper::error(
-                'messages.verification_process_failed',
-                null,
-                ['error_type' => 'verification_process_failed', 'error' => $e->getMessage()]
-            );
-        }
-    }
+
 
     /**
      * Block a factory user.
@@ -365,82 +510,6 @@ class FactoriesManagementService
         }
     }
 
-    /**
-     * Send verification notification to factory admin
-     *
-     * @param FactoryUser $admin
-     * @return void
-     */
-    private function sendVerificationNotification(FactoryUser $admin): void
-    {
-        try {
-            // Check if the admin has an email
-            if (empty($admin->email)) {
-                Log::warning("Cannot send verification notification - admin user ID {$admin->id} has no email");
-                return;
-            }
-            
-            // If using Laravel's notification system
-            $admin->notify(new FactoryVerifiedNotification($admin->factory));
-            
-            // Create in-app notification
-            DB::table('notifications')->insert([
-                'user_id' => $admin->id,
-                'type' => 'factory_verified',
-                'title' => __('messages.factory_verified_title'),
-                'body' => __('messages.factory_verified_body'),
-                'data' => json_encode([
-                    'factory_id' => $admin->factory->id,
-                    'factory_name' => $admin->factory->factory_name,
-                    'verified_at' => now()->toDateTimeString(),
-                ]),
-                'read' => false,
-                'created_at' => now(),
-            ]);
-            
-            Log::info("Verification notification sent to factory admin {$admin->id} for factory {$admin->factory->id}");
-        } catch (Exception $e) {
-            Log::error("Failed to send verification notification to factory admin {$admin->id}: " . $e->getMessage());
-        }
-    }
-
-    /**
-     * Send rejection notification to factory admin
-     *
-     * @param FactoryUser $admin
-     * @param string|null $notes
-     * @return void
-     */
-    private function sendRejectionNotification(FactoryUser $admin, ?string $notes = null): void
-    {
-        try {
-            // Check if the admin has an email
-            if (empty($admin->email)) {
-                Log::warning("Cannot send rejection notification - admin user ID {$admin->id} has no email");
-                return;
-            }
-            
-            // Create in-app notification
-            DB::table('notifications')->insert([
-                'user_id' => $admin->id,
-                'type' => 'factory_verification_rejected',
-                'title' => __('messages.factory_rejected_title'),
-                'body' => __('messages.factory_rejected_body'),
-                'data' => json_encode([
-                    'factory_id' => $admin->factory->id,
-                    'factory_name' => $admin->factory->factory_name,
-                    'rejected_at' => now()->toDateTimeString(),
-                    'notes' => $notes,
-                ]),
-                'read' => false,
-                'created_at' => now(),
-            ]);
-            
-            Log::info("Rejection notification sent to factory admin {$admin->id} for factory {$admin->factory->id}");
-        } catch (Exception $e) {
-            Log::error("Failed to send rejection notification to factory admin {$admin->id}: " . $e->getMessage());
-        }
-    }
 
     /**
      * Get factory rejection history.
@@ -1120,4 +1189,299 @@ class FactoriesManagementService
             );
         }
     }
+
+
+      /**
+     * Get a document for viewing.
+     *
+     * @param int $fileId
+     * @return array
+     */
+    public function getDocumentForView(int $fileId): array
+    {
+        try {
+            // Find the file
+            $file = FactoryFile::findOrFail($fileId);
+            
+            // Log file details for debugging
+            Log::info("Attempting to view document", [
+                'file_id' => $fileId,
+                'file_path' => $file->file_path,
+                'full_storage_path' => storage_path('app/' . $file->file_path)
+            ]);
+            
+            // Try different approaches to locate the file
+            $filePath = null;
+            $fileExists = false;
+            
+            // Check if file exists in default storage
+            if (Storage::exists($file->file_path)) {
+                $filePath = storage_path('app/' . $file->file_path);
+                $fileExists = true;
+                Log::info("File found in default storage");
+            } 
+            // Try with public disk
+            else if (Storage::disk('public')->exists($file->file_path)) {
+                $filePath = storage_path('app/public/' . $file->file_path);
+                $fileExists = true;
+                Log::info("File found in public disk");
+            }
+            // Try removing 'public/' prefix if it exists
+            else if (str_starts_with($file->file_path, 'public/') && 
+                     Storage::exists(substr($file->file_path, 7))) {
+                $filePath = storage_path('app/' . substr($file->file_path, 7));
+                $fileExists = true;
+                Log::info("File found by removing public/ prefix");
+            }
+            // Try with 'storage/' prefix if not already present
+            else if (!str_starts_with($file->file_path, 'storage/') && 
+                     Storage::exists('storage/' . $file->file_path)) {
+                $filePath = storage_path('app/storage/' . $file->file_path);
+                $fileExists = true;
+                Log::info("File found with storage/ prefix");
+            }
+            // Try public path directly if path starts with '/'
+            else if (str_starts_with($file->file_path, '/') && 
+                     file_exists(public_path(substr($file->file_path, 1)))) {
+                $filePath = public_path(substr($file->file_path, 1));
+                $fileExists = true;
+                Log::info("File found using public_path");
+            }
+            // Check if file exists directly in public path
+            else if (file_exists(public_path($file->file_path))) {
+                $filePath = public_path($file->file_path);
+                $fileExists = true;
+                Log::info("File found directly in public path");
+            }
+            
+            if (!$fileExists) {
+                Log::warning("File not found in any location: {$file->file_path}");
+                
+                return [
+                    'success' => false,
+                    'message' => 'messages.file_not_found',
+                    'error_type' => 'file_not_found',
+                    'file_path' => $file->file_path,
+                    'file_url' => $file->file_url ?? null
+                ];
+            }
+            
+            Log::info("File found at: {$filePath}");
+            
+            return [
+                'success' => true,
+                'file_path' => $filePath,
+                'content_type' => $this->getContentTypeByExtension(pathinfo($file->file_path, PATHINFO_EXTENSION))
+            ];
+        } catch (Exception $e) {
+            Log::error("Error finding document for view: " . $e->getMessage(), [
+                'file_id' => $fileId,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return [
+                'success' => false,
+                'message' => 'messages.document_view_failed',
+                'error_type' => 'document_view_failed',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Get a document for download.
+     *
+     * @param int $fileId
+     * @return array
+     */
+    public function getDocumentForDownload(int $fileId): array
+    {
+        try {
+            // Find the file
+            $file = FactoryFile::findOrFail($fileId);
+            
+            // Log file details for debugging
+            Log::info("Attempting to download document", [
+                'file_id' => $fileId,
+                'file_path' => $file->file_path,
+                'full_storage_path' => storage_path('app/' . $file->file_path)
+            ]);
+            
+            // Try different approaches to locate the file
+            $filePath = null;
+            $fileExists = false;
+            
+            // Check if file exists in default storage
+            if (Storage::exists($file->file_path)) {
+                $filePath = storage_path('app/' . $file->file_path);
+                $fileExists = true;
+                Log::info("File found in default storage");
+            } 
+            // Try with public disk
+            else if (Storage::disk('public')->exists($file->file_path)) {
+                $filePath = storage_path('app/public/' . $file->file_path);
+                $fileExists = true;
+                Log::info("File found in public disk");
+            }
+            // Try removing 'public/' prefix if it exists
+            else if (str_starts_with($file->file_path, 'public/') && 
+                     Storage::exists(substr($file->file_path, 7))) {
+                $filePath = storage_path('app/' . substr($file->file_path, 7));
+                $fileExists = true;
+                Log::info("File found by removing public/ prefix");
+            }
+            // Try with 'storage/' prefix if not already present
+            else if (!str_starts_with($file->file_path, 'storage/') && 
+                     Storage::exists('storage/' . $file->file_path)) {
+                $filePath = storage_path('app/storage/' . $file->file_path);
+                $fileExists = true;
+                Log::info("File found with storage/ prefix");
+            }
+            // Try public path directly if path starts with '/'
+            else if (str_starts_with($file->file_path, '/') && 
+                     file_exists(public_path(substr($file->file_path, 1)))) {
+                $filePath = public_path(substr($file->file_path, 1));
+                $fileExists = true;
+                Log::info("File found using public_path");
+            }
+            // Check if file exists directly in public path
+            else if (file_exists(public_path($file->file_path))) {
+                $filePath = public_path($file->file_path);
+                $fileExists = true;
+                Log::info("File found directly in public path");
+            }
+            
+            if (!$fileExists) {
+                Log::warning("File not found in any location: {$file->file_path}");
+                
+                return [
+                    'success' => false,
+                    'message' => 'messages.file_not_found',
+                    'error_type' => 'file_not_found',
+                    'file_path' => $file->file_path,
+                    'file_url' => $file->file_url ?? null
+                ];
+            }
+            
+            Log::info("File found at: {$filePath}");
+            
+            // Get original filename or create one based on file type and extension
+            $extension = pathinfo($file->file_path, PATHINFO_EXTENSION);
+            $fileTypeLabel = $file->file_type_label ?? 'document';
+            $filename = str_slug($fileTypeLabel) . '_' . $file->id . '.' . $extension;
+            
+            return [
+                'success' => true,
+                'file_path' => $filePath,
+                'filename' => $filename,
+                'content_type' => $this->getContentTypeByExtension($extension)
+            ];
+        } catch (Exception $e) {
+            Log::error("Error finding document for download: " . $e->getMessage(), [
+                'file_id' => $fileId,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return [
+                'success' => false,
+                'message' => 'messages.document_download_failed',
+                'error_type' => 'document_download_failed',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+    
+    /**
+     * Get content type based on file extension.
+     *
+     * @param string $extension
+     * @return string
+     */
+    private function getContentTypeByExtension(string $extension): string
+    {
+        $contentTypes = [
+            'pdf' => 'application/pdf',
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'gif' => 'image/gif',
+            'svg' => 'image/svg+xml',
+            'doc' => 'application/msword',
+            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'xls' => 'application/vnd.ms-excel',
+            'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'txt' => 'text/plain',
+        ];
+        
+        $extension = strtolower($extension);
+        return $contentTypes[$extension] ?? 'application/octet-stream';
+    }
+
+    /**
+ * Get factories with pending commercial record updates.
+ *
+ * @param array $options
+ * @return JsonResponse
+ */
+public function getPendingCommercialRecordUpdates(array $options = []): JsonResponse
+{
+    try {
+        $perPage = $options['per_page'] ?? 10;
+        $page = $options['page'] ?? 1;
+        
+        // Get pending verification requests that are updates (is_update = true)
+        $verificationRequests = DB::table('verification_requests')
+            ->where('status', 'pending')
+            ->where('is_update', true)
+            ->orderBy('submitted_at', 'desc')
+            ->paginate($perPage, ['*'], 'page', $page);
+        
+        // Get factory IDs from the verification requests
+        $factoryIds = $verificationRequests->pluck('factory_id')->toArray();
+        
+        // Get factories with their admin users and latest commercial records
+        $factories = Factory::with(['user'])
+            ->whereIn('id', $factoryIds)
+            ->get();
+        
+        // Load commercial records for each factory user
+        foreach ($factories as $factory) {
+            if ($factory->user) {
+                $commercialRecords = FactoryFile::where('factory_user_id', $factory->user->id)
+                    ->where('file_type', FileType::Commercial_Register->value)
+                    ->orderBy('created_at', 'desc')
+                    ->get();
+                    
+                // Manually attach the commercial records to each factory
+                $factory->commercial_records = $commercialRecords;
+                
+                // Find the corresponding verification request
+                $factory->verification_request = $verificationRequests->firstWhere('factory_id', $factory->id);
+            }
+        }
+        
+        return ResponseHelper::success('messages.pending_commercial_record_updates_fetched', [
+            'factories' => $factories,
+            'pagination' => [
+                'total' => $verificationRequests->total(),
+                'per_page' => $verificationRequests->perPage(),
+                'current_page' => $verificationRequests->currentPage(),
+                'last_page' => $verificationRequests->lastPage()
+            ]
+        ]);
+            
+    } catch (Exception $e) {
+        // Log the error
+        Log::error('Error fetching pending commercial record updates: ' . $e->getMessage(), [
+            'trace' => $e->getTraceAsString()
+        ]);
+        
+        // Return error response
+        return ResponseHelper::error(
+            'messages.pending_commercial_record_updates_fetch_failed', 
+            null,
+            ['error_type' => 'pending_commercial_record_updates_fetch_failed', 'error' => $e->getMessage()]
+        );
+    }
+}
 }

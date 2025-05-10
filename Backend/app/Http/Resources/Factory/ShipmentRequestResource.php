@@ -5,8 +5,8 @@ namespace App\Http\Resources\Factory;
 use App\Enums\FileType;
 use App\Enums\RequestStatus;
 use App\Enums\ShippingType;
+use App\Models\FactoryFile;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 class ShipmentRequestResource extends JsonResource
 {
@@ -35,42 +35,69 @@ class ShipmentRequestResource extends JsonResource
             'updated_at' => $this->updated_at->format('Y-m-d H:i:s'),
         ];
         
-        // Always include customs document basic info (even in list views)
-        if ($this->customs_document) {
-            $data['customs_document'] = [
-                'id' => $this->id, 
-                'url' => Storage::url($this->customs_document),
-                'path' => $this->customs_document,
-                'type' => FileType::Customs_Declaration->value,
-                'type_label' => FileType::Customs_Declaration->label(),
+        // Always include customs document id
+        $data['customs_document_id'] = $this->customs_document_id;
+        
+        // Handle the customs document - check if relation is loaded properly first
+        $customsDocumentInfo = null;
+        if ($this->relationLoaded('customsDocument') && $this->customsDocument) {
+            // If relation is loaded, use it directly
+            $customsDocumentInfo = [
+                'id' => $this->customsDocument->id,
+                'url' => $this->customsDocument->file_url,
+                'path' => $this->customsDocument->file_path,
+                'file_type' => $this->customsDocument->file_type,
+                'file_type_label' => $this->customsDocument->file_type_label,
+                'file_size' => $this->customsDocument->file_size,
+                'file_extension' => $this->customsDocument->file_extension,
+                'uploaded_at' => $this->customsDocument->uploaded_at->format('Y-m-d H:i:s'),
             ];
-        } else {
-            $data['customs_document'] = null;
-        }
-
-        // Include factory address and city information in all responses (simplified for list views)
-        $factoryAddress = $this->whenLoaded('factoryAddress');
-        if ($factoryAddress) {
-            $data['factory_address'] = [
-                'id' => $factoryAddress->id,
-                'city_id' => $factoryAddress->city_id,
-            ];
-            
-            // Include city name if city is loaded
-            if ($factoryAddress->city) {
-                $data['factory_address']['city'] = [
-                    'id' => $factoryAddress->city->id,
-                    'name' => $lang == 'ar' ? $factoryAddress->city->name_ar : $factoryAddress->city->name_en,
-                ];
+        } elseif ($this->customs_document_id) {
+            // If relation is not loaded but we have an ID, try to get basic info
+            try {
+                $file = FactoryFile::find($this->customs_document_id);
+                if ($file) {
+                    $customsDocumentInfo = [
+                        'id' => $file->id,
+                        'url' => $file->file_url,
+                        'path' => $file->file_path,
+                        'file_type' => $file->file_type,
+                        'file_type_label' => $file->file_type_label,
+                        'file_size' => $file->file_size,
+                        'file_extension' => $file->file_extension,
+                        'uploaded_at' => $file->uploaded_at->format('Y-m-d H:i:s'),
+                    ];
+                }
+            } catch (\Exception $e) {
+                // In case of any error, just leave customsDocumentInfo as null
             }
         }
         
+        $data['customs_document'] = $customsDocumentInfo;
+
+        // Include factory address and city information in all responses (simplified for list views)
+        if ($this->relationLoaded('factoryAddress') && $this->factoryAddress) {
+            $factoryAddressData = [
+                'id' => $this->factoryAddress->id,
+                'city_id' => $this->factoryAddress->city_id,
+            ];
+            
+            // Include city name if city is loaded
+            if ($this->factoryAddress->relationLoaded('city') && $this->factoryAddress->city) {
+                $factoryAddressData['city'] = [
+                    'id' => $this->factoryAddress->city->id,
+                    'name' => $lang == 'ar' ? $this->factoryAddress->city->name_ar : $this->factoryAddress->city->name_en,
+                ];
+            }
+            
+            $data['factory_address'] = $factoryAddressData;
+        }
+        
         // Include receiver city in all responses (simplified for list views)
-        $receiverCity = $this->whenLoaded('receiverCity');
-        if ($receiverCity) {
+        if ($this->relationLoaded('receiverCity') && $this->receiverCity) {
             $data['receiver_city'] = [
-                'id' => $receiverCity->id,
-                'name' => $lang == 'ar' ? $receiverCity->name_ar : $receiverCity->name_en,
+                'id' => $this->receiverCity->id,
+                'name' => $lang == 'ar' ? $this->receiverCity->name_ar : $this->receiverCity->name_en,
             ];
         }
 
@@ -81,46 +108,69 @@ class ShipmentRequestResource extends JsonResource
             $request->route('id') === $this->id) {
             
             // Expand factory address information with full details
-            if ($factoryAddress) {
-                $data['factory_address'] = [
-                    'id' => $factoryAddress->id,
-                    'city_id' => $factoryAddress->city_id,
-                    'city' => $factoryAddress->city ? [
-                        'id' => $factoryAddress->city->id,
-                        'name' => $lang == 'ar' ? $factoryAddress->city->name_ar : $factoryAddress->city->name_en,
-                    ] : null,
-                    'latitude' => $factoryAddress->latitude,
-                    'longitude' => $factoryAddress->longitude,
-                    'address' => $factoryAddress->address,
-                    'is_main' => (bool)$factoryAddress->is_main,
+            if ($this->relationLoaded('factoryAddress') && $this->factoryAddress) {
+                $factoryAddressData = [
+                    'id' => $this->factoryAddress->id,
+                    'city_id' => $this->factoryAddress->city_id,
+                    'latitude' => $this->factoryAddress->latitude,
+                    'longitude' => $this->factoryAddress->longitude,
+                    'address' => $this->factoryAddress->address,
+                    'is_main' => (bool)$this->factoryAddress->is_main,
                 ];
+                
+                if ($this->factoryAddress->relationLoaded('city') && $this->factoryAddress->city) {
+                    $factoryAddressData['city'] = [
+                        'id' => $this->factoryAddress->city->id,
+                        'name' => $lang == 'ar' ? $this->factoryAddress->city->name_ar : $this->factoryAddress->city->name_en,
+                    ];
+                }
+                
+                $data['factory_address'] = $factoryAddressData;
             }
             
             // Recipient full information
-            $data['recipient'] = [
+            $recipientData = [
                 'name' => $this->receiver_name,
                 'phone' => $this->receiver_phone,
                 'national_id' => $this->receiver_national_id,
                 'city_id' => $this->receiver_city_id,
-                'city' => $this->receiverCity ? [
-                    'id' => $this->receiverCity->id,
-                    'name' => $lang == 'ar' ? $this->receiverCity->name_ar : $this->receiverCity->name_en,
-                ] : null,
                 'latitude' => $this->receiver_latitude,
                 'longitude' => $this->receiver_longitude,
             ];
+            
+            if ($this->relationLoaded('receiverCity') && $this->receiverCity) {
+                $recipientData['city'] = [
+                    'id' => $this->receiverCity->id,
+                    'name' => $lang == 'ar' ? $this->receiverCity->name_ar : $this->receiverCity->name_en,
+                ];
+            }
+            
+            $data['recipient'] = $recipientData;
         }
         
-        // Always include shipment items with their images (simplified for list views if not loaded)
-        $items = $this->whenLoaded('items');
-        if ($items && $items->isNotEmpty()) {
-            $data['shipments'] = ShipmentRequestItemResource::collection($items);
+        // Handle shipment items safely
+        if ($this->relationLoaded('items')) {
+            // Use collection safely
+            $itemsCollection = $this->items;
             
-            // For list views, include a count of items and a summary of any items with images
-            $data['shipments_count'] = $items->count();
-            $data['has_images'] = $items->contains(function ($item) {
-                return !empty($item->product_image);
-            });
+            if ($itemsCollection && $itemsCollection->isNotEmpty()) {
+                try {
+                    $data['shipments'] = ShipmentRequestItemResource::collection($itemsCollection);
+                    $data['shipments_count'] = $itemsCollection->count();
+                    $data['has_images'] = $itemsCollection->contains(function ($item) {
+                        return !empty($item->product_image);
+                    });
+                } catch (\Exception $e) {
+                    // Fallback in case of error
+                    $data['shipments'] = [];
+                    $data['shipments_count'] = 0;
+                    $data['has_images'] = false;
+                }
+            } else {
+                $data['shipments'] = [];
+                $data['shipments_count'] = 0;
+                $data['has_images'] = false;
+            }
         }
         
         return $data;

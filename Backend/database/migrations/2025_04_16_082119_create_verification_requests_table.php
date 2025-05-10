@@ -16,6 +16,7 @@ return new class extends Migration
             $table->foreignId('factory_id')->nullable()->default(null)->constrained('factories')->onDelete('cascade');
             $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
             $table->timestamp('submitted_at');
+            $table->boolean('is_update')->default(false)->comment('Indicates if this is an update to an existing commercial record');
             $table->timestamp('processed_at')->nullable();
             $table->text('admin_notes')->nullable();
             $table->timestamps();
@@ -23,6 +24,7 @@ return new class extends Migration
             // Add indexes
             $table->index('status');
             $table->index('submitted_at');
+            $table->index('is_update');
         });
     }
 

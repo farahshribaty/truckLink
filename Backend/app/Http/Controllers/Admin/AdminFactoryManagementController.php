@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Exceptions\Admin\FactoryException;
+// use App\Exceptions\Admin\FactoryException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\FactoryResource;
 use App\Http\Resources\Admin\FactoryUserResource;
@@ -185,47 +185,63 @@ class AdminFactoryManagementController extends Controller
         return $this->factoriesManagementService->getFactoryCommercialRecords($factoryId);
     }
     
-    /**
-     * View factory document.
-     *
-     * @param int $fileId
-     * @return mixed
-     */
-    public function viewFactoryDocument(int $fileId)
-    {
-        try {
-            $file = FactoryFile::findOrFail($fileId);
-            
-            if (!Storage::exists($file->file_path)) {
-                throw new FactoryException(__('messages.file_not_found'));
-            }
-            
-            return response()->file(storage_path('app/' . $file->file_path));
-        } catch (\Exception $e) {
-            return ResponseHelper::error('messages.document_view_failed', null, ['error' => $e->getMessage()]);
+/**
+ * View factory document.
+ *
+ * @param int $fileId
+ * @return mixed
+ */
+public function viewFactoryDocument(int $fileId)
+{
+    try {
+        $result = $this->factoriesManagementService->getDocumentForView($fileId);
+        
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type'], 'error' => $result['error'] ?? null]
+            );
         }
+        
+        return response()->file($result['file_path']);
+    } catch (\Exception $e) {
+        return ResponseHelper::error(
+            'messages.document_view_failed', 
+            null, 
+            ['error_type' => 'document_view_failed', 'error' => $e->getMessage()]
+        );
     }
-    
-    /**
-     * Download factory document.
-     *
-     * @param int $fileId
-     * @return mixed
-     */
-    public function downloadFactoryDocument(int $fileId)
-    {
-        try {
-            $file = FactoryFile::findOrFail($fileId);
-            
-            if (!Storage::exists($file->file_path)) {
-                throw new FactoryException(__('messages.file_not_found'));
-            }
-            
-            return response()->download(storage_path('app/' . $file->file_path));
-        } catch (\Exception $e) {
-            return ResponseHelper::error('messages.document_download_failed', null, ['error' => $e->getMessage()]);
+}
+
+/**
+ * Download factory document.
+ *
+ * @param int $fileId
+ * @return mixed
+ */
+public function downloadFactoryDocument(int $fileId)
+{
+    try {
+        $result = $this->factoriesManagementService->getDocumentForDownload($fileId);
+        
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type'], 'error' => $result['error'] ?? null]
+            );
         }
+        
+        return response()->download($result['file_path'], $result['filename']);
+    } catch (\Exception $e) {
+        return ResponseHelper::error(
+            'messages.document_download_failed', 
+            null, 
+            ['error_type' => 'document_download_failed', 'error' => $e->getMessage()]
+        );
     }
+}
     
     /**
      * Get factory notifications.
@@ -319,4 +335,14 @@ class AdminFactoryManagementController extends Controller
             $request->validated('notes')
         );
     }
+
+    public function getPendingCommercialRecordUpdates(Request $request): JsonResponse
+{
+    $options = [
+        'per_page' => $request->input('per_page', 10),
+        'page' => $request->input('page', 1),
+    ];
+    
+    return $this->factoriesManagementService->getPendingCommercialRecordUpdates($options);
+}
 }

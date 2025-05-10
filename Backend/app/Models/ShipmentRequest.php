@@ -19,7 +19,7 @@ class ShipmentRequest extends Model
     protected $fillable = [
         'factory_id',
         'factory_address_id',
-        'customs_document',
+        'customs_document_id',
         'shipping_type',
         'is_express',
         'receiver_name',
@@ -30,7 +30,6 @@ class ShipmentRequest extends Model
         'receiver_longitude',
         'status',
     ];
-
     /**
      * The attributes that should be cast.
      *
@@ -43,6 +42,40 @@ class ShipmentRequest extends Model
         'shipping_type' => 'integer',
         'status' => 'integer',
     ];
+    protected $appends = [
+        'customs_document_url',
+        'shipping_type_text',
+        'status_text'
+    ];
+
+      /**
+     * Get the customs document file associated with the shipment request.
+     */
+    public function customsDocument()
+    {
+        return $this->belongsTo(FactoryFile::class, 'customs_document_id');
+    }
+
+  
+    /**
+     * Get customs document URL through the relationship.
+     *
+     * @return string|null
+     */
+    public function getCustomsDocumentUrlAttribute()
+    {
+        return $this->customsDocument?->file_url;
+    }
+
+    /**
+     * Get customs document file ID for direct access.
+     *
+     * @return int|null
+     */
+    public function getCustomsDocumentFileIdAttribute()
+    {
+        return $this->customs_document_id;
+    }
 
     /**
      * Get the factory that owns the shipment request.

@@ -4,6 +4,7 @@ namespace App\Http\Resources\Factory;
 
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 
 class ShipmentRequestItemResource extends JsonResource
 {
@@ -15,9 +16,6 @@ class ShipmentRequestItemResource extends JsonResource
      */
     public function toArray($request)
     {
-        // Get language from header or use default
-        $lang = $request->header('Accept-Language', 'en');
-        
         $data = [
             'id' => $this->id,
             'shipment_request_id' => $this->shipment_request_id,
@@ -27,31 +25,45 @@ class ShipmentRequestItemResource extends JsonResource
             'is_fragile' => (bool)$this->is_fragile,
         ];
         
-        // Product image - always include, but with varying levels of detail
+        // Add image information if exists
         if ($this->product_image) {
-            $data['image'] = [
-                'id' => $this->id, // Use the item ID as the image ID since it's a one-to-one relationship
+            $imageData = [
+                'id' => $this->id, // Same as item ID since we don't have a separate image entity
                 'url' => Storage::url($this->product_image),
                 'path' => $this->product_image,
                 'extension' => pathinfo($this->product_image, PATHINFO_EXTENSION),
+                'file_size' => $this->getProductImageSize(),
             ];
             
-            // Include file size only in detailed views to save performance in list views
-            if ($request->routeIs('shipment-requests.show') || 
-                $request->routeIs('shipment-requests.edit') || 
-                $request->route('id') == $this->shipment_request_id) {
-                $data['image']['file_size'] = $this->getReadableFileSize($this->product_image);
+            // Only add URLs if the routes exist (avoids errors if route names change)
+            try {
+                if (route('factory.product-images.view', ['itemId' => $this->id], false)) {
+                    $imageData['view_url'] = route('factory.product-images.view', ['itemId' => $this->id]);
+                }
+                
+                if (route('factory.product-images.download', ['itemId' => $this->id], false)) {
+                    $imageData['download_url'] = route('factory.product-images.download', ['itemId' => $this->id]);
+                }
+            } catch (\Exception $e) {
+                // Routes don't exist, just continue without adding them
             }
+            
+            $data['image'] = $imageData;
         } else {
             $data['image'] = null;
         }
         
-        // Include category information if available
-        $category = $this->whenLoaded('category');
-        if ($category) {
+        // Include category information if loaded - use safe approach
+        if ($this->relationLoaded('category') && $this->category) {
             $data['category'] = [
-                'id' => $category->id,
-                'name' => $lang == 'ar' ? $category->name_ar : $category->name_en,
+                'id' => $this->category->id,
+                'name' => $this->category->name ?? null
+            ];
+        } else {
+            // Always include at least basic category info
+            $data['category'] = [
+                'id' => $this->transferred_materials_id,
+                'name' => null
             ];
         }
         
@@ -59,22 +71,25 @@ class ShipmentRequestItemResource extends JsonResource
     }
     
     /**
-     * Get readable file size for an image.
+     * Get product image size in a human-readable format.
      *
-     * @param string $path
      * @return string|null
      */
-    private function getReadableFileSize($path): ?string
+    protected function getProductImageSize()
     {
-        if (Storage::exists($path)) {
-            $bytes = Storage::size($path);
-            $units = ['B', 'KB', 'MB', 'GB', 'TB'];
-            
-            for ($i = 0; $bytes > 1024; $i++) {
-                $bytes /= 1024;
+        if ($this->product_image && Storage::exists($this->product_image)) {
+            try {
+                $bytes = Storage::size($this->product_image);
+                $units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+                
+                for ($i = 0; $bytes > 1024; $i++) {
+                    $bytes /= 1024;
+                }
+                
+                return round($bytes, 2) . ' ' . $units[$i];
+            } catch (\Exception $e) {
+                return null;
             }
-            
-            return round($bytes, 2) . ' ' . $units[$i];
         }
         
         return null;

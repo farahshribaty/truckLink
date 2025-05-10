@@ -3,6 +3,7 @@
 namespace App\Services\Factory;
 
 use App\Models\FactoryFile;
+use App\Models\ShipmentRequestItem;
 use App\Helpers\ResponseHelper;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
@@ -416,5 +417,304 @@ class FactoryDocumentService
         }
         
         return true;
+    }
+
+    public function getProductImageForView(int $itemId, int $userId): array
+    {
+        try {
+            // Find the shipment item
+            $item = ShipmentRequestItem::findOrFail($itemId);
+            
+            // Log the view request
+            Log::info("Product image view requested: Item ID {$itemId} by user {$userId}");
+            
+            // Check if item has an image
+            if (empty($item->product_image)) {
+                Log::warning("Product image path is empty for item: {$itemId}");
+                return [
+                    'success' => false,
+                    'message' => 'messages.product_image_not_found',
+                    'error_type' => 'product_image_not_found'
+                ];
+            }
+            
+            // Try different approaches to locate the file
+            $fileExists = false;
+            $filePath = null;
+            
+            // Check if file exists in default storage
+            if (Storage::exists($item->product_image)) {
+                $filePath = Storage::path($item->product_image);
+                $fileExists = true;
+                Log::info("File found in default storage at: {$filePath}");
+            } 
+            // Try with public disk
+            else if (Storage::disk('public')->exists($item->product_image)) {
+                $filePath = Storage::disk('public')->path($item->product_image);
+                $fileExists = true;
+                Log::info("File found in public disk at: {$filePath}");
+            }
+            // Try public path directly if path starts with '/'
+            else if (str_starts_with($item->product_image, '/') && file_exists(public_path(ltrim($item->product_image, '/')))) {
+                $filePath = public_path(ltrim($item->product_image, '/'));
+                $fileExists = true;
+                Log::info("File found using public_path at: {$filePath}");
+            }
+            // Try an alternative approach if path starts with 'storage/'
+            else if (str_starts_with($item->product_image, 'storage/') && file_exists(public_path($item->product_image))) {
+                $filePath = public_path($item->product_image);
+                $fileExists = true;
+                Log::info("File found using public_path with storage prefix at: {$filePath}");
+            }
+            
+            if (!$fileExists) {
+                Log::warning("Product image file not found in storage: {$item->product_image}");
+                return [
+                    'success' => false,
+                    'message' => 'messages.product_image_file_not_found',
+                    'error_type' => 'product_image_file_not_found'
+                ];
+            }
+            
+            // Get the content type based on file extension
+            $extension = pathinfo($item->product_image, PATHINFO_EXTENSION);
+            $contentType = $this->getContentTypeByExtension($extension);
+            
+            // Return the file information for display - similar format to getDocumentForDownload
+            return [
+                'success' => true,
+                'file_path' => $filePath,
+                'content_type' => $contentType,
+                'disposition' => 'inline'
+            ];
+        } catch (Exception $e) {
+            Log::error("Error getting product image for view: " . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'item_id' => $itemId,
+                'user_id' => $userId
+            ]);
+            
+            return [
+                'success' => false,
+                'message' => 'messages.product_image_view_failed',
+                'error_type' => 'product_image_view_failed',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+    
+    
+    /**
+     * Get a product image for download by item ID.
+     *
+     * @param int $itemId
+     * @return array
+     */
+    public function getProductImageForDownload(int $itemId, int $userId): array
+    {
+        try {
+            // Find the shipment item
+            $item = ShipmentRequestItem::findOrFail($itemId);
+            
+            // Log the download request
+            Log::info("Product image download requested: Item ID {$itemId} by user {$userId}");
+            
+            // Check if item has an image
+            if (empty($item->product_image)) {
+                Log::warning("Product image path is empty for item: {$itemId}");
+                return [
+                    'success' => false,
+                    'message' => 'messages.product_image_not_found',
+                    'error_type' => 'product_image_not_found'
+                ];
+            }
+            
+            // Try different approaches to locate the file
+            $fileExists = false;
+            $filePath = null;
+            
+            // Check if file exists in default storage
+            if (Storage::exists($item->product_image)) {
+                $filePath = Storage::path($item->product_image);
+                $fileExists = true;
+                Log::info("File found in default storage at: {$filePath}");
+            } 
+            // Try with public disk
+            else if (Storage::disk('public')->exists($item->product_image)) {
+                $filePath = Storage::disk('public')->path($item->product_image);
+                $fileExists = true;
+                Log::info("File found in public disk at: {$filePath}");
+            }
+            // Try public path directly if path starts with '/'
+            else if (str_starts_with($item->product_image, '/') && file_exists(public_path(ltrim($item->product_image, '/')))) {
+                $filePath = public_path(ltrim($item->product_image, '/'));
+                $fileExists = true;
+                Log::info("File found using public_path at: {$filePath}");
+            }
+            // Try an alternative approach if path starts with 'storage/'
+            else if (str_starts_with($item->product_image, 'storage/') && file_exists(public_path($item->product_image))) {
+                $filePath = public_path($item->product_image);
+                $fileExists = true;
+                Log::info("File found using public_path with storage prefix at: {$filePath}");
+            }
+            
+            if (!$fileExists) {
+                Log::warning("Product image file not found in storage: {$item->product_image}");
+                return [
+                    'success' => false,
+                    'message' => 'messages.product_image_file_not_found',
+                    'error_type' => 'product_image_file_not_found'
+                ];
+            }
+            
+            // Get the content type based on file extension
+            $extension = pathinfo($item->product_image, PATHINFO_EXTENSION);
+            $contentType = $this->getContentTypeByExtension($extension);
+            
+            // Create a sanitized filename for download
+            $sanitizedProductName = preg_replace('/[^a-zA-Z0-9_-]/', '_', $item->product_name);
+            $filename = "product_image_{$sanitizedProductName}_{$item->id}.{$extension}";
+            
+            // Return the file information for download - similar format to getDocumentForDownload
+            return [
+                'success' => true,
+                'file_path' => $filePath,
+                'filename' => $filename,
+                'content_type' => $contentType,
+                'disposition' => 'attachment'
+            ];
+        } catch (Exception $e) {
+            Log::error("Error getting product image for download: " . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'item_id' => $itemId,
+                'user_id' => $userId
+            ]);
+            
+            return [
+                'success' => false,
+                'message' => 'messages.product_image_download_failed',
+                'error_type' => 'product_image_download_failed',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+     /**
+     * Handle product image view response.
+     *
+     * @param array $result Result from getProductImageForView
+     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
+     */
+    public function handleProductImageViewResponse(array $result)
+    {
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type'] ?? 'product_image_view_failed', 'error' => $result['error'] ?? null]
+            );
+        }
+        
+        // Return file as inline display with security headers
+        return response()->file(
+            $result['file_path'],
+            [
+                'Content-Type' => $result['content_type'],
+                'Content-Disposition' => 'inline',
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                'Pragma' => 'no-cache',
+                'Expires' => '0',
+                'X-Content-Type-Options' => 'nosniff'
+            ]
+        );
+    }
+    
+    /**
+     * Handle product image download response.
+     *
+     * @param array $result Result from getProductImageForDownload
+     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
+     */
+    public function handleProductImageDownloadResponse(array $result)
+    {
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type'] ?? 'product_image_download_failed', 'error' => $result['error'] ?? null]
+            );
+        }
+        
+        // Return file download response with proper headers
+        return response()->download(
+            $result['file_path'],
+            $result['filename'],
+            [
+                'Content-Type' => $result['content_type'],
+                'Content-Disposition' => 'attachment; filename="' . $result['filename'] . '"',
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                'Pragma' => 'no-cache',
+                'Expires' => '0'
+            ]
+        );
+    }
+    
+    /**
+     * Handle document view response.
+     *
+     * @param array $result Result from getDocumentForDownload
+     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
+     */
+    public function handleDocumentViewResponse(array $result)
+    {
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type'] ?? 'document_view_failed', 'error' => $result['error'] ?? null]
+            );
+        }
+        
+        // Return file as inline display with security headers
+        return response()->file(
+            $result['file_path'],
+            [
+                'Content-Type' => $result['content_type'],
+                'Content-Disposition' => 'inline',
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                'Pragma' => 'no-cache',
+                'Expires' => '0',
+                'X-Content-Type-Options' => 'nosniff'
+            ]
+        );
+    }
+    
+    /**
+     * Handle document download response.
+     *
+     * @param array $result Result from getDocumentForDownload
+     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
+     */
+    public function handleDocumentDownloadResponse(array $result)
+    {
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type'] ?? 'document_download_failed', 'error' => $result['error'] ?? null]
+            );
+        }
+        
+        // Return file download response with proper headers
+        return response()->download(
+            $result['file_path'],
+            $result['filename'],
+            [
+                'Content-Type' => $result['content_type'],
+                'Content-Disposition' => 'attachment; filename="' . $result['filename'] . '"',
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                'Pragma' => 'no-cache',
+                'Expires' => '0'
+            ]
+        );
     }
 }

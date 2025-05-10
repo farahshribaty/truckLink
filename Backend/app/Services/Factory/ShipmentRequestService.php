@@ -8,6 +8,7 @@ use App\Enums\ShippingType;
 use App\Models\ShipmentRequest;
 use App\Models\ShipmentRequestItem;
 use App\Models\FactoryUser;
+use App\Models\FactoryFile;
 use App\Http\Resources\Factory\ShipmentRequestResource;
 use App\Helpers\ResponseHelper;
 use Illuminate\Support\Facades\DB;
@@ -31,14 +32,18 @@ class ShipmentRequestService
     {
         DB::beginTransaction();
         try {
-            // Upload customs document
-            $customsDocumentPath = $this->uploadCustomsDocument($user, $data['customs_document']);
+            // Upload customs document to factory_files table
+            $customsDocumentId = null;
+            if (isset($data['customs_document']) && $data['customs_document'] instanceof UploadedFile) {
+                $customsFile = $this->uploadCustomsDocumentToFactoryFiles($user, $data['customs_document']);
+                $customsDocumentId = $customsFile->id;
+            }
             
             // Create shipment request
             $requestData = [
                 'factory_id' => $user->factory->id,
                 'factory_address_id' => $data['factory_address_id'],
-                'customs_document' => $customsDocumentPath,
+                'customs_document_id' => $customsDocumentId,
                 'shipping_type' => $data['shipping_type'],
                 'is_express' => $data['is_express'],
                 'receiver_name' => $data['receiver_name'],
@@ -57,7 +62,12 @@ class ShipmentRequestService
             
             DB::commit();
             
-            $shipmentRequest = $shipmentRequest->fresh(['items.category', 'factoryAddress.city', 'receiverCity']);
+            $shipmentRequest = $shipmentRequest->fresh([
+                'items.category', 
+                'factoryAddress.city', 
+                'receiverCity',
+                'customsDocument'
+            ]);
             
             return ResponseHelper::success(
                 'messages.shipment_request_created_successfully',
@@ -115,16 +125,19 @@ class ShipmentRequestService
             // Upload new customs document if provided
             if (isset($data['customs_document']) && $data['customs_document'] instanceof UploadedFile) {
                 // Delete old customs document if exists
-                if ($shipmentRequest->customs_document) {
-                    Storage::delete($shipmentRequest->customs_document);
+                if ($shipmentRequest->customs_document_id) {
+                    $oldFile = FactoryFile::find($shipmentRequest->customs_document_id);
+                    if ($oldFile) {
+                        $oldFile->delete(); // This will trigger the delete event in the model to remove the file
+                    }
                 }
                 
-                $customsDocumentPath = $this->uploadCustomsDocument($user, $data['customs_document']);
-                $data['customs_document'] = $customsDocumentPath;
-            } else {
-                // Remove from data array if not updating
-                unset($data['customs_document']);
+                $customsFile = $this->uploadCustomsDocumentToFactoryFiles($user, $data['customs_document']);
+                $data['customs_document_id'] = $customsFile->id;
             }
+            
+            // Remove old customs_document field from data array
+            unset($data['customs_document']);
             
             // Update shipment request
             $shipmentRequest->update($data);
@@ -136,7 +149,12 @@ class ShipmentRequestService
             
             DB::commit();
             
-            $shipmentRequest = $shipmentRequest->fresh(['items.category', 'factoryAddress.city', 'receiverCity']);
+            $shipmentRequest = $shipmentRequest->fresh([
+                'items.category', 
+                'factoryAddress.city', 
+                'receiverCity',
+                'customsDocument'
+            ]);
             
             return ResponseHelper::success(
                 'messages.shipment_request_updated_successfully',
@@ -190,9 +208,12 @@ class ShipmentRequestService
                 );
             }
             
-            // Delete customs document
-            if ($shipmentRequest->customs_document) {
-                Storage::delete($shipmentRequest->customs_document);
+            // Delete customs document from factory_files table
+            if ($shipmentRequest->customs_document_id) {
+                $customsFile = FactoryFile::find($shipmentRequest->customs_document_id);
+                if ($customsFile) {
+                    $customsFile->delete(); // This will trigger the delete event in the model
+                }
             }
             
             // Delete shipment items images
@@ -223,6 +244,31 @@ class ShipmentRequestService
     }
     
     /**
+     * Upload customs document to factory_files table using FileType enum.
+     *
+     * @param FactoryUser $user
+     * @param UploadedFile $file
+     * @return FactoryFile
+     */
+    private function uploadCustomsDocumentToFactoryFiles(FactoryUser $user, UploadedFile $file): FactoryFile
+    {
+        // Validate file extension
+        $extension = strtolower($file->getClientOriginalExtension());
+        $allowedExtensions = ['pdf', 'jpg', 'jpeg', 'png'];
+        
+        if (!in_array($extension, $allowedExtensions)) {
+            throw new Exception('Invalid file extension. Allowed: ' . implode(', ', $allowedExtensions));
+        }
+        
+        // Use the FactoryFile model's storeFile method to create the file record
+        return FactoryFile::storeFile(
+            $user->id, 
+            FileType::Shipment_Customs_Document->value,
+            $file
+        );
+    }
+    
+    /**
      * Get a single shipment request by ID.
      *
      * @param FactoryUser $user
@@ -236,7 +282,8 @@ class ShipmentRequestService
                 'items.category', 
                 'factoryAddress.city', 
                 'receiverCity', 
-                'factory'
+                'factory',
+                 'customsDocument',
             ]);
             
             // If the user is a factory user, they can only see their own requests
@@ -285,7 +332,8 @@ public function getAll(FactoryUser $user, array $filters = []): JsonResponse
             'factory', 
             'factoryAddress.city', 
             'receiverCity',
-            'items' // Always load items for the index view
+            'items',
+            'customsDocument',
         ]);
         
         // Factory users can only see their own requests

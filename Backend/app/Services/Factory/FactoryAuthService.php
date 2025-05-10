@@ -23,6 +23,7 @@ use App\Http\Resources\Factory\FactoryAddressResource;
 use App\Http\Resources\Factory\FactoryFileResource;
 use Illuminate\Http\JsonResponse;
 use App\Enums\FileType;
+use App\Enums\AccountStatus;
 
 
 class FactoryAuthService
@@ -276,16 +277,41 @@ class FactoryAuthService
     public function uploadCommercialRecord(int $userId, UploadedFile $file): JsonResponse
     {
         try {
+            DB::beginTransaction();
+            
             // Get the document service
             $documentService = app(FactoryDocumentService::class);
             
             // Validate file type
             if (!$documentService->isAllowedFileType($file)) {
+                DB::rollBack();
                 return ResponseHelper::error(
                     'messages.document_invalid_type',
                     null,
                     ['error_type' => 'document_invalid_type']
                 );
+            }
+            
+            // Find the user
+            $user = FactoryUser::find($userId);
+            if (!$user) {
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.user_not_found',
+                    null,
+                    ['error_type' => 'user_not_found']
+                );
+            }
+            
+            // Check if this is a new upload or an update
+            $isUpdate = false;
+            $oldCommercialRecord = FactoryFile::where('factory_user_id', $userId)
+                ->where('file_type', FileType::Commercial_Register->value)
+                ->orderBy('created_at', 'desc')
+                ->first();
+                
+            if ($oldCommercialRecord) {
+                $isUpdate = true;
             }
             
             // Use proper FileType enum value for Commercial Register
@@ -298,46 +324,67 @@ class FactoryAuthService
             // If upload failed, return the error response
             $resultData = json_decode($uploadResult->getContent());
             if (!$resultData->success) {
+                DB::rollBack();
                 return $uploadResult;
             }
             
             // Get uploaded file record
             $fileRecord = $resultData->data;
             
-            // Find the user and their factory
-            $user = FactoryUser::find($userId);
-            
             // Continue only if the user has a factory
             if ($user && $user->factory) {
                 $factory = $user->factory;
                 
-                // Activate the factory (but not verified yet)
-                $factory->active_status = true;
+                // Set account status
+                // For new uploads, set to PENDING
+                // For updates, if already VERIFIED, set to PENDING again
+                if (!$isUpdate) {
+                    // First time upload
+                    $user->account_status = AccountStatus::PENDING->value;
+                    $factory->active_status = true; // Activate factory but pending verification
+                } else {
+                    // Update
+                    // If already verified, reset to pending (requires re-verification)
+                    if ($user->account_status == AccountStatus::VERIFIED->value) {
+                        $user->account_status = AccountStatus::PENDING->value;
+                        // Optionally, you could leave the account status as verified and just notify admin
+                        // This depends on business requirements
+                    }
+                }
+                
+                $user->save();
                 $factory->save();
                 
                 // Create verification request for admin
-                $this->createVerificationRequest($factory->id);
+                $this->createVerificationRequest($factory->id, $isUpdate);
                 
-                // Log the factory activation
-                Log::info("Factory activated after commercial record upload. Factory ID: {$factory->id}");
+                // Log the activity
+                $actionType = $isUpdate ? 'updated' : 'uploaded';
+                Log::info("Commercial record {$actionType} for factory ID: {$factory->id}. User ID: {$userId}");
             }
+            
+            DB::commit();
             
             // Return success response with additional information
             return ResponseHelper::success(
-                'messages.commercial_record_uploaded',
+                $isUpdate ? 'messages.commercial_record_updated' : 'messages.commercial_record_uploaded',
                 [
                     'file' => $fileRecord,
-                    'file_path' => Storage::url($fileRecord->file_path),
+                    'account_status' => [
+                        'code' => $user->account_status,
+                        'label' => AccountStatus::getLabel($user->account_status)
+                    ],
                     'factory_status' => [
                         'is_active' => $user && $user->factory ? $user->factory->active_status : null,
-                        'is_verified' => $user ? $user->is_verified : null,
-                        'next_step' => $user && $user->is_verified ? 
+                        'next_step' => $user->account_status == AccountStatus::VERIFIED->value ? 
                             'messages.factory_verified' : 
                             'messages.wait_for_verification'
-                    ]
+                    ],
+                    'is_update' => $isUpdate
                 ]
             );
         } catch (Exception $e) {
+            DB::rollBack();
             Log::error("Error uploading commercial record: " . $e->getMessage(), [
                 'user_id' => $userId,
                 'trace' => $e->getTraceAsString()
@@ -346,7 +393,7 @@ class FactoryAuthService
             return ResponseHelper::error(
                 'messages.commercial_record_upload_failed',
                 null,
-                ['error_type' => 'system_error']
+                ['error_type' => 'system_error', 'error' => $e->getMessage()]
             );
         }
     }
@@ -355,9 +402,10 @@ class FactoryAuthService
      * Create verification request for admin
      *
      * @param int $factoryId Factory ID to be verified
+     * @param bool $isUpdate Whether this is an update of an existing record
      * @return void
      */
-    private function createVerificationRequest(int $factoryId): void
+    private function createVerificationRequest(int $factoryId, bool $isUpdate = false): void
     {
         try {
             // Get factory information
@@ -368,19 +416,19 @@ class FactoryAuthService
                 'factory_id' => $factoryId,
                 'status' => 'pending',
                 'submitted_at' => now(),
+                'is_update' => $isUpdate,
                 'updated_at' => now(),
                 'created_at' => now(),
             ]);
             
             // Log the request creation
-            Log::info("Verification request created for factory ID {$factoryId}");
+            Log::info("Verification request created for factory ID {$factoryId}. Is update: " . ($isUpdate ? 'Yes' : 'No'));
             
-            // Notify admin about new verification request (if notification system exists)
-            $this->notifyAdminAboutVerificationRequest($factory);
+            // Notify admin about new verification request
+            $this->notifyAdminAboutVerificationRequest($factory, $isUpdate);
             
         } catch (Exception $e) {
-            // Log the error but don't throw it - verification request creation failure
-            // shouldn't break the document upload process
+            // Log the error but don't throw it
             Log::error("Failed to create verification request for factory ID {$factoryId}: " . $e->getMessage());
         }
     }
@@ -389,12 +437,13 @@ class FactoryAuthService
      * Notify admin about new factory verification request
      *
      * @param Factory $factory Factory requesting verification
+     * @param bool $isUpdate Whether this is an update of an existing record
      * @return void
      */
-    private function notifyAdminAboutVerificationRequest(Factory $factory): void
+    private function notifyAdminAboutVerificationRequest(Factory $factory, bool $isUpdate = false): void
     {
         try {
-            // Get admin users (you might need to adjust this query based on your system)
+            // Get admin users 
             $adminEmails = DB::table('admins')
                 ->where('role', 'super-admin')
                 ->orWhere('permissions', 'like', '%factory_verification%')
@@ -406,33 +455,116 @@ class FactoryAuthService
                 return;
             }
             
-            // If you have notification system
-            if (class_exists('Notification')) {
-                // Create notification data
-                $notificationData = [
-                    'type' => 'factory_verification_request',
-                    'factory_id' => $factory->id,
-                    'factory_name' => $factory->factory_name,
-                    'factory_admin' => $factory->user->full_name,
-                    'factory_contact' => $factory->user->phone,
-                    'submitted_at' => now()->toDateTimeString(),
-                    'status' => 'pending',
-                ];
-                
-                // Store notification for each admin
-                foreach ($adminEmails as $email) {
-                    DB::table('admin_notifications')->insert([
-                        'email' => $email,
-                        'data' => json_encode($notificationData),
-                        'read' => false,
-                        'created_at' => now(),
-                    ]);
-                }
+            // Create notification data
+            $notificationType = $isUpdate ? 'factory_commercial_record_update' : 'factory_verification_request';
+            $notificationData = [
+                'type' => $notificationType,
+                'factory_id' => $factory->id,
+                'factory_name' => $factory->factory_name,
+                'factory_admin' => $factory->user->first_name . ' ' . $factory->user->last_name,
+                'factory_contact' => $factory->user->phone,
+                'submitted_at' => now()->toDateTimeString(),
+                'status' => 'pending',
+                'is_update' => $isUpdate
+            ];
+            
+            // Store notification for each admin
+            foreach ($adminEmails as $email) {
+                DB::table('admin_notifications')->insert([
+                    'email' => $email,
+                    'data' => json_encode($notificationData),
+                    'read' => false,
+                    'created_at' => now(),
+                ]);
             }
             
-            Log::info("Notification sent to admins about verification request for factory ID {$factory->id}");
+            $actionType = $isUpdate ? 'update' : 'verification request';
+            Log::info("Notification sent to admins about commercial record {$actionType} for factory ID {$factory->id}");
         } catch (Exception $e) {
             Log::error("Failed to notify admin about verification request: " . $e->getMessage());
+        }
+    }
+    
+    /**
+     * Get factory verification status.
+     *
+     * @param FactoryUser $user
+     * @return JsonResponse
+     */
+    public function getVerificationStatus(FactoryUser $user): JsonResponse
+    {
+        try {
+            // Check if user has factory
+            if (!$user->factory) {
+                return ResponseHelper::error(
+                    'messages.no_factory_associated',
+                    null,
+                    ['error_type' => 'no_factory_associated']
+                );
+            }
+            
+            // Get commercial records
+            $commercialRecords = FactoryFile::where('factory_user_id', $user->id)
+                ->where('file_type', FileType::Commercial_Register->value)
+                ->get();
+            
+            // Check factory status
+            $isActivated = $user->factory->active_status;
+            
+            // Check account status
+            $accountStatus = AccountStatus::from($user->account_status);
+            $isVerified = $accountStatus === AccountStatus::VERIFIED;
+            $isPending = $accountStatus === AccountStatus::PENDING;
+            
+            // Get latest verification request
+            $latestRequest = DB::table('verification_requests')
+                ->where('factory_id', $user->factory->id)
+                ->orderBy('created_at', 'desc')
+                ->first();
+            
+            // Get verification message
+            $verificationMessage = '';
+            
+            if ($isVerified) {
+                $verificationMessage = 'messages.factory_verified';
+            } elseif ($isPending && $commercialRecords->isNotEmpty()) {
+                $verificationMessage = 'messages.commercial_record_under_review';
+            } elseif ($commercialRecords->isEmpty()) {
+                $verificationMessage = 'messages.upload_commercial_record_required';
+            } else {
+                // Default message
+                $verificationMessage = 'messages.account_status_' . strtolower($accountStatus->name);
+            }
+            
+            return ResponseHelper::success(
+                'messages.verification_status_fetched',
+                [
+                    'account_status' => [
+                        'code' => $user->account_status,
+                        'name' => $accountStatus->name,
+                        'label' => $accountStatus->label()
+                    ],
+                    'factory_status' => [
+                        'is_active' => $isActivated
+                    ],
+                    'has_commercial_records' => $commercialRecords->isNotEmpty(),
+                    'commercial_records_count' => $commercialRecords->count(),
+                    'latest_commercial_record' => $commercialRecords->first(),
+                    'latest_verification_request' => $latestRequest,
+                    'verification_message' => $verificationMessage,
+                ]
+            );
+        } catch (Exception $e) {
+            Log::error("Error getting verification status: " . $e->getMessage(), [
+                'user_id' => $user->id,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.verification_status_fetch_failed',
+                null,
+                ['error_type' => 'verification_status_fetch_failed', 'error' => $e->getMessage()]
+            );
         }
     }
     
@@ -1273,61 +1405,7 @@ public function getAuthFactoryAddresses(FactoryUser $user): JsonResponse
         }
     }
 
-    /**
-     * Get factory verification status.
-     *
-     * @param FactoryUser $user Factory user
-     * @return JsonResponse
-     */
-    public function getVerificationStatus(FactoryUser $user): JsonResponse
-    {
-        try {
-            // Check if user has factory
-            if (!$user->factory) {
-                return ResponseHelper::error(__('messages.no_factory_associated'));
-            }
-            
-            // Get commercial records
-            $commercialRecords = FactoryFile::where('factory_user_id', $user->id)
-                ->where('file_type', 'commercial_record')
-                ->get();
-            
-            // Check if factory is activated
-            $isActivated = $user->factory->active_status;
-            
-            // Check if user is verified
-            $isVerified = $user->is_verified;
-            
-            // Get verification message
-            $verificationMessage = '';
-            if ($isActivated && $isVerified) {
-                $verificationMessage = __('messages.factory_and_account_verified');
-            } elseif ($commercialRecords->isEmpty()) {
-                $verificationMessage = __('messages.upload_commercial_record_required');
-            } else {
-                $verificationMessage = __('messages.commercial_record_under_review');
-            }
-            
-            return ResponseHelper::success(
-                __('messages.verification_status'),
-                [
-                    'is_activated' => $isActivated,
-                    'is_verified' => $isVerified,
-                    'has_commercial_records' => !$commercialRecords->isEmpty(),
-                    'commercial_records' => FactoryFileResource::collection($commercialRecords),
-                    'verification_message' => $verificationMessage,
-                ]
-            );
-        } catch (Exception $e) {
-            Log::error("Error fetching verification status: " . $e->getMessage(), [
-                'user_id' => $user->id,
-                'factory_id' => $user->factory->id ?? null,
-                'trace' => $e->getTraceAsString()
-            ]);
-            
-            return ResponseHelper::error(__('messages.verification_status_fetch_failed'));
-        }
-    }
+
 
     /**
      * Get factory profile with all related data.
