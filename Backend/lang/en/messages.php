@@ -7,7 +7,7 @@ return [
   'unauthenticated'               => 'Unauthenticated',
   'forbidden'                     => 'Forbidden',
   'validation_error'              => 'Validation errors',
-  'default_error'                 => 'An error occurred',
+  'default_error'                 => 'Something went wrong, please try again later',
   'success'                       => 'Operation completed successfully',
   'login_success'                 => 'Login successful',
   'login_failed'                  => 'Failed to login',
@@ -65,7 +65,13 @@ return [
   'branch_status_toggle_failed' => 'Failed to update branch status', // فشل في تحديث حالة الفرع
   'branch_deleted' => 'Branch deleted successfully', // تم حذف الفرع بنجاح
   'branch_deletion_failed' => 'Failed to delete branch', // فشل في حذف الفرع
-
+##################################################Offers#####################################################
+  'offer_created' => 'Offer created successfully',
+  'offer_updated' => 'Offer updated successfully',
+  'offer_deleted' => 'Offer deleted successfully',
+  'offer_locked'  => 'You cannot modify or delete this offer because it has already been processed',
+  'offer_not_found' => 'Shipping offer not found.',
+  
   // Admin Management
   'super_admin_created' => 'Super admin created successfully',
   'super_admin_creation_failed' => 'Failed to create super admin',
