@@ -475,6 +475,11 @@ return [
 'password_confirmed' => 'تأكيد كلمة المرور غير متطابق',
 'phone_invalid' => 'رقم الهاتف غير صالح، يجب أن يكون رقم سوري',
 
+'factory_public_details_fetched' => 'تم جلب تفاصيل المصنع بنجاح',
+'factory_public_details_fetch_failed' => 'فشل جلب تفاصيل المصنع',
+'factories_list_fetched' => 'تم جلب قائمة المصانع بنجاح',
+'factories_list_fetch_failed' => 'فشل جلب قائمة المصانع',
+
 'commercial_record_mimes' => 'يجب أن يكون السجل التجاري بصيغة jpg أو jpeg أو png أو pdf',
 'commercial_record_max' => 'يجب ألا يتجاوز حجم السجل التجاري 5 ميجابايت',
 ];

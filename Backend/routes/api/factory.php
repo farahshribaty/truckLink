@@ -5,6 +5,7 @@ use App\Http\Controllers\Factory\FactoryAuthController;
 use App\Http\Controllers\Factory\FactoryDocumentController;
 use App\Http\Controllers\Factory\ShipmentRequestController;
 use App\Http\Controllers\Factory\TransferredMaterialController;
+use App\Http\Controllers\Factory\FactoryProfileController;
 use App\Http\Controllers\CityController;
 
 /*
@@ -54,16 +55,7 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
         Route::get('/show/{id}', [FactoryAuthController::class, 'show']);
     });
     
-    // Employee management
-    Route::middleware(['factory.verified'])->group(function () {
-    Route::prefix('employee')->group(function () {
-        Route::get('/', [FactoryAuthController::class, 'getEmployees']);
-        Route::post('/', [FactoryAuthController::class, 'registerEmployee']);
-        Route::post('/{employeeId}', [FactoryAuthController::class, 'updateEmployee']);
-        Route::delete('/{employeeId}', [FactoryAuthController::class, 'deleteEmployee']);
-        Route::post('/{employeeId}/status', [FactoryAuthController::class, 'setEmployeeActiveStatus']);
-    });
-});
+
     Route::prefix('documents')->group(function () {
         Route::get('/{fileId}/download', [FactoryDocumentController::class, 'downloadDocument']);
         Route::get('/{fileId}/view', [FactoryDocumentController::class, 'viewDocument']);
@@ -86,6 +78,20 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
         Route::get('/{id}', [ShipmentRequestController::class, 'show'])->name('shipment-requests.show');
         Route::post('/{id}', [ShipmentRequestController::class, 'update'])->name('shipment-requests.update');
         Route::delete('/{id}', [ShipmentRequestController::class, 'destroy'])->name('shipment-requests.destroy');
+    });
+
+    // Employee management
+    Route::prefix('employee')->group(function () {
+        Route::get('/', [FactoryAuthController::class, 'getEmployees']);
+        Route::post('/', [FactoryAuthController::class, 'registerEmployee']);
+        Route::post('/{employeeId}', [FactoryAuthController::class, 'updateEmployee']);
+        Route::delete('/{employeeId}', [FactoryAuthController::class, 'deleteEmployee']);
+        Route::post('/{employeeId}/status', [FactoryAuthController::class, 'setEmployeeActiveStatus']);
+    });
+
+    Route::prefix('factories')->group(function () {
+        Route::get('/', [FactoryProfileController::class, 'getFactoryList']);
+        Route::get('/{factoryId}', [FactoryProfileController::class, 'getPublicFactoryDetails']);
     });
 });
     Route::get('/materials', [TransferredMaterialController::class, 'index']);

@@ -3,7 +3,7 @@
 namespace App\Http\Resources\Factory;
 
 use App\Enums\FileType;
-use App\Enums\RequestStatus;
+use App\Enums\ShipmentRequestEnum;
 use App\Enums\ShippingType;
 use App\Models\FactoryFile;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -30,7 +30,7 @@ class ShipmentRequestResource extends JsonResource
             'shipping_type_text' => ShippingType::getLabel($this->shipping_type), // Text label
             'is_express' => (bool)$this->is_express,
             'status' => $this->status, // Integer value
-            'status_text' => RequestStatus::getLabel($this->status), // Text label
+            'status_text' => ShipmentRequestEnum::getLabel($this->status), // Text label
             'created_at' => $this->created_at->format('Y-m-d H:i:s'),
             'updated_at' => $this->updated_at->format('Y-m-d H:i:s'),
         ];

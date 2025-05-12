@@ -143,8 +143,12 @@ class FactoriesManagementService
             if ($approved) {
                 // Mark account as verified
                 $admin->account_status = AccountStatus::VERIFIED->value;
+                $admin->is_verified = true;
                 $admin->save();
-                
+                FactoryUser::where('factory_id', $factoryId)->update([
+                    'account_status' => AccountStatus::VERIFIED->value,
+                    'is_verified' => true
+                ]);
                 // Send notification to factory admin
                 $this->sendVerificationNotification($admin, $isUpdate);
             } else {

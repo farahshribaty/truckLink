@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\RequestStatus;
+use App\Enums\ShipmentRequestEnum;
 use App\Enums\ShippingType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -49,7 +49,7 @@ class ShipmentRequest extends Model
         'status_text'
     ];
 
-      /**
+    /**
      * Get the customs document file associated with the shipment request.
      */
     public function customsDocument()
@@ -57,7 +57,6 @@ class ShipmentRequest extends Model
         return $this->belongsTo(FactoryFile::class, 'customs_document_id');
     }
 
-  
     /**
      * Get customs document URL through the relationship.
      *
@@ -127,7 +126,7 @@ class ShipmentRequest extends Model
      */
     public function getStatusTextAttribute()
     {
-        return RequestStatus::getLabel($this->status);
+        return ShipmentRequestEnum::getLabel($this->status);
     }
 
     /**
@@ -138,7 +137,7 @@ class ShipmentRequest extends Model
      */
     public function scopePending($query)
     {
-        return $query->where('status', RequestStatus::Pending->value);
+        return $query->where('status', ShipmentRequestEnum::Pending->value);
     }
 
     /**
@@ -149,7 +148,18 @@ class ShipmentRequest extends Model
      */
     public function scopeAccepted($query)
     {
-        return $query->where('status', RequestStatus::Accepted->value);
+        return $query->where('status', ShipmentRequestEnum::Accepted->value);
+    }
+
+    /**
+     * Scope a query to only include canceled shipment requests.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeCanceled($query)
+    {
+        return $query->where('status', ShipmentRequestEnum::Canceled->value);
     }
 
     /**
@@ -178,12 +188,17 @@ class ShipmentRequest extends Model
 
     /**
      * Check if the shipment request can be edited.
-     * Can be edited only if no offers exist.
+     * Can be edited only if status is not accepted and no offers exist.
      *
      * @return bool
      */
     public function canBeEdited()
     {
+        // Cannot edit if the status is accepted
+        if ($this->status === ShipmentRequestEnum::Accepted->value) {
+            return false;
+        }
+        
         // Check if offers exist (assuming there's an offers relationship)
         if (method_exists($this, 'offers')) {
             return !$this->offers()->exists();
@@ -194,12 +209,17 @@ class ShipmentRequest extends Model
 
     /**
      * Check if the shipment request can be deleted.
-     * Can be deleted only if no offers exist.
+     * Can be deleted only if status is not accepted and no offers exist.
      *
      * @return bool
      */
     public function canBeDeleted()
     {
+        // Cannot delete if the status is accepted
+        if ($this->status === ShipmentRequestEnum::Accepted->value) {
+            return false;
+        }
+        
         // Check if offers exist (assuming there's an offers relationship)
         if (method_exists($this, 'offers')) {
             return !$this->offers()->exists();
@@ -236,5 +256,68 @@ class ShipmentRequest extends Model
     public function isExpress()
     {
         return $this->is_express;
+    }
+
+    /**
+     * Check if the shipment request is pending.
+     * 
+     * @return bool
+     */
+    public function isPending()
+    {
+        return $this->status === ShipmentRequestEnum::Pending->value;
+    }
+
+    /**
+     * Check if the shipment request is accepted.
+     * 
+     * @return bool
+     */
+    public function isAccepted()
+    {
+        return $this->status === ShipmentRequestEnum::Accepted->value;
+    }
+
+    /**
+     * Check if the shipment request is canceled.
+     * 
+     * @return bool
+     */
+    public function isCanceled()
+    {
+        return $this->status === ShipmentRequestEnum::Canceled->value;
+    }
+
+    /**
+     * Set status to accepted.
+     *
+     * @return bool
+     */
+    public function accept()
+    {
+        $this->status = ShipmentRequestEnum::Accepted->value;
+        return $this->save();
+    }
+
+    /**
+     * Set status to canceled.
+     *
+     * @return bool
+     */
+    public function cancel()
+    {
+        $this->status = ShipmentRequestEnum::Canceled->value;
+        return $this->save();
+    }
+
+    /**
+     * Set status to pending.
+     *
+     * @return bool
+     */
+    public function setPending()
+    {
+        $this->status = ShipmentRequestEnum::Pending->value;
+        return $this->save();
     }
 }

@@ -466,7 +466,10 @@ return [
   'login_error' => 'Login error',
   'logout_error' => 'Logout error',
 
-
+'factory_public_details_fetched' => 'Factory details fetched successfully',
+'factory_public_details_fetch_failed' => 'Failed to fetch factory details',
+'factories_list_fetched' => 'Factories list fetched successfully',
+'factories_list_fetch_failed' => 'Failed to fetch factories list',
 
 'commercial_register_updated' => 'Commercial Register has been updated successfully',
 'wait_for_verification' => 'Your Commercial Register has been uploaded and your account is under review by administration',

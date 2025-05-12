@@ -3,7 +3,7 @@
 namespace App\Services\Factory;
 
 use App\Enums\FileType;
-use App\Enums\RequestStatus;
+use App\Enums\ShipmentRequestEnum;
 use App\Enums\ShippingType;
 use App\Models\ShipmentRequest;
 use App\Models\ShipmentRequestItem;
@@ -53,7 +53,7 @@ class ShipmentRequestService
                 'receiver_address' => $data['receiver_address'],
                 'receiver_latitude' => $data['receiver_latitude'],
                 'receiver_longitude' => $data['receiver_longitude'],
-                'status' => RequestStatus::Pending->value,
+                'status' => ShipmentRequestEnum::Pending->value,
             ];
             
             $shipmentRequest = ShipmentRequest::create($requestData);
@@ -393,7 +393,7 @@ public function getAll(FactoryUser $user, array $filters = []): JsonResponse
     {
         try {
             $query = ShipmentRequest::with(['factory', 'factoryAddress.city', 'receiverCity'])
-                ->where('status', RequestStatus::Pending->value);
+                ->where('status', ShipmentRequestEnum::Pending->value);
             
             // Apply filters
             if (isset($filters['type']) && is_numeric($filters['type'])) {
