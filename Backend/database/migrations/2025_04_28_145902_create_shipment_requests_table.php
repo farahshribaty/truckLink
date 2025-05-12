@@ -26,7 +26,7 @@ return new class extends Migration
             $table->foreignId('receiver_city_id')->constrained('cities')->onDelete('cascade');
             $table->decimal('receiver_latitude', 10, 8);
             $table->decimal('receiver_longitude', 11, 8);
-            
+            $table->text('receiver_address')->nullable();
             $table->tinyInteger('status')->default(0); // 0: Pending, 1: Accepted, 2: Rejected
             $table->timestamps();
             

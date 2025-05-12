@@ -28,8 +28,8 @@ Route::prefix('admin/factories')->middleware(['auth:api'])->group(function () {
     Route::get('/{factoryId}/rejections', [AdminFactoryManagementController::class, 'getRejectionHistory']);
     Route::get('/export/csv', [AdminFactoryManagementController::class, 'exportFactoriesData']);
     Route::get('{id}/statistics', [AdminFactoryManagementController::class, 'getFactoryStatistics']);
-    Route::get('/pending-updates', [AdminFactoryManagementController::class, 'getPendingCommercialRecordUpdates']);
-    // Factory documents
+    Route::get('/commercial-record/pending-updates', [AdminFactoryManagementController::class, 'getPendingCommercialRecordUpdates']);
+        // Factory documents
     Route::get('/{factoryId}/commercial-records', [AdminFactoryManagementController::class, 'getFactoryCommercialRecords']);
     Route::get('/documents/{fileId}/view', [AdminFactoryManagementController::class, 'viewFactoryDocument']);
     Route::get('/documents/{fileId}/download', [AdminFactoryManagementController::class, 'downloadFactoryDocument']);

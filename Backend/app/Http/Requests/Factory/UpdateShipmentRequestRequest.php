@@ -103,7 +103,7 @@ class UpdateShipmentRequestRequest extends FormRequest
             'receiver_city_id' => 'sometimes|exists:cities,id',
             'receiver_latitude' => 'sometimes|numeric|between:-90,90',
             'receiver_longitude' => 'sometimes|numeric|between:-180,180',
-            
+            'receiver_address' => 'sometimes|string|max:500',
             // Shipment items validation
             'shipments' => 'sometimes|array|min:1',
             'shipments.*.id' => 'sometimes|exists:shipment_request_items,id',
@@ -135,6 +135,8 @@ class UpdateShipmentRequestRequest extends FormRequest
             'receiver_city_id.exists' => __('messages.receiver_city_invalid'),
             'receiver_latitude.numeric' => __('messages.receiver_latitude_invalid'),
             'receiver_longitude.numeric' => __('messages.receiver_longitude_invalid'),
+            'receiver_address.string' => __('messages.receiver_address_invalid'),
+            'receiver_address.max' => __('messages.receiver_address_too_long'),
             
             'shipments.array' => __('messages.shipments_must_be_array'),
             'shipments.min' => __('messages.shipments_at_least_one'),

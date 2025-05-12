@@ -55,6 +55,7 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
     });
     
     // Employee management
+    Route::middleware(['factory.verified'])->group(function () {
     Route::prefix('employee')->group(function () {
         Route::get('/', [FactoryAuthController::class, 'getEmployees']);
         Route::post('/', [FactoryAuthController::class, 'registerEmployee']);
@@ -62,7 +63,7 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
         Route::delete('/{employeeId}', [FactoryAuthController::class, 'deleteEmployee']);
         Route::post('/{employeeId}/status', [FactoryAuthController::class, 'setEmployeeActiveStatus']);
     });
-
+});
     Route::prefix('documents')->group(function () {
         Route::get('/{fileId}/download', [FactoryDocumentController::class, 'downloadDocument']);
         Route::get('/{fileId}/view', [FactoryDocumentController::class, 'viewDocument']);
@@ -77,6 +78,7 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
     });
 
     // Shipment Requests
+    Route::middleware(['factory.verified'])->group(function () {
     Route::prefix('shipment-requests')->group(function () {
         Route::get('/', [ShipmentRequestController::class, 'index'])->name('shipment-requests.index');
         Route::post('/', [ShipmentRequestController::class, 'store'])->name('shipment-requests.store');
@@ -85,6 +87,7 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
         Route::post('/{id}', [ShipmentRequestController::class, 'update'])->name('shipment-requests.update');
         Route::delete('/{id}', [ShipmentRequestController::class, 'destroy'])->name('shipment-requests.destroy');
     });
+});
     Route::get('/materials', [TransferredMaterialController::class, 'index']);
 
 

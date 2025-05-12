@@ -50,6 +50,7 @@ class ShipmentRequestService
                 'receiver_phone' => $data['receiver_phone'],
                 'receiver_national_id' => $data['receiver_national_id'],
                 'receiver_city_id' => $data['receiver_city_id'],
+                'receiver_address' => $data['receiver_address'],
                 'receiver_latitude' => $data['receiver_latitude'],
                 'receiver_longitude' => $data['receiver_longitude'],
                 'status' => RequestStatus::Pending->value,
@@ -70,7 +71,7 @@ class ShipmentRequestService
             ]);
             
             return ResponseHelper::success(
-                'messages.shipment_request_created_successfully',
+                'messages.shipment_request_created',
                 new ShipmentRequestResource($shipmentRequest)
             );
         } catch (Exception $e) {

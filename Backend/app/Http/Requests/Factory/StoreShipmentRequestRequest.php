@@ -69,7 +69,7 @@ class StoreShipmentRequestRequest extends FormRequest
             'receiver_city_id' => 'required|exists:cities,id',
             'receiver_latitude' => 'required|numeric|between:-90,90',
             'receiver_longitude' => 'required|numeric|between:-180,180',
-            
+            'receiver_address' => 'required|string|max:500',
             // Shipment items validation
             'shipments' => 'required|array|min:1',
             'shipments.*.product_name' => 'required|string|max:100',
@@ -107,7 +107,9 @@ class StoreShipmentRequestRequest extends FormRequest
             'receiver_city_id.exists' => __('messages.receiver_city_invalid'),
             'receiver_latitude.required' => __('messages.receiver_latitude_required'),
             'receiver_longitude.required' => __('messages.receiver_longitude_required'),
-            
+            'receiver_address.required' => __('messages.receiver_address_required'),
+'receiver_address.string' => __('messages.receiver_address_invalid'),
+'receiver_address.max' => __('messages.receiver_address_too_long'),
             'shipments.required' => __('messages.shipments_required'),
             'shipments.array' => __('messages.shipments_must_be_array'),
             'shipments.min' => __('messages.shipments_at_least_one'),

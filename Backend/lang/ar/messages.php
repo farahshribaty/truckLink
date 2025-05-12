@@ -204,7 +204,6 @@ return [
     'last_name_required' => 'الاسم الأخير مطلوب',
     'user_name_required' => 'اسم المستخدم مطلوب',
     'email_required' => 'البريد الإلكتروني مطلوب',
-    'phone_required' => 'رقم الهاتف مطلوب',
     'password_required' => 'كلمة المرور مطلوبة',
     'user_not_found' => 'المستخدم غير موجود',
     
@@ -324,7 +323,58 @@ return [
     'shipping_type_invalid' => 'نوع الشحن غير صالح. يجب أن يكون إما "door-to-door" أو "partial"',
     'is_express_required' => 'خيار الشحن السريع مطلوب',
     'is_express_invalid' => 'قيمة خيار الشحن السريع غير صالحة',
-    
+    'factory_verification_required' => 'التحقق من المصنع مطلوب',
+'please_complete_verification' => 'يرجى إكمال عملية التحقق من المصنع الخاص بك قبل استخدام هذه الميزة',
+'verification_required' => 'التحقق مطلوب',
+'factory_not_verified_access_denied' => 'المصنع غير متحقق منه. تم رفض الوصول',
+'factory_verification_pending' => 'طلب التحقق من المصنع قيد المراجحة',
+'factory_verification_required_for_action' => 'يجب التحقق من المصنع لتنفيذ هذا الإجراء',
+'account_status_PENDING' => 'قيد الانتظار',
+'account_status_VERIFIED' => 'تم التحقق',
+'account_status_ACTIVE' => 'نشط',
+'account_status_BLOCKED' => 'محظور',
+'account_status_REJECTED' => 'مرفوض',
+
+// حقول المستلم
+'receiver_address_required' => 'عنوان المستلم مطلوب',
+'receiver_address_invalid' => 'عنوان المستلم غير صالح',
+'receiver_address_too_long' => 'عنوان المستلم طويل جدًا',
+
+// شحنات
+'shipment_request_updated_successfully' => 'تم تحديث طلب الشحن بنجاح',
+'shipment_request_deleted_successfully' => 'تم حذف طلب الشحن بنجاح',
+'shipment_request_fetched' => 'تم جلب تفاصيل طلب الشحن بنجاح',
+'shipment_requests_fetched' => 'تم جلب طلبات الشحن بنجاح',
+
+// الوثائق
+'commercial_record_updated' => 'تم تحديث السجل التجاري بنجاح',
+'document_updated' => 'تم تحديث المستند بنجاح',
+
+// المصادقة
+'unauthorized' => 'غير مصرح',
+'unauthorized_access' => 'وصول غير مصرح به',
+
+// العناوين
+'address_not_found' => 'العنوان غير موجود',
+'address_fetched_successfully' => 'تم جلب تفاصيل العنوان بنجاح',
+'address_fetch_failed' => 'فشل في جلب تفاصيل العنوان',
+
+// أخطاء التحقق
+'verification_message' => 'رسالة التحقق',
+'email_not_found' => 'لا يمكننا العثور على مستخدم بهذا البريد الإلكتروني',
+'factory_and_account_verification_required' => 'التحقق من المصنع والحساب مطلوب لاستخدام هذه الميزة',
+'factory_verification_completed' => 'تم الانتهاء من عملية التحقق من المصنع بنجاح',
+'factory_verification_in_progress' => 'عملية التحقق من المصنع قيد التنفيذ',
+'cannot_perform_action_unverified' => 'لا يمكن تنفيذ هذا الإجراء على مصنع غير متحقق منه',
+
+// رسائل الموظفين
+'factory_verification_required_for_employee_management' => 'يجب التحقق من المصنع لإدارة الموظفين',
+'factory_verification_required_for_shipping' => 'يجب التحقق من المصنع لإنشاء طلبات الشحن',
+
+// رسائل أخرى
+'factory_verification_instructions' => 'لإكمال عملية التحقق، يرجى تحميل السجل التجاري للمصنع الخاص بك',
+'factory_verification_waiting' => 'تم استلام طلب التحقق وهو قيد المراجعة حاليًا',
+'factory_verification_rejection_reason' => 'سبب رفض التحقق من المصنع',
     // Validation - Recipient Details
     'receiver_name_required' => 'اسم المستلم مطلوب',
     'receiver_phone_required' => 'رقم هاتف المستلم مطلوب',
@@ -397,10 +447,7 @@ return [
     // Cities
     'cities_fetched_successfully' => 'تم جلب المدن بنجاح',
     'failed_to_fetch_cities' => 'فشل في جلب المدن',
-    
-    // Document Service Error Types
-    'document_access_denied' => 'ليس لديك صلاحية للوصول إلى هذا المستند',
-    'document_invalid_type' => 'نوع المستند غير صالح',
+
     
     // Document Service Success Messages
     'document_details' => 'تم جلب تفاصيل المستند بنجاح',
@@ -414,23 +461,15 @@ return [
     'admin_deletion_error' => 'خطأ في حذف المسؤول',
     'login_error' => 'خطأ في تسجيل الدخول',
     'logout_error' => 'خطأ في تسجيل الخروج',
-'email_not_found' => 'لا يمكننا العثور على مستخدم بهذا البريد الإلكتروني.',
     // Address retrieval
-'address_not_found' => 'العنوان غير موجود',
-'address_fetched_successfully' => 'تم جلب تفاصيل العنوان بنجاح',
-'address_fetch_failed' => 'فشل في جلب تفاصيل العنوان',
 'commercial_register_updated' => 'تم تحديث السجل التجاري بنجاح',
-'document_updated' => 'تم تحديث المستند بنجاح',
 'wait_for_verification' => 'تم رفع السجل التجاري وحسابك قيد المراجعة من قبل الإدارة',
 
 'user_name_unique' => 'اسم المستخدم مستخدم بالفعل',
 'password_min' => 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل',
 'password_confirmed' => 'تأكيد كلمة المرور غير متطابق',
 'phone_invalid' => 'رقم الهاتف غير صالح، يجب أن يكون رقم سوري',
-'phone_unique' => 'رقم الهاتف مستخدم بالفعل',
-'email_invalid' => 'البريد الإلكتروني غير صالح',
-'email_unique' => 'البريد الإلكتروني مستخدم بالفعل',
-'factory_name_required' => 'اسم المصنع مطلوب',
+
 'commercial_record_mimes' => 'يجب أن يكون السجل التجاري بصيغة jpg أو jpeg أو png أو pdf',
 'commercial_record_max' => 'يجب ألا يتجاوز حجم السجل التجاري 5 ميجابايت',
 ];

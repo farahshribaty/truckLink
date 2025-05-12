@@ -28,6 +28,7 @@ class ShipmentRequest extends Model
         'receiver_city_id',
         'receiver_latitude',
         'receiver_longitude',
+        'receiver_address',
         'status',
     ];
     /**

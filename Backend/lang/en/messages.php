@@ -29,7 +29,6 @@ return [
   'factory_admin_not_found'       => 'Factory admin not found',
   'factory_activated_successfully' => 'Factory activated successfully',
   'factory_deactivated_successfully' => 'Factory deactivated successfully',
-  'factory_verification_success'  => 'Factory verification successful',
   'document_access_denied'        => 'You do not have permission to access this document',
   'document_delete_denied'        => 'You do not have permission to delete this document',
   'notification_sent_successfully' => 'Notification sent successfully',
@@ -195,7 +194,58 @@ return [
   'account_blocked' => 'Account is blocked',
   'contact_admin' => 'Please contact admin',
   'current_password_incorrect' => 'Current password is incorrect',
-  
+  'factory_verification_required' => 'Factory verification required',
+'please_complete_verification' => 'Please complete the factory verification process before using this feature',
+'verification_required' => 'Verification required',
+'factory_not_verified_access_denied' => 'Factory not verified. Access denied',
+'factory_verification_pending' => 'Factory verification request is under review',
+'factory_verification_required_for_action' => 'Factory verification is required to perform this action',
+'account_status_PENDING' => 'Pending',
+'account_status_VERIFIED' => 'Verified',
+'account_status_ACTIVE' => 'Active',
+'account_status_BLOCKED' => 'Blocked',
+'account_status_REJECTED' => 'Rejected',
+
+// Recipient Fields
+'receiver_address_required' => 'Recipient address is required',
+'receiver_address_invalid' => 'Recipient address is invalid',
+'receiver_address_too_long' => 'Recipient address is too long',
+
+// Shipments
+'shipment_request_updated_successfully' => 'Shipment request updated successfully',
+'shipment_request_deleted_successfully' => 'Shipment request deleted successfully',
+'shipment_request_fetched' => 'Shipment request details fetched successfully',
+'shipment_requests_fetched' => 'Shipment requests fetched successfully',
+
+// Documents
+'commercial_record_updated' => 'Commercial record updated successfully',
+'document_updated' => 'Document updated successfully',
+
+// Authentication
+'unauthorized' => 'Unauthorized',
+'unauthorized_access' => 'Unauthorized access',
+
+// Addresses
+'address_not_found' => 'Address not found',
+'address_fetched_successfully' => 'Address details fetched successfully',
+'address_fetch_failed' => 'Failed to fetch address details',
+
+// Verification Errors
+'verification_message' => 'Verification message',
+'email_not_found' => 'We cannot find a user with that email address',
+'factory_and_account_verification_required' => 'Factory and account verification required to use this feature',
+'factory_verification_completed' => 'Factory verification process completed successfully',
+'factory_verification_in_progress' => 'Factory verification process is in progress',
+'cannot_perform_action_unverified' => 'Cannot perform this action on an unverified factory',
+
+// Employee Messages
+'factory_verification_required_for_employee_management' => 'Factory verification required for employee management',
+'factory_verification_required_for_shipping' => 'Factory verification required for creating shipment requests',
+
+// Other Messages
+'factory_verification_instructions' => 'To complete verification, please upload your factory commercial record',
+'factory_verification_waiting' => 'Verification request received and is currently under review',
+'factory_verification_rejection_reason' => 'Factory verification rejection reason',
   // Registration and Account Validation
   'username_taken' => 'Username is already taken',
   'email_taken' => 'Email is already in use',
@@ -240,7 +290,6 @@ return [
   'factory_and_account_verified' => 'Your factory and account have been successfully verified',
   'upload_commercial_record_required' => 'Please upload your factory commercial record to verify your account',
   'commercial_record_under_review' => 'Commercial record has been uploaded and your account is under review by administration',
-    'email_not_found' => 'We cannot find a user with that email address.',
   // File Management
   'document_invalid_type' => 'Invalid file type',
   'document_invalid_content' => 'Invalid file content',
@@ -303,8 +352,6 @@ return [
   'shipment_request_created' => 'Shipment request created successfully.',
   'shipment_request_updated' => 'Shipment request updated successfully.',
   'shipment_request_deleted' => 'Shipment request deleted successfully.',
-  'shipment_request_fetched' => 'Shipment request details fetched successfully.',
-  'shipment_requests_fetched' => 'Shipment requests fetched successfully.',
   'shipment_request_creation_failed' => 'Failed to create shipment request.',
   'shipment_request_update_failed' => 'Failed to update shipment request.',
   'shipment_request_deletion_failed' => 'Failed to delete shipment request.',
@@ -413,12 +460,8 @@ return [
   'login_error' => 'Login error',
   'logout_error' => 'Logout error',
 
-  // Address retrieval
-'address_not_found' => 'Address not found',
-'address_fetched_successfully' => 'Address details fetched successfully',
-'address_fetch_failed' => 'Failed to fetch address details',
+
 
 'commercial_register_updated' => 'Commercial Register has been updated successfully',
-'document_updated' => 'Document has been updated successfully',
 'wait_for_verification' => 'Your Commercial Register has been uploaded and your account is under review by administration',
 ];

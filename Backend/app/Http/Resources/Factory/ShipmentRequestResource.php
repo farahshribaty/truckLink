@@ -134,6 +134,7 @@ class ShipmentRequestResource extends JsonResource
                 'phone' => $this->receiver_phone,
                 'national_id' => $this->receiver_national_id,
                 'city_id' => $this->receiver_city_id,
+                'address' => $this->receiver_address,
                 'latitude' => $this->receiver_latitude,
                 'longitude' => $this->receiver_longitude,
             ];

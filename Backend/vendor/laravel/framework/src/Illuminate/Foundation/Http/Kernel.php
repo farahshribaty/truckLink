@@ -77,7 +77,11 @@ class Kernel implements KernelContract
      *
      * @var array<string, class-string|string>
      */
-    protected $middlewareAliases = [];
+    protected $middlewareAliases = [
+
+
+        'factory.verified' => \App\Http\Middleware\FactoryVerificationMiddleware::class,
+    ];
 
     /**
      * All of the registered request duration handlers.
