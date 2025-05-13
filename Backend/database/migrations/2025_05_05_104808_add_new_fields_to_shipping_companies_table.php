@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::table('shipping_companies', function (Blueprint $table) {
             $table->string('company_email')->after('company_name')->unique();
-            $table->boolean('is_available')->default(false)->after('shipping_type');
+            $table->tinyInteger('is_available')->default(false)->after('shipping_type');
             $table->date('founding_date')->nullable()->after('is_available');
         });
     }
