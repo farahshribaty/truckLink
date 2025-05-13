@@ -16,8 +16,12 @@ class BranchesController extends Controller
 
     public function index()
     {
-        $company = auth()->user()->shippingCompany;
-        return ResponseHelper::success(data : BranchResource::collection($this->branchService->getAll($company)));
+        try{
+            $company = auth()->user()->shippingCompany;
+            return ResponseHelper::success(data : BranchResource::collection($this->branchService->getAll($company)));
+        }catch(Exception $e){
+            return ResponseHelper::error('messages.branches_fetch_failed', errors: ['error' => $e->getMessage()]);
+        }
     }
 
     public function store(BranchRequest $request)
