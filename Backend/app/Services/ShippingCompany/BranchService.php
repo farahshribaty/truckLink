@@ -9,7 +9,11 @@ class BranchService
 {
     public function getAll($company)
     {
-        return $company->branches;
+        $branches = $company?->branches;
+        if(!$branches){
+            throw new ModelNotFoundException("Branches not found or doesn't belong to your company.");
+        }
+        return $branches;
     }
 
     public function getById($id , $companyId)

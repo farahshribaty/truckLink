@@ -17,7 +17,10 @@ class DatabaseSeeder extends Seeder
             CitySeeder::class,
             SuperAdminSeeder::class,
             TransferredMaterialsSeeder::class,
-
+            AccountsSeeder::class,
+            ShippingCompanySeeder::class,
+            BranchSeeder::class,
+            // FactorySeeder::class,
         ]);
     }
 }
