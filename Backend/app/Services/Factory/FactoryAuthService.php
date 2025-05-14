@@ -25,7 +25,6 @@ use Illuminate\Http\JsonResponse;
 use App\Enums\FileType;
 use App\Enums\AccountStatus;
 
-
 class FactoryAuthService
 {
     /**
@@ -74,9 +73,8 @@ class FactoryAuthService
             
             // Set required fields
             $userData['is_admin'] = true;
-            $userData['is_active'] = true;
             $userData['is_factory'] = true;
-            $userData['is_verified'] = false;
+            $userData['account_status'] = AccountStatus::PENDING->value;
             
             // Ensure all required fields are present
             $requiredFields = ['first_name', 'last_name', 'phone', 'user_name', 'email', 'password'];
@@ -167,17 +165,8 @@ class FactoryAuthService
                 );
             }
             
-            // Check if user is active
-            if (!$user->is_active) {
-                return ResponseHelper::error(
-                    __('messages.account_inactive'),
-                    null,
-                    ['error_type' => 'account_inactive']
-                );
-            }
-            
-            // Check if user is blocked
-            if ($user->is_blocked === 'true') {
+            // Only check if the user is blocked
+            if ($user->account_status === AccountStatus::BLOCKED->value) {
                 $blockReason = $user->block_reason ?? __('messages.account_blocked');
                 return ResponseHelper::error(
                     $blockReason . ' ' . __('messages.contact_admin'),
@@ -210,11 +199,24 @@ class FactoryAuthService
                 }
             }
             
-            // تسجيل نجاح تسجيل الدخول
+            // Add account status information
+            $accountStatusInfo = [
+                'status' => $user->account_status,
+                'status_label' => AccountStatus::tryFrom($user->account_status)?->label() ?? 'Unknown',
+                'is_verified' => $user->account_status === AccountStatus::VERIFIED->value,
+                'is_pending' => $user->account_status === AccountStatus::PENDING->value,
+                'is_active' => in_array($user->account_status, [
+                    AccountStatus::ACTIVE->value,
+                    AccountStatus::VERIFIED->value
+                ])
+            ];
+            
+            // Log successful login
             Log::info("User logged in successfully", [
                 'user_id' => $user->id,
                 'username' => $user->user_name,
-                'factory_id' => $factory ? $factory->id : null
+                'factory_id' => $factory ? $factory->id : null,
+                'account_status' => $accountStatusInfo['status_label']
             ]);
             
             return ResponseHelper::success(
@@ -223,7 +225,8 @@ class FactoryAuthService
                     'user' => new FactoryUserResource($user),
                     'factory' => $factory ? new FactoryResource($factory) : null,
                     'addresses' => $addresses ? FactoryAddressResource::collection($addresses) : null,
-                    'accessToken' => $token
+                    'accessToken' => $token,
+                    'account_status' => $accountStatusInfo
                 ]
             );
         } catch (Exception $e) {
@@ -237,7 +240,6 @@ class FactoryAuthService
             );
         }
     }
-    
     
     /**
      * Logout the current user.
@@ -347,8 +349,6 @@ class FactoryAuthService
                     // If already verified, reset to pending (requires re-verification)
                     if ($user->account_status == AccountStatus::VERIFIED->value) {
                         $user->account_status = AccountStatus::PENDING->value;
-                        // Optionally, you could leave the account status as verified and just notify admin
-                        // This depends on business requirements
                     }
                 }
                 
@@ -465,7 +465,9 @@ class FactoryAuthService
                 'factory_contact' => $factory->user->phone,
                 'submitted_at' => now()->toDateTimeString(),
                 'status' => 'pending',
-                'is_update' => $isUpdate
+                'is_update' => $isUpdate,
+                'account_status' => $factory->user->account_status,
+                'account_status_label' => AccountStatus::tryFrom($factory->user->account_status)?->label() ?? 'Unknown'
             ];
             
             // Store notification for each admin
@@ -884,7 +886,7 @@ class FactoryAuthService
         }
     }
     
-   /**
+    /**
      * Update a factory address.
      *
      * @param FactoryUser $user
@@ -942,7 +944,6 @@ class FactoryAuthService
             return ResponseHelper::error(__('messages.address_update_failed'));
         }
     }
-    
     
     /**
      * Delete a factory address.
@@ -1008,111 +1009,111 @@ class FactoryAuthService
         }
     }
     
-/**
- * Get a specific factory address by ID.
- *
- * @param FactoryUser $user
- * @param int $addressId
- * @return JsonResponse
- */
-public function getFactoryAddressById(FactoryUser $user, int $addressId): JsonResponse
-{
-    try {
-        // Check if user has a factory
-        if (!$user->factory) {
-            return ResponseHelper::error(
-                __('messages.no_factory_associated'),
-                null,
-                ['error_type' => 'no_factory_associated']
-            );
-        }
-        
-        $factory = $user->factory;
-        
-        // Find the address
-        $address = FactoryAddress::where('id', $addressId)
-            ->where('factory_id', $factory->id)
-            ->with('city')
-            ->first();
+    /**
+     * Get a specific factory address by ID.
+     *
+     * @param FactoryUser $user
+     * @param int $addressId
+     * @return JsonResponse
+     */
+    public function getFactoryAddressById(FactoryUser $user, int $addressId): JsonResponse
+    {
+        try {
+            // Check if user has a factory
+            if (!$user->factory) {
+                return ResponseHelper::error(
+                    __('messages.no_factory_associated'),
+                    null,
+                    ['error_type' => 'no_factory_associated']
+                );
+            }
             
-        if (!$address) {
+            $factory = $user->factory;
+            
+            // Find the address
+            $address = FactoryAddress::where('id', $addressId)
+                ->where('factory_id', $factory->id)
+                ->with('city')
+                ->first();
+                
+            if (!$address) {
+                return ResponseHelper::error(
+                    __('messages.address_not_found'),
+                    null,
+                    ['error_type' => 'address_not_found']
+                );
+            }
+            
+            return ResponseHelper::success(
+                __('messages.address_fetched_successfully'),
+                ['address' => new FactoryAddressResource($address)]
+            );
+        } catch (Exception $e) {
+            Log::error("Error fetching factory address: " . $e->getMessage(), [
+                'user_id' => $user->id,
+                'factory_id' => $user->factory->id ?? null,
+                'address_id' => $addressId,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
             return ResponseHelper::error(
-                __('messages.address_not_found'),
+                __('messages.address_fetch_failed'),
                 null,
-                ['error_type' => 'address_not_found']
+                ['error_type' => 'address_fetch_failed']
             );
         }
-        
-        return ResponseHelper::success(
-            __('messages.address_fetched_successfully'),
-            ['address' => new FactoryAddressResource($address)]
-        );
-    } catch (Exception $e) {
-        Log::error("Error fetching factory address: " . $e->getMessage(), [
-            'user_id' => $user->id,
-            'factory_id' => $user->factory->id ?? null,
-            'address_id' => $addressId,
-            'trace' => $e->getTraceAsString()
-        ]);
-        
-        return ResponseHelper::error(
-            __('messages.address_fetch_failed'),
-            null,
-            ['error_type' => 'address_fetch_failed']
-        );
     }
-}
 
-/**
- * Get all addresses for the authenticated user's factory.
- *
- * @param FactoryUser $user
- * @return JsonResponse
- */
-public function getAuthFactoryAddresses(FactoryUser $user): JsonResponse
-{
-    try {
-        // Check if user has a factory
-        if (!$user->factory) {
+    /**
+     * Get all addresses for the authenticated user's factory.
+     *
+     * @param FactoryUser $user
+     * @return JsonResponse
+     */
+    public function getAuthFactoryAddresses(FactoryUser $user): JsonResponse
+    {
+        try {
+            // Check if user has a factory
+            if (!$user->factory) {
+                return ResponseHelper::error(
+                    __('messages.no_factory_associated'),
+                    null,
+                    ['error_type' => 'no_factory_associated']
+                );
+            }
+            
+            $factory = $user->factory;
+            
+            // Get all addresses for the factory with city relationship
+            $addresses = FactoryAddress::where('factory_id', $factory->id)
+                ->with('city')
+                ->get();
+                
+            // Find the main address
+            $mainAddress = $addresses->where('is_main', true)->first();
+            
+            return ResponseHelper::success(
+                __('messages.factory_addresses_fetched'),
+                [
+                    'addresses' => FactoryAddressResource::collection($addresses),
+                    'main_address' => $mainAddress ? new FactoryAddressResource($mainAddress) : null,
+                    'count' => $addresses->count()
+                ]
+            );
+        } catch (Exception $e) {
+            Log::error("Error fetching factory addresses: " . $e->getMessage(), [
+                'user_id' => $user->id,
+                'factory_id' => $user->factory->id ?? null,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
             return ResponseHelper::error(
-                __('messages.no_factory_associated'),
+                __('messages.factory_addresses_fetch_failed'),
                 null,
-                ['error_type' => 'no_factory_associated']
+                ['error_type' => 'factory_addresses_fetch_failed']
             );
         }
-        
-        $factory = $user->factory;
-        
-        // Get all addresses for the factory with city relationship
-        $addresses = FactoryAddress::where('factory_id', $factory->id)
-            ->with('city')
-            ->get();
-            
-        // Find the main address
-        $mainAddress = $addresses->where('is_main', true)->first();
-        
-        return ResponseHelper::success(
-            __('messages.factory_addresses_fetched'),
-            [
-                'addresses' => FactoryAddressResource::collection($addresses),
-                'main_address' => $mainAddress ? new FactoryAddressResource($mainAddress) : null,
-                'count' => $addresses->count()
-            ]
-        );
-    } catch (Exception $e) {
-        Log::error("Error fetching factory addresses: " . $e->getMessage(), [
-            'user_id' => $user->id,
-            'factory_id' => $user->factory->id ?? null,
-            'trace' => $e->getTraceAsString()
-        ]);
-        
-        return ResponseHelper::error(
-            __('messages.factory_addresses_fetch_failed'),
-            null,
-            ['error_type' => 'factory_addresses_fetch_failed']
-        );
     }
-}
 
     /**
      * Register a new employee for a factory.
@@ -1139,7 +1140,7 @@ public function getAuthFactoryAddresses(FactoryUser $user): JsonResponse
             }
             
             // Check if factory is verified
-            if (!$admin->is_verified) {
+            if ($admin->account_status !== AccountStatus::VERIFIED->value) {
                 DB::rollBack();
                 return ResponseHelper::error(__('messages.factory_not_verified'));
             }
@@ -1152,9 +1153,8 @@ public function getAuthFactoryAddresses(FactoryUser $user): JsonResponse
             
             // Set employee role and other flags
             $userData['is_admin'] = false;
-            $userData['is_active'] = true;
             $userData['is_factory'] = true;
-            $userData['is_verified'] = true;
+            $userData['account_status'] = AccountStatus::VERIFIED->value;
             $userData['factory_id'] = $admin->factory->id;
             
             // Create the employee
@@ -1377,7 +1377,11 @@ public function getAuthFactoryAddresses(FactoryUser $user): JsonResponse
             }
                 
             // Update status
-            $employee->is_active = $active;
+            if ($active) {
+                $employee->account_status = AccountStatus::ACTIVE->value;
+            } else {
+                $employee->account_status = AccountStatus::SUSPENDED->value;
+            }
             $employee->save();
             
             // If deactivating, revoke tokens
@@ -1405,8 +1409,6 @@ public function getAuthFactoryAddresses(FactoryUser $user): JsonResponse
         }
     }
 
-
-
     /**
      * Get factory profile with all related data.
      *
@@ -1427,7 +1429,7 @@ public function getAuthFactoryAddresses(FactoryUser $user): JsonResponse
             
             // Get commercial records
             $commercialRecords = FactoryFile::where('factory_user_id', $user->id)
-                ->where('file_type', 'commercial_record')
+                ->where('file_type', FileType::Commercial_Register->value)
                 ->get();
             
             // Get employees if user is admin
@@ -1474,17 +1476,18 @@ public function getAuthFactoryAddresses(FactoryUser $user): JsonResponse
     {
         // Get commercial records
         $commercialRecords = FactoryFile::where('factory_user_id', $user->id)
-            ->where('file_type', 'commercial_record')
+            ->where('file_type', FileType::Commercial_Register->value)
             ->get();
         
         // Check if factory is activated
         $isActivated = $user->factory->active_status;
         
-        // Check if user is verified
-        $isVerified = $user->is_verified;
+        // Check if user is verified based on account_status
+        $isVerified = $user->account_status === AccountStatus::VERIFIED->value;
         
         // Get verification message
         $verificationMessage = '';
+        
         if ($isActivated && $isVerified) {
             $verificationMessage = __('messages.factory_and_account_verified');
         } elseif ($commercialRecords->isEmpty()) {
@@ -1496,6 +1499,8 @@ public function getAuthFactoryAddresses(FactoryUser $user): JsonResponse
         return [
             'is_activated' => $isActivated,
             'is_verified' => $isVerified,
+            'account_status' => $user->account_status,
+            'account_status_label' => AccountStatus::tryFrom($user->account_status)?->label() ?? 'Unknown',
             'has_commercial_records' => !$commercialRecords->isEmpty(),
             'verification_message' => $verificationMessage,
         ];
@@ -1533,7 +1538,7 @@ public function getAuthFactoryAddresses(FactoryUser $user): JsonResponse
             
             if ($approved) {
                 // Mark admin as verified
-                $admin->is_verified = true;
+                $admin->account_status = AccountStatus::VERIFIED->value;
                 $admin->save();
                 
                 // Send notification to factory admin
@@ -1551,6 +1556,10 @@ public function getAuthFactoryAddresses(FactoryUser $user): JsonResponse
                 
                 // Send notification to admin with rejection reason
                 $this->sendRejectionNotification($admin, $notes);
+                
+                // Set status to ACTIVE (not VERIFIED)
+                $admin->account_status = AccountStatus::ACTIVE->value;
+                $admin->save();
             }
             
             // Update verification request status
@@ -1609,6 +1618,8 @@ public function getAuthFactoryAddresses(FactoryUser $user): JsonResponse
                     'factory_id' => $admin->factory->id,
                     'factory_name' => $admin->factory->factory_name,
                     'verified_at' => now()->toDateTimeString(),
+                    'account_status' => $admin->account_status,
+                    'account_status_label' => AccountStatus::tryFrom($admin->account_status)?->label() ?? 'Unknown'
                 ]),
                 'read' => false,
                 'created_at' => now(),
@@ -1647,6 +1658,8 @@ public function getAuthFactoryAddresses(FactoryUser $user): JsonResponse
                     'factory_name' => $admin->factory->factory_name,
                     'rejected_at' => now()->toDateTimeString(),
                     'notes' => $notes,
+                    'account_status' => $admin->account_status,
+                    'account_status_label' => AccountStatus::tryFrom($admin->account_status)?->label() ?? 'Unknown'
                 ]),
                 'read' => false,
                 'created_at' => now(),
@@ -1680,7 +1693,7 @@ public function getAuthFactoryAddresses(FactoryUser $user): JsonResponse
             }
             
             // Block user
-            $user->is_blocked = 'true';
+            $user->account_status = AccountStatus::BLOCKED->value;
             $user->block_reason = $reason;
             $user->save();
             
@@ -1728,8 +1741,8 @@ public function getAuthFactoryAddresses(FactoryUser $user): JsonResponse
                 return ResponseHelper::error(__('messages.user_not_found'));
             }
             
-            // Unblock user
-            $user->is_blocked = null;
+            // Unblock user by setting status to ACTIVE
+            $user->account_status = AccountStatus::ACTIVE->value;
             $user->block_reason = null;
             $user->save();
             

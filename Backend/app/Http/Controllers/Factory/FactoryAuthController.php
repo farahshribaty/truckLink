@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Factory;
 use App\Http\Controllers\Controller;
 use App\Services\Factory\FactoryAuthService;
 use App\Helpers\ResponseHelper;
+use App\Enums\AccountStatus;
 use App\Http\Requests\Authentication\Factory\LoginRequest;
 use App\Http\Requests\Authentication\Factory\RegisterRequest;
 use App\Http\Requests\Authentication\Factory\ForgotPasswordRequest;
@@ -13,10 +14,6 @@ use App\Http\Requests\Authentication\Factory\ChangePasswordRequest;
 use App\Http\Requests\Authentication\Factory\UpdateProfileRequest;
 use App\Http\Requests\Authentication\Factory\AddressRequest;
 use App\Http\Requests\Authentication\Factory\EmployeeRequest;
-use App\Http\Resources\Admin\FactoryResource;
-use App\Http\Resources\Factory\FactoryUserResource;
-use App\Http\Resources\Factory\FactoryAddressResource;
-use App\Http\Resources\Factory\FactoryFileResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\JsonResponse;
@@ -157,7 +154,7 @@ class FactoryAuthController extends Controller
         
         // Check if user has a factory
         if (!$user->factory) {
-            return ResponseHelper::error('messages.no_factory_associated', null, [], 403);
+            return ResponseHelper::error('messages.no_factory_associated', null, ['error_type' => 'no_factory_associated'], 403);
         }
         
         return $this->factoryAuthService->addFactoryAddress(
@@ -184,16 +181,18 @@ class FactoryAuthController extends Controller
         
         // Check if user has a factory
         if (!$user->factory) {
-            return ResponseHelper::error('messages.no_factory_associated', null, [], 403);
+            return ResponseHelper::error('messages.no_factory_associated', null, ['error_type' => 'no_factory_associated'], 403);
         }
         
         return $this->factoryAuthService->deleteFactoryAddress($user, $addressId);
     }
     
-
+    /**
+     * Get all addresses for the authenticated user's factory.
+     */
     public function index(): JsonResponse
     {
-        $user = auth()->user();
+        $user = Auth::guard('factory')->user();
         return $this->factoryAuthService->getAuthFactoryAddresses($user);
     }
     
@@ -205,7 +204,7 @@ class FactoryAuthController extends Controller
      */
     public function show(int $id): JsonResponse
     {
-        $user = auth()->user();
+        $user = Auth::guard('factory')->user();
         return $this->factoryAuthService->getFactoryAddressById($user, $id);
     }
     
@@ -215,6 +214,17 @@ class FactoryAuthController extends Controller
     public function registerEmployee(EmployeeRequest $request): JsonResponse
     {
         $admin = Auth::guard('factory')->user();
+        
+        // Check if admin is verified based on account status
+        if ($admin->account_status !== AccountStatus::VERIFIED->value) {
+            return ResponseHelper::error(
+                'messages.factory_not_verified',
+                null,
+                ['error_type' => 'factory_not_verified'],
+                403
+            );
+        }
+        
         return $this->factoryAuthService->registerEmployee($admin, $request);
     }
     
@@ -267,5 +277,4 @@ class FactoryAuthController extends Controller
             $request->active
         );
     }
- 
 }

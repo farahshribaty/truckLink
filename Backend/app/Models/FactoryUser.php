@@ -7,6 +7,7 @@ use App\Enums\FileType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Passport\HasApiTokens;
@@ -34,12 +35,10 @@ class FactoryUser extends Authenticatable
         'user_name',
         'email',
         'password',
-        'is_active',
-        'is_verified',
-        'is_admin',
-        'is_blocked',
-        'is_factory',
         'account_status',
+        'block_reason',
+        'is_admin',
+        'is_factory',
         'factory_id'
     ];
 
@@ -70,8 +69,6 @@ class FactoryUser extends Authenticatable
      */
     protected $casts = [
         'password' => 'hashed',
-        'is_active' => 'boolean',
-        'is_verified' => 'boolean',
         'is_admin' => 'boolean',
         'is_factory' => 'boolean',
         'account_status' => 'integer',
@@ -80,7 +77,7 @@ class FactoryUser extends Authenticatable
     /**
      * Get the factory this user belongs to (if they're an employee)
      */
-    public function employeeOf()    
+    public function employeeOf(): BelongsTo    
     {
         return $this->belongsTo(Factory::class, 'factory_id');
     }
@@ -207,7 +204,8 @@ class FactoryUser extends Authenticatable
      */
     public function isActive(): bool
     {
-        return $this->account_status === AccountStatus::ACTIVE->value;
+        return $this->account_status === AccountStatus::ACTIVE->value || 
+               $this->account_status === AccountStatus::VERIFIED->value;
     }
 
     /**
@@ -215,7 +213,7 @@ class FactoryUser extends Authenticatable
      */
     public function isBlocked(): bool
     {
-        return $this->account_status === AccountStatus::BLOCKED->value || $this->is_blocked === 'true';
+        return $this->account_status === AccountStatus::BLOCKED->value;
     }
 
     /**
@@ -242,7 +240,6 @@ class FactoryUser extends Authenticatable
     public function setStatusVerified(): bool
     {
         $this->account_status = AccountStatus::VERIFIED->value;
-        $this->is_verified = true;
         return $this->save();
     }
 
@@ -252,7 +249,6 @@ class FactoryUser extends Authenticatable
     public function setStatusBlocked(string $reason = null): bool
     {
         $this->account_status = AccountStatus::BLOCKED->value;
-        $this->is_blocked = 'true';
         $this->block_reason = $reason;
         return $this->save();
     }
@@ -262,7 +258,10 @@ class FactoryUser extends Authenticatable
      */
     public function scopeActive($query)
     {
-        return $query->where('is_active', true);
+        return $query->whereIn('account_status', [
+            AccountStatus::ACTIVE->value, 
+            AccountStatus::VERIFIED->value
+        ]);
     }
 
     /**
@@ -270,10 +269,7 @@ class FactoryUser extends Authenticatable
      */
     public function scopeVerified($query)
     {
-        return $query->where(function($q) {
-            $q->where('is_verified', true)
-              ->orWhere('account_status', AccountStatus::VERIFIED->value);
-        });
+        return $query->where('account_status', AccountStatus::VERIFIED->value);
     }
 
     /**
@@ -281,13 +277,7 @@ class FactoryUser extends Authenticatable
      */
     public function scopeNotBlocked($query)
     {
-        return $query->where(function ($query) {
-            $query->whereNull('is_blocked')
-                ->orWhere('is_blocked', '!=', 'true');
-        })->where(function($q) {
-            $q->where('account_status', '!=', AccountStatus::BLOCKED->value)
-              ->orWhereNull('account_status');
-        });
+        return $query->where('account_status', '!=', AccountStatus::BLOCKED->value);
     }
 
     /**

@@ -33,7 +33,6 @@ class RegisterRequest extends FormRequest
             'email' => ['required', 'string', 'email', 'max:255', 'unique:factory_users,email'],
             'factory_name' => ['required', 'string', 'max:255'],
             'commercial_record' => ['sometimes', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
-            'lang' => ['sometimes', 'string', Rule::in(['en', 'ar'])],
         ];
     }
 

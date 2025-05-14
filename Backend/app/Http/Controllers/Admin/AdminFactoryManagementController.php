@@ -2,19 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
-// use App\Exceptions\Admin\FactoryException;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\Admin\FactoryResource;
-use App\Http\Resources\Admin\FactoryUserResource;
-use App\Http\Resources\Admin\FactoryAddressResource;
-use App\Http\Resources\Admin\FactoryFileResource;
-use App\Http\Resources\Admin\NotificationResource;
-use App\Http\Resources\Admin\RejectionResource;
-use App\Http\Resources\Admin\StatisticsResource;
 use App\Services\Admin\FactoriesManagementService;
 use App\Helpers\ResponseHelper;
-use App\Models\FactoryFile;
-use Illuminate\Support\Facades\Storage;
 use App\Http\Requests\Admin\VerifyFactoryRequest;
 use App\Http\Requests\Admin\BlockUserRequest;
 use App\Http\Requests\Admin\SendFactoryNotificationRequest;
@@ -22,7 +12,6 @@ use App\Http\Requests\Admin\SendEmployeeNotificationRequest;
 use App\Http\Requests\Admin\UpdateFactoryStatusRequest;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class AdminFactoryManagementController extends Controller
 {
@@ -46,7 +35,6 @@ class AdminFactoryManagementController extends Controller
             'page' => $request->input('page', 1),
         ];
         
-        // El servicio ahora devuelve JsonResponse directamente
         return $this->factoriesManagementService->getPendingVerifications($options);
     }
     
@@ -150,12 +138,12 @@ class AdminFactoryManagementController extends Controller
             'search' => $request->input('search'),
         ];
         
-        // Este método es especial, ya que devuelve un archivo para descargar
+        // Export will convert 'is_verified' to account_status in the service
         $result = $this->factoriesManagementService->exportFactoriesData($filters);
         $data = json_decode($result->getContent(), true);
         
         if (!($data['success'] ?? false)) {
-            return $result; // Devuelve el error como JsonResponse
+            return $result; // Return the error as JsonResponse
         }
         
         return response()->download($data['data']['file_path'] ?? '', $data['data']['file_name'] ?? '')
@@ -185,63 +173,63 @@ class AdminFactoryManagementController extends Controller
         return $this->factoriesManagementService->getFactoryCommercialRecords($factoryId);
     }
     
-/**
- * View factory document.
- *
- * @param int $fileId
- * @return mixed
- */
-public function viewFactoryDocument(int $fileId)
-{
-    try {
-        $result = $this->factoriesManagementService->getDocumentForView($fileId);
-        
-        if (!$result['success']) {
+    /**
+     * View factory document.
+     *
+     * @param int $fileId
+     * @return mixed
+     */
+    public function viewFactoryDocument(int $fileId)
+    {
+        try {
+            $result = $this->factoriesManagementService->getDocumentForView($fileId);
+            
+            if (!$result['success']) {
+                return ResponseHelper::error(
+                    $result['message'],
+                    null,
+                    ['error_type' => $result['error_type'], 'error' => $result['error'] ?? null]
+                );
+            }
+            
+            return response()->file($result['file_path']);
+        } catch (\Exception $e) {
             return ResponseHelper::error(
-                $result['message'],
-                null,
-                ['error_type' => $result['error_type'], 'error' => $result['error'] ?? null]
+                'messages.document_view_failed', 
+                null, 
+                ['error_type' => 'document_view_failed', 'error' => $e->getMessage()]
             );
         }
-        
-        return response()->file($result['file_path']);
-    } catch (\Exception $e) {
-        return ResponseHelper::error(
-            'messages.document_view_failed', 
-            null, 
-            ['error_type' => 'document_view_failed', 'error' => $e->getMessage()]
-        );
     }
-}
-
-/**
- * Download factory document.
- *
- * @param int $fileId
- * @return mixed
- */
-public function downloadFactoryDocument(int $fileId)
-{
-    try {
-        $result = $this->factoriesManagementService->getDocumentForDownload($fileId);
-        
-        if (!$result['success']) {
+    
+    /**
+     * Download factory document.
+     *
+     * @param int $fileId
+     * @return mixed
+     */
+    public function downloadFactoryDocument(int $fileId)
+    {
+        try {
+            $result = $this->factoriesManagementService->getDocumentForDownload($fileId);
+            
+            if (!$result['success']) {
+                return ResponseHelper::error(
+                    $result['message'],
+                    null,
+                    ['error_type' => $result['error_type'], 'error' => $result['error'] ?? null]
+                );
+            }
+            
+            return response()->download($result['file_path'], $result['filename']);
+        } catch (\Exception $e) {
             return ResponseHelper::error(
-                $result['message'],
-                null,
-                ['error_type' => $result['error_type'], 'error' => $result['error'] ?? null]
+                'messages.document_download_failed', 
+                null, 
+                ['error_type' => 'document_download_failed', 'error' => $e->getMessage()]
             );
         }
-        
-        return response()->download($result['file_path'], $result['filename']);
-    } catch (\Exception $e) {
-        return ResponseHelper::error(
-            'messages.document_download_failed', 
-            null, 
-            ['error_type' => 'document_download_failed', 'error' => $e->getMessage()]
-        );
     }
-}
     
     /**
      * Get factory notifications.
@@ -280,6 +268,8 @@ public function downloadFactoryDocument(int $fileId)
      */
     public function getFactoryEmployees(int $factoryId, Request $request): JsonResponse
     {
+        // Convert traditional is_active and is_blocked filters to account_status compatible format
+        // This is handled in the service layer, but keeping the same parameter names for compatibility
         $filters = [
             'is_active' => $request->input('is_active'),
             'is_blocked' => $request->input('is_blocked'),
@@ -336,13 +326,19 @@ public function downloadFactoryDocument(int $fileId)
         );
     }
 
+    /**
+     * Get factories with pending commercial record updates.
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
     public function getPendingCommercialRecordUpdates(Request $request): JsonResponse
-{
-    $options = [
-        'per_page' => $request->input('per_page', 10),
-        'page' => $request->input('page', 1),
-    ];
-    
-    return $this->factoriesManagementService->getPendingCommercialRecordUpdates($options);
-}
+    {
+        $options = [
+            'per_page' => $request->input('per_page', 10),
+            'page' => $request->input('page', 1),
+        ];
+        
+        return $this->factoriesManagementService->getPendingCommercialRecordUpdates($options);
+    }
 }

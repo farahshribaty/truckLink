@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Factory;
 
+use App\Enums\AccountStatus;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -15,21 +16,37 @@ class FactoryUserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        // For backwards compatibility, derive old boolean flags from account_status
+        $is_verified = $this->isVerified();
+        $is_active = $this->isActive();
+        $is_blocked = $this->isBlocked();
+        $is_pending = $this->isPendingVerification();
+        
         return [
             'id' => $this->id,
             'first_name' => $this->first_name,
             'last_name' => $this->last_name,
-            'full_name' => $this->first_name . ' ' . $this->last_name,
+            'full_name' => $this->full_name,
             'user_name' => $this->user_name,
             'email' => $this->email,
             'phone' => $this->phone,
             'is_admin' => (bool) $this->is_admin,
-            'is_verified' => (bool) $this->is_verified,
-            'is_active' => (bool) $this->is_active,
-            'is_blocked' => $this->is_blocked === 'true',
-            'block_reason' => $this->when($this->is_blocked === 'true', $this->block_reason),
+            'is_factory' => (bool) $this->is_factory,
+            
+            // Account status information
+            'account_status' => $this->account_status,
+            'account_status_label' => $this->account_status_label,
+            
+            // For backwards compatibility
+            'is_verified' => $is_verified,
+            'is_active' => $is_active, 
+            'is_blocked' => $is_blocked,
+            'is_pending' => $is_pending,
+            
+            // Only include block_reason when user is blocked
+            'block_reason' => $this->when($is_blocked, $this->block_reason),
+            
             'factory_id' => $this->when($this->factory_id, $this->factory_id),
-        
             
             // Relationships
             'factory' => $this->whenLoaded('factory', function() {

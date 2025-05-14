@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Factory;
 
+use App\Enums\AccountStatus;
 use App\Enums\ShippingType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -22,7 +23,6 @@ class StoreShipmentRequestRequest extends FormRequest
         
         $user = auth()->user();
         
-        // More permissive check: ensure user has a factory relationship
         // 1. Check if the user is a factory user
         if (!$user->is_factory) {
             return false;
@@ -33,12 +33,8 @@ class StoreShipmentRequestRequest extends FormRequest
             return false;
         }
         
-        // 3. Don't require verification status for creating requests
-        // This makes the authorization more permissive
-        // If verification is required, uncomment the line below
-        // return $user->is_verified;
-        
-        return true;
+        // 3. Verify that the user account is verified using AccountStatus enum
+        return $user->account_status === AccountStatus::VERIFIED->value;
     }
 
     /**
@@ -108,8 +104,8 @@ class StoreShipmentRequestRequest extends FormRequest
             'receiver_latitude.required' => __('messages.receiver_latitude_required'),
             'receiver_longitude.required' => __('messages.receiver_longitude_required'),
             'receiver_address.required' => __('messages.receiver_address_required'),
-'receiver_address.string' => __('messages.receiver_address_invalid'),
-'receiver_address.max' => __('messages.receiver_address_too_long'),
+            'receiver_address.string' => __('messages.receiver_address_invalid'),
+            'receiver_address.max' => __('messages.receiver_address_too_long'),
             'shipments.required' => __('messages.shipments_required'),
             'shipments.array' => __('messages.shipments_must_be_array'),
             'shipments.min' => __('messages.shipments_at_least_one'),

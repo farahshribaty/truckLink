@@ -2,6 +2,7 @@
 
 namespace App\Services\Factory;
 
+use App\Enums\AccountStatus;
 use App\Helpers\ResponseHelper;
 use App\Models\Factory;
 use App\Models\FactoryUser;
@@ -25,7 +26,7 @@ class FactoryProfileService
             $factory = Factory::with(['addresses.city'])
                 ->where('active_status', true)
                 ->whereHas('user', function($query) {
-                    $query->where('is_verified', true);
+                    $query->where('account_status', AccountStatus::VERIFIED->value);
                 })
                 ->findOrFail($factoryId);
             
@@ -79,7 +80,7 @@ class FactoryProfileService
             $query = Factory::with(['addresses.city'])
                 ->where('active_status', true)
                 ->whereHas('user', function($query) {
-                    $query->where('is_verified', true);
+                    $query->where('account_status', AccountStatus::VERIFIED->value);
                 });
             
             // Apply filters

@@ -2,6 +2,7 @@
 
 namespace App\Services\Factory;
 
+use App\Enums\AccountStatus;
 use App\Enums\FileType;
 use App\Enums\ShipmentRequestEnum;
 use App\Enums\ShippingType;
@@ -30,6 +31,15 @@ class ShipmentRequestService
      */
     public function store(FactoryUser $user, array $data): JsonResponse
     {
+        // Verify that the user account is verified
+        if ($user->account_status !== AccountStatus::VERIFIED->value) {
+            return ResponseHelper::error(
+                'messages.account_not_verified',
+                null,
+                ['error_type' => 'account_not_verified']
+            );
+        }
+
         DB::beginTransaction();
         try {
             // Upload customs document to factory_files table
@@ -37,6 +47,14 @@ class ShipmentRequestService
             if (isset($data['customs_document']) && $data['customs_document'] instanceof UploadedFile) {
                 $customsFile = $this->uploadCustomsDocumentToFactoryFiles($user, $data['customs_document']);
                 $customsDocumentId = $customsFile->id;
+            } else {
+                // Customs document is required
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.customs_document_required',
+                    null,
+                    ['error_type' => 'customs_document_required']
+                );
             }
             
             // Create shipment request
@@ -98,6 +116,15 @@ class ShipmentRequestService
      */
     public function update(FactoryUser $user, int $id, array $data): JsonResponse
     {
+        // Verify that the user account is verified
+        if ($user->account_status !== AccountStatus::VERIFIED->value) {
+            return ResponseHelper::error(
+                'messages.account_not_verified',
+                null,
+                ['error_type' => 'account_not_verified']
+            );
+        }
+
         DB::beginTransaction();
         try {
             $shipmentRequest = ShipmentRequest::where('id', $id)
@@ -184,6 +211,15 @@ class ShipmentRequestService
      */
     public function delete(FactoryUser $user, int $id): JsonResponse
     {
+        // Verify that the user account is verified
+        if ($user->account_status !== AccountStatus::VERIFIED->value) {
+            return ResponseHelper::error(
+                'messages.account_not_verified',
+                null,
+                ['error_type' => 'account_not_verified']
+            );
+        }
+
         DB::beginTransaction();
         try {
             $shipmentRequest = ShipmentRequest::where('id', $id)
@@ -278,13 +314,22 @@ class ShipmentRequestService
      */
     public function getById(FactoryUser $user, int $id): JsonResponse
     {
+        // Verify that the user account is verified
+        if ($user->account_status !== AccountStatus::VERIFIED->value) {
+            return ResponseHelper::error(
+                'messages.account_not_verified',
+                null,
+                ['error_type' => 'account_not_verified']
+            );
+        }
+
         try {
             $query = ShipmentRequest::with([
                 'items.category', 
                 'factoryAddress.city', 
                 'receiverCity', 
                 'factory',
-                 'customsDocument',
+                'customsDocument',
             ]);
             
             // If the user is a factory user, they can only see their own requests
@@ -328,6 +373,15 @@ class ShipmentRequestService
  */
 public function getAll(FactoryUser $user, array $filters = []): JsonResponse
 {
+    // Verify that the user account is verified
+    if ($user->account_status !== AccountStatus::VERIFIED->value) {
+        return ResponseHelper::error(
+            'messages.account_not_verified',
+            null,
+            ['error_type' => 'account_not_verified']
+        );
+    }
+
     try {
         $query = ShipmentRequest::with([
             'factory', 
@@ -393,7 +447,11 @@ public function getAll(FactoryUser $user, array $filters = []): JsonResponse
     {
         try {
             $query = ShipmentRequest::with(['factory', 'factoryAddress.city', 'receiverCity'])
-                ->where('status', ShipmentRequestEnum::Pending->value);
+                ->where('status', ShipmentRequestEnum::Pending->value)
+                // Only show requests from verified factories
+                ->whereHas('factory.user', function($query) {
+                    $query->where('account_status', AccountStatus::VERIFIED->value);
+                });
             
             // Apply filters
             if (isset($filters['type']) && is_numeric($filters['type'])) {

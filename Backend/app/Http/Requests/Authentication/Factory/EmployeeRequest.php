@@ -32,7 +32,6 @@ class EmployeeRequest extends FormRequest
             'last_name' => ['required', 'string', 'max:255'],
             'phone' => ['sometimes', 'string', 'regex:/^(09|\+?963)[0-9]{8}$/', 'unique:factory_users,phone'],
             'email' => ['sometimes', 'string', 'email', 'max:255', 'unique:factory_users,email'],
-            'lang' => ['sometimes', 'string', Rule::in(['en', 'ar'])],
         ];
     }
 

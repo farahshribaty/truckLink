@@ -27,66 +27,6 @@ class FactoriesManagementService
     }
 
     /**
-     * Get factories with pending verifications.
-     *
-     * @param array $options
-     * @return JsonResponse
-     */
-    public function getPendingVerifications(array $options = []): JsonResponse
-    {
-        try {
-            $perPage = $options['per_page'] ?? 10;
-            
-            // Get pending verification requests
-            $factories = Factory::with(['user'])
-                ->whereHas('user', function($query) {
-                    $query->where('account_status', AccountStatus::PENDING->value);
-                })
-                ->paginate($perPage);
-                
-            // Manually load the commercial records for each factory user
-            foreach ($factories as $factory) {
-                if ($factory->user) {
-                    $commercialRecords = FactoryFile::where('factory_user_id', $factory->user->id)
-                        ->where('file_type', FileType::Commercial_Register->value)
-                        ->orderBy('created_at', 'desc')
-                        ->get();
-                        
-                    // Manually attach the commercial records to each factory
-                    $factory->commercial_records = $commercialRecords;
-                    
-                    // Get latest verification request
-                    $factory->verification_request = DB::table('verification_requests')
-                        ->where('factory_id', $factory->id)
-                        ->orderBy('created_at', 'desc')
-                        ->first();
-                }
-            }
-            
-            return ResponseHelper::success('messages.pending_verifications_fetched', [
-                'factories' => $factories,
-                'pagination' => [
-                    'total' => $factories->total(),
-                    'per_page' => $factories->perPage(),
-                    'current_page' => $factories->currentPage(),
-                    'last_page' => $factories->lastPage()
-                ]
-            ]);
-                
-        } catch (Exception $e) {
-            // Log the error
-            Log::error('Error fetching pending verifications: ' . $e->getMessage());
-            
-            // Return error response
-            return ResponseHelper::error(
-                'messages.pending_verifications_fetch_failed', 
-                null,
-                ['error_type' => 'pending_verifications_fetch_failed', 'error' => $e->getMessage()]
-            );
-        }
-    }
-    
-    /**
      * Verify a factory.
      *
      * @param int $factoryId
@@ -141,14 +81,15 @@ class FactoriesManagementService
             $isUpdate = $verificationRequest->is_update ?? false;
             
             if ($approved) {
-                // Mark account as verified
+                // Mark account as verified using AccountStatus enum
                 $admin->account_status = AccountStatus::VERIFIED->value;
-                $admin->is_verified = true;
                 $admin->save();
+                
+                // Update all employees of this factory
                 FactoryUser::where('factory_id', $factoryId)->update([
-                    'account_status' => AccountStatus::VERIFIED->value,
-                    'is_verified' => true
+                    'account_status' => AccountStatus::VERIFIED->value
                 ]);
+                
                 // Send notification to factory admin
                 $this->sendVerificationNotification($admin, $isUpdate);
             } else {
@@ -208,104 +149,99 @@ class FactoriesManagementService
             );
         }
     }
-    
+
     /**
-     * Send verification notification to factory admin
+     * Block a factory user.
      *
-     * @param FactoryUser $admin
-     * @param bool $isUpdate
-     * @return void
+     * @param int $userId
+     * @param string|null $reason
+     * @return JsonResponse
      */
-    private function sendVerificationNotification(FactoryUser $admin, bool $isUpdate = false): void
+    public function blockFactoryUser(int $userId, ?string $reason = null): JsonResponse
     {
         try {
-            // Check if the admin has an email
-            if (empty($admin->email)) {
-                Log::warning("Cannot send verification notification - admin user ID {$admin->id} has no email");
-                return;
+            DB::beginTransaction();
+            
+            // Find user
+            $user = FactoryUser::find($userId);
+            
+            if (!$user) {
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.user_not_found',
+                    null,
+                    ['error_type' => 'user_not_found']
+                );
             }
             
-            // Create notification title and body based on whether it's an update or new verification
-            $title = $isUpdate ? 
-                __('messages.commercial_record_update_approved_title') : 
-                __('messages.factory_verified_title');
-                
-            $body = $isUpdate ? 
-                __('messages.commercial_record_update_approved_body') : 
-                __('messages.factory_verified_body');
+            // Block user using AccountStatus enum
+            $user->account_status = AccountStatus::BLOCKED->value;
+            $user->block_reason = $reason;
+            $user->save();
             
-            // Create in-app notification
-            DB::table('notifications')->insert([
-                'user_id' => $admin->id,
-                'type' => $isUpdate ? 'commercial_record_update_approved' : 'factory_verified',
-                'title' => $title,
-                'body' => $body,
-                'data' => json_encode([
-                    'factory_id' => $admin->factory->id,
-                    'factory_name' => $admin->factory->factory_name,
-                    'verified_at' => now()->toDateTimeString(),
-                    'is_update' => $isUpdate
-                ]),
-                'read' => false,
-                'created_at' => now(),
-            ]);
+            // Revoke all tokens
+            $user->tokens()->delete();
             
-            $actionType = $isUpdate ? 'commercial record update' : 'verification';
-            Log::info("{$actionType} approval notification sent to factory admin {$admin->id} for factory {$admin->factory->id}");
+            // Log the action
+            Log::info("User ID {$userId} blocked by admin. Reason: " . ($reason ?? 'Not provided'));
+            
+            DB::commit();
+            
+            return ResponseHelper::success('messages.user_blocked_success', ['user' => $user]);
         } catch (Exception $e) {
-            Log::error("Failed to send verification notification to factory admin {$admin->id}: " . $e->getMessage());
+            DB::rollBack();
+            return ResponseHelper::error(
+                'messages.user_block_failed',
+                null,
+                ['error_type' => 'user_block_failed', 'error' => $e->getMessage()]
+            );
         }
     }
 
     /**
-     * Send rejection notification to factory admin
+     * Unblock a factory user.
      *
-     * @param FactoryUser $admin
-     * @param string|null $notes
-     * @param bool $isUpdate
-     * @return void
+     * @param int $userId
+     * @return JsonResponse
      */
-    private function sendRejectionNotification(FactoryUser $admin, ?string $notes = null, bool $isUpdate = false): void
+    public function unblockFactoryUser(int $userId): JsonResponse
     {
         try {
-            // Check if the admin has an email
-            if (empty($admin->email)) {
-                Log::warning("Cannot send rejection notification - admin user ID {$admin->id} has no email");
-                return;
+            DB::beginTransaction();
+            
+            // Find user
+            $user = FactoryUser::find($userId);
+            
+            if (!$user) {
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.user_not_found',
+                    null,
+                    ['error_type' => 'user_not_found']
+                );
             }
             
-            // Create notification title and body based on whether it's an update or new verification
-            $title = $isUpdate ? 
-                __('messages.commercial_record_update_rejected_title') : 
-                __('messages.factory_rejected_title');
-                
-            $body = $notes ?? ($isUpdate ? 
-                __('messages.commercial_record_update_rejected_body') : 
-                __('messages.factory_rejected_body'));
+            // Unblock user - set to ACTIVE status
+            $user->account_status = AccountStatus::ACTIVE->value;
+            $user->block_reason = null;
+            $user->save();
             
-            // Create in-app notification
-            DB::table('notifications')->insert([
-                'user_id' => $admin->id,
-                'type' => $isUpdate ? 'commercial_record_update_rejected' : 'factory_verification_rejected',
-                'title' => $title,
-                'body' => $body,
-                'data' => json_encode([
-                    'factory_id' => $admin->factory->id,
-                    'factory_name' => $admin->factory->factory_name,
-                    'rejected_at' => now()->toDateTimeString(),
-                    'notes' => $notes,
-                    'is_update' => $isUpdate
-                ]),
-                'read' => false,
-                'created_at' => now(),
-            ]);
+            // Log the action
+            Log::info("User ID {$userId} unblocked by admin.");
             
-            $actionType = $isUpdate ? 'commercial record update' : 'verification';
-            Log::info("{$actionType} rejection notification sent to factory admin {$admin->id} for factory {$admin->factory->id}");
+            DB::commit();
+            
+            return ResponseHelper::success('messages.user_unblocked_success', ['user' => $user]);
         } catch (Exception $e) {
-            Log::error("Failed to send rejection notification to factory admin {$admin->id}: " . $e->getMessage());
+            DB::rollBack();
+            return ResponseHelper::error(
+                'messages.user_unblock_failed',
+                null,
+                ['error_type' => 'user_unblock_failed', 'error' => $e->getMessage()]
+            );
         }
     }
+
     /**
      * Get all factories with filtering.
      *
@@ -343,9 +279,14 @@ class FactoriesManagementService
                 });
             }
             
+            // Handle is_verified filter using account_status
             if (isset($filters['is_verified']) && $filters['is_verified'] !== '') {
                 $query->whereHas('user', function($q) use ($filters) {
-                    $q->where('is_verified', $filters['is_verified']);
+                    if ($filters['is_verified']) {
+                        $q->where('account_status', AccountStatus::VERIFIED->value);
+                    } else {
+                        $q->where('account_status', '!=', AccountStatus::VERIFIED->value);
+                    }
                 });
             }
             
@@ -398,9 +339,9 @@ class FactoriesManagementService
                 ->where('file_type', 'commercial_record')
                 ->get();
             
-            // Check verification status
+            // Check verification status using account_status
             $isActivated = $factory->active_status;
-            $isVerified = $factory->user->is_verified;
+            $isVerified = $factory->user->account_status === AccountStatus::VERIFIED->value;
             
             return ResponseHelper::success('messages.factory_details_fetched_successfully', [
                 'factory' => $factory,
@@ -420,112 +361,18 @@ class FactoriesManagementService
         }
     }
 
-
-
     /**
-     * Block a factory user.
-     *
-     * @param int $userId
-     * @param string|null $reason
-     * @return JsonResponse
-     */
-    public function blockFactoryUser(int $userId, ?string $reason = null): JsonResponse
-    {
-        try {
-            DB::beginTransaction();
-            
-            // Find user
-            $user = FactoryUser::find($userId);
-            
-            if (!$user) {
-                DB::rollBack();
-                return ResponseHelper::error(
-                    'messages.user_not_found',
-                    null,
-                    ['error_type' => 'user_not_found']
-                );
-            }
-            
-            // Block user
-            $user->is_blocked = 'true';
-            $user->block_reason = $reason;
-            $user->save();
-            
-            // Revoke all tokens
-            $user->tokens()->delete();
-            
-            // Log the action
-            Log::info("User ID {$userId} blocked by admin. Reason: " . ($reason ?? 'Not provided'));
-            
-            DB::commit();
-            
-            return ResponseHelper::success('messages.user_blocked_success', ['user' => $user]);
-        } catch (Exception $e) {
-            DB::rollBack();
-            return ResponseHelper::error(
-                'messages.user_block_failed',
-                null,
-                ['error_type' => 'user_block_failed', 'error' => $e->getMessage()]
-            );
-        }
-    }
-
-    /**
-     * Unblock a factory user.
-     *
-     * @param int $userId
-     * @return JsonResponse
-     */
-    public function unblockFactoryUser(int $userId): JsonResponse
-    {
-        try {
-            DB::beginTransaction();
-            
-            // Find user
-            $user = FactoryUser::find($userId);
-            
-            if (!$user) {
-                DB::rollBack();
-                return ResponseHelper::error(
-                    'messages.user_not_found',
-                    null,
-                    ['error_type' => 'user_not_found']
-                );
-            }
-            
-            // Unblock user
-            $user->is_blocked = null;
-            $user->block_reason = null;
-            $user->save();
-            
-            // Log the action
-            Log::info("User ID {$userId} unblocked by admin.");
-            
-            DB::commit();
-            
-            return ResponseHelper::success('messages.user_unblocked_success', ['user' => $user]);
-        } catch (Exception $e) {
-            DB::rollBack();
-            return ResponseHelper::error(
-                'messages.user_unblock_failed',
-                null,
-                ['error_type' => 'user_unblock_failed', 'error' => $e->getMessage()]
-            );
-        }
-    }
-
-
-    /**
-     * Get factory rejection history.
+     * Get factory employees.
      *
      * @param int $factoryId
+     * @param array $filters
      * @return JsonResponse
      */
-    public function getFactoryRejectionHistory(int $factoryId): JsonResponse
+    public function getFactoryEmployees(int $factoryId, array $filters = []): JsonResponse
     {
         try {
             // Find factory
-            $factory = Factory::with(['user'])->find($factoryId);
+            $factory = Factory::find($factoryId);
             
             if (!$factory) {
                 return ResponseHelper::error(
@@ -535,28 +382,160 @@ class FactoriesManagementService
                 );
             }
             
-            // Get rejection history
-            $rejections = DB::table('factory_rejections')
-                ->where('factory_id', $factoryId)
-                ->orderBy('rejected_at', 'desc')
-                ->get();
-                
+            // Build query
+            $query = FactoryUser::where('factory_id', $factoryId)
+                ->where('is_admin', false);
+            
+            // Apply filters using account_status
+            if (isset($filters['is_active']) && $filters['is_active'] !== '') {
+                if ($filters['is_active']) {
+                    $query->whereIn('account_status', [
+                        AccountStatus::ACTIVE->value,
+                        AccountStatus::VERIFIED->value
+                    ]);
+                } else {
+                    $query->whereNotIn('account_status', [
+                        AccountStatus::ACTIVE->value,
+                        AccountStatus::VERIFIED->value
+                    ]);
+                }
+            }
+            
+            if (isset($filters['is_blocked']) && $filters['is_blocked'] !== '') {
+                if ($filters['is_blocked'] === 'true') {
+                    $query->where('account_status', AccountStatus::BLOCKED->value);
+                } else {
+                    $query->where('account_status', '!=', AccountStatus::BLOCKED->value);
+                }
+            }
+            
+            if (!empty($filters['search'])) {
+                $search = $filters['search'];
+                $query->where(function($q) use ($search) {
+                    $q->where('first_name', 'LIKE', "%{$search}%")
+                      ->orWhere('last_name', 'LIKE', "%{$search}%")
+                      ->orWhere('user_name', 'LIKE', "%{$search}%")
+                      ->orWhere('email', 'LIKE', "%{$search}%")
+                      ->orWhere('phone', 'LIKE', "%{$search}%");
+                });
+            }
+            
+            // Sort options
+            $sortBy = $filters['sort_by'] ?? 'created_at';
+            $sortDir = $filters['sort_dir'] ?? 'desc';
+            $query->orderBy($sortBy, $sortDir);
+            
+            // Paginate
+            $perPage = $filters['per_page'] ?? 10;
+            $employees = $query->paginate($perPage);
+            
             return ResponseHelper::success(
-                'messages.rejection_history_fetched_successfully',
+                'messages.factory_employees_fetched_successfully',
                 [
                     'factory' => $factory,
-                    'rejections' => $rejections,
+                    'employees' => $employees,
                 ]
             );
         } catch (Exception $e) {
             return ResponseHelper::error(
-                'messages.rejection_history_fetch_failed',
+                'messages.factory_employees_fetch_failed',
                 null,
-                ['error_type' => 'rejection_history_fetch_failed', 'error' => $e->getMessage()]
+                ['error_type' => 'factory_employees_fetch_failed', 'error' => $e->getMessage()]
             );
         }
     }
-    
+
+    /**
+     * Update factory status.
+     *
+     * @param int $factoryId
+     * @param bool $activeStatus
+     * @param string|null $notes
+     * @return JsonResponse
+     */
+    public function updateFactoryStatus(int $factoryId, bool $activeStatus, ?string $notes = null): JsonResponse
+    {
+        try {
+            DB::beginTransaction();
+            
+            // Find factory
+            $factory = Factory::with(['user'])->find($factoryId);
+            
+            if (!$factory) {
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.factory_not_found',
+                    null,
+                    ['error_type' => 'factory_not_found']
+                );
+            }
+            
+            // Update status
+            $factory->active_status = $activeStatus;
+            $factory->save();
+            
+            // Log status change
+            DB::table('factory_status_logs')->insert([
+                'factory_id' => $factoryId,
+                'status' => $activeStatus ? 'activated' : 'deactivated',
+                'notes' => $notes,
+                'admin_id' => auth()->id(), 
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            
+            // If deactivating, block all factory users using account_status
+            if (!$activeStatus) {
+                // Block factory admin
+                $factory->user->account_status = AccountStatus::BLOCKED->value;
+                $factory->user->block_reason = $notes ?? __('messages.factory_deactivated');
+                $factory->user->save();
+                
+                // Revoke tokens
+                $factory->user->tokens()->delete();
+            } else {
+                // Unblock factory admin if factory was previously deactivated
+                $factory->user->account_status = AccountStatus::ACTIVE->value;
+                $factory->user->block_reason = null;
+                $factory->user->save();
+            }
+            
+            // Create notification
+            $notificationTitle = $activeStatus ? 
+                __('messages.factory_activated_title') : 
+                __('messages.factory_deactivated_title');
+                
+            $notificationBody = $activeStatus ? 
+                __('messages.factory_activated_body') : 
+                __('messages.factory_deactivated_body', ['reason' => $notes]);
+                
+            DB::table('notifications')->insert([
+                'user_id' => $factory->user->id,
+                'title' => $notificationTitle,
+                'body' => $notificationBody,
+                'type' => $activeStatus ? 'factory_activated' : 'factory_deactivated',
+                'read' => false,
+                'created_at' => now(),
+            ]);
+            
+            DB::commit();
+            
+            return ResponseHelper::success(
+                $activeStatus ? 
+                    'messages.factory_activated_successfully' : 
+                    'messages.factory_deactivated_successfully',
+                ['factory' => $factory]
+            );
+        } catch (Exception $e) {
+            DB::rollBack();
+            return ResponseHelper::error(
+                'messages.factory_status_update_failed',
+                null,
+                ['error_type' => 'factory_status_update_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+
     /**
      * Export factories data to CSV.
      *
@@ -573,31 +552,18 @@ class FactoriesManagementService
                 $query->where('active_status', $filters['active_status']);
             }
             
+            // Handle is_verified filter using account_status
             if (isset($filters['is_verified']) && $filters['is_verified'] !== '') {
                 $query->whereHas('user', function($q) use ($filters) {
-                    $q->where('is_verified', $filters['is_verified']);
+                    if ($filters['is_verified']) {
+                        $q->where('account_status', AccountStatus::VERIFIED->value);
+                    } else {
+                        $q->where('account_status', '!=', AccountStatus::VERIFIED->value);
+                    }
                 });
             }
             
-            if (!empty($filters['city_id'])) {
-                $query->whereHas('addresses', function($q) use ($filters) {
-                    $q->where('city_id', $filters['city_id']);
-                });
-            }
-            
-            if (!empty($filters['search'])) {
-                $search = $filters['search'];
-                $query->where(function($q) use ($search) {
-                    $q->where('factory_name', 'LIKE', "%{$search}%")
-                      ->orWhereHas('user', function($uq) use ($search) {
-                          $uq->where('first_name', 'LIKE', "%{$search}%")
-                            ->orWhere('last_name', 'LIKE', "%{$search}%")
-                            ->orWhere('user_name', 'LIKE', "%{$search}%")
-                            ->orWhere('email', 'LIKE', "%{$search}%")
-                            ->orWhere('phone', 'LIKE', "%{$search}%");
-                      });
-                });
-            }
+            // Other filters...
             
             // Get factories
             $factories = $query->get();
@@ -649,6 +615,8 @@ class FactoriesManagementService
                 $city = $mainAddress && $mainAddress->city ? $mainAddress->city->name_en : '';
                 $address = $mainAddress ? $mainAddress->address : '';
                 
+                $isVerified = $factory->user->account_status === AccountStatus::VERIFIED->value;
+                
                 fputcsv($file, [
                     $factory->id,
                     $factory->factory_name,
@@ -657,7 +625,7 @@ class FactoriesManagementService
                     $factory->user->email,
                     $factory->user->phone,
                     $factory->active_status ? 'Active' : 'Inactive',
-                    $factory->user->is_verified ? 'Yes' : 'No',
+                    $isVerified ? 'Yes' : 'No',
                     $factory->registration_date->format('Y-m-d'),
                     $address,
                     $city
@@ -739,9 +707,12 @@ class FactoriesManagementService
             // General stats
             $totalFactories = Factory::count();
             $activeFactories = Factory::where('active_status', true)->count();
+            
+            // Count verified factories using account_status
             $verifiedFactories = Factory::whereHas('user', function($query) {
-                $query->where('is_verified', true);
+                $query->where('account_status', AccountStatus::VERIFIED->value);
             })->count();
+            
             $pendingVerification = DB::table('verification_requests')
                 ->where('status', 'pending')
                 ->count();
@@ -784,49 +755,6 @@ class FactoriesManagementService
             );
         }
     }
-    
-    /**
-     * Get factory commercial records.
-     *
-     * @param int $factoryId
-     * @return JsonResponse
-     */
-    public function getFactoryCommercialRecords(int $factoryId): JsonResponse
-    {
-        try {
-            // Find factory
-            $factory = Factory::with(['user'])->find($factoryId);
-            
-            if (!$factory) {
-                return ResponseHelper::error(
-                    'messages.factory_not_found',
-                    null,
-                    ['error_type' => 'factory_not_found']
-                );
-            }
-            
-            // Get commercial records
-            $commercialRecords = FactoryFile::where('factory_user_id', $factory->user->id)
-                ->where('file_type', 'commercial_record')
-                ->orderBy('uploaded_at', 'desc')
-                ->get();
-                
-            return ResponseHelper::success(
-                'messages.commercial_records_fetched_successfully',
-                [
-                    'factory' => $factory,
-                    'commercial_records' => $commercialRecords,
-                ]
-            );
-        } catch (Exception $e) {
-            return ResponseHelper::error(
-                'messages.commercial_records_fetch_failed',
-                null,
-                ['error_type' => 'commercial_records_fetch_failed', 'error' => $e->getMessage()]
-            );
-        }
-    }
-    
     /**
      * Get factory notifications.
      *
@@ -927,82 +855,7 @@ class FactoriesManagementService
         }
     }
     
-    /**
-     * Get factory employees.
-     *
-     * @param int $factoryId
-     * @param array $filters
-     * @return JsonResponse
-     */
-    public function getFactoryEmployees(int $factoryId, array $filters = []): JsonResponse
-    {
-        try {
-            // Find factory
-            $factory = Factory::find($factoryId);
-            
-            if (!$factory) {
-                return ResponseHelper::error(
-                    'messages.factory_not_found',
-                    null,
-                    ['error_type' => 'factory_not_found']
-                );
-            }
-            
-            // Build query
-            $query = FactoryUser::where('factory_id', $factoryId)
-                ->where('is_admin', false);
-            
-            // Apply filters
-            if (isset($filters['is_active']) && $filters['is_active'] !== '') {
-                $query->where('is_active', $filters['is_active']);
-            }
-            
-            if (isset($filters['is_blocked']) && $filters['is_blocked'] !== '') {
-                if ($filters['is_blocked'] === 'true') {
-                    $query->where('is_blocked', 'true');
-                } else {
-                    $query->where(function($q) {
-                        $q->whereNull('is_blocked')
-                          ->orWhere('is_blocked', '!=', 'true');
-                    });
-                }
-            }
-            
-            if (!empty($filters['search'])) {
-                $search = $filters['search'];
-                $query->where(function($q) use ($search) {
-                    $q->where('first_name', 'LIKE', "%{$search}%")
-                      ->orWhere('last_name', 'LIKE', "%{$search}%")
-                      ->orWhere('user_name', 'LIKE', "%{$search}%")
-                      ->orWhere('email', 'LIKE', "%{$search}%")
-                      ->orWhere('phone', 'LIKE', "%{$search}%");
-                });
-            }
-            
-            // Sort options
-            $sortBy = $filters['sort_by'] ?? 'created_at';
-            $sortDir = $filters['sort_dir'] ?? 'desc';
-            $query->orderBy($sortBy, $sortDir);
-            
-            // Paginate
-            $perPage = $filters['per_page'] ?? 10;
-            $employees = $query->paginate($perPage);
-            
-            return ResponseHelper::success(
-                'messages.factory_employees_fetched_successfully',
-                [
-                    'factory' => $factory,
-                    'employees' => $employees,
-                ]
-            );
-        } catch (Exception $e) {
-            return ResponseHelper::error(
-                'messages.factory_employees_fetch_failed',
-                null,
-                ['error_type' => 'factory_employees_fetch_failed', 'error' => $e->getMessage()]
-            );
-        }
-    }
+
     
     /**
      * Send notification to employee.
@@ -1103,97 +956,173 @@ class FactoriesManagementService
         }
     }
     
-    /**
-     * Update factory status.
-     *
-     * @param int $factoryId
-     * @param bool $activeStatus
-     * @param string|null $notes
-     * @return JsonResponse
-     */
-    public function updateFactoryStatus(int $factoryId, bool $activeStatus, ?string $notes = null): JsonResponse
-    {
-        try {
-            DB::beginTransaction();
+
+/**
+ * Get factories with pending verifications.
+ *
+ * @param array $options
+ * @return JsonResponse
+ */
+public function getPendingVerifications(array $options = []): JsonResponse
+{
+    try {
+        $perPage = $options['per_page'] ?? 10;
+        
+        // Get pending verification requests - use AccountStatus::PENDING
+        $factories = Factory::with(['user'])
+            ->whereHas('user', function($query) {
+                $query->where('account_status', AccountStatus::PENDING->value);
+            })
+            ->paginate($perPage);
             
-            // Find factory
-            $factory = Factory::with(['user'])->find($factoryId);
-            
-            if (!$factory) {
-                DB::rollBack();
-                return ResponseHelper::error(
-                    'messages.factory_not_found',
-                    null,
-                    ['error_type' => 'factory_not_found']
-                );
+        // Manually load the commercial records for each factory user
+        foreach ($factories as $factory) {
+            if ($factory->user) {
+                $commercialRecords = FactoryFile::where('factory_user_id', $factory->user->id)
+                    ->where('file_type', FileType::Commercial_Register->value)
+                    ->orderBy('created_at', 'desc')
+                    ->get();
+                    
+                // Manually attach the commercial records to each factory
+                $factory->commercial_records = $commercialRecords;
+                
+                // Get latest verification request
+                $factory->verification_request = DB::table('verification_requests')
+                    ->where('factory_id', $factory->id)
+                    ->orderBy('created_at', 'desc')
+                    ->first();
             }
+        }
+        
+        return ResponseHelper::success('messages.pending_verifications_fetched', [
+            'factories' => $factories,
+            'pagination' => [
+                'total' => $factories->total(),
+                'per_page' => $factories->perPage(),
+                'current_page' => $factories->currentPage(),
+                'last_page' => $factories->lastPage()
+            ]
+        ]);
             
-            // Update status
-            $factory->active_status = $activeStatus;
-            $factory->save();
-            
-            // Log status change
-            DB::table('factory_status_logs')->insert([
-                'factory_id' => $factoryId,
-                'status' => $activeStatus ? 'activated' : 'deactivated',
-                'notes' => $notes,
-                'admin_id' => auth()->id(), 
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-            
-            // If deactivating, block all factory users
-            if (!$activeStatus) {
-                // Block factory admin
-                $factory->user->is_blocked = 'true';
-                $factory->user->block_reason = $notes ?? __('messages.factory_deactivated');
-                $factory->user->save();
-                
-                // Revoke tokens
-                $factory->user->tokens()->delete();
-            } else {
-                // Unblock factory admin if factory was previously deactivated
-                $factory->user->is_blocked = null;
-                $factory->user->block_reason = null;
-                $factory->user->save();
-            }
-            
-            // Create notification
-            $notificationTitle = $activeStatus ? 
-                __('messages.factory_activated_title') : 
-                __('messages.factory_deactivated_title');
-                
-            $notificationBody = $activeStatus ? 
-                __('messages.factory_activated_body') : 
-                __('messages.factory_deactivated_body', ['reason' => $notes]);
-                
-            DB::table('notifications')->insert([
-                'user_id' => $factory->user->id,
-                'title' => $notificationTitle,
-                'body' => $notificationBody,
-                'type' => $activeStatus ? 'factory_activated' : 'factory_deactivated',
-                'read' => false,
-                'created_at' => now(),
-            ]);
-            
-            DB::commit();
-            
-            return ResponseHelper::success(
-                $activeStatus ? 
-                    'messages.factory_activated_successfully' : 
-                    'messages.factory_deactivated_successfully',
-                ['factory' => $factory]
-            );
-        } catch (Exception $e) {
-            DB::rollBack();
+    } catch (Exception $e) {
+        // Log the error
+        Log::error('Error fetching pending verifications: ' . $e->getMessage());
+        
+        // Return error response
+        return ResponseHelper::error(
+            'messages.pending_verifications_fetch_failed', 
+            null,
+            ['error_type' => 'pending_verifications_fetch_failed', 'error' => $e->getMessage()]
+        );
+    }
+}
+
+/**
+ * Get factory rejection history.
+ *
+ * @param int $factoryId
+ * @return JsonResponse
+ */
+public function getFactoryRejectionHistory(int $factoryId): JsonResponse
+{
+    try {
+        // Find factory
+        $factory = Factory::with(['user'])->find($factoryId);
+        
+        if (!$factory) {
             return ResponseHelper::error(
-                'messages.factory_status_update_failed',
+                'messages.factory_not_found',
                 null,
-                ['error_type' => 'factory_status_update_failed', 'error' => $e->getMessage()]
+                ['error_type' => 'factory_not_found']
             );
         }
+        
+        // Get rejection history
+        $rejections = DB::table('factory_rejections')
+            ->where('factory_id', $factoryId)
+            ->orderBy('rejected_at', 'desc')
+            ->get();
+        
+        // Prepare user status information using AccountStatus enum
+        $userStatus = [
+            'status' => $factory->user->account_status,
+            'status_label' => AccountStatus::tryFrom($factory->user->account_status)?->label() ?? 'Unknown',
+            'is_verified' => $factory->user->account_status === AccountStatus::VERIFIED->value,
+            'is_blocked' => $factory->user->account_status === AccountStatus::BLOCKED->value,
+            'is_active' => in_array($factory->user->account_status, [
+                AccountStatus::ACTIVE->value, 
+                AccountStatus::VERIFIED->value
+            ]),
+        ];
+            
+        return ResponseHelper::success(
+            'messages.rejection_history_fetched_successfully',
+            [
+                'factory' => $factory,
+                'rejections' => $rejections,
+                'user_status' => $userStatus
+            ]
+        );
+    } catch (Exception $e) {
+        return ResponseHelper::error(
+            'messages.rejection_history_fetch_failed',
+            null,
+            ['error_type' => 'rejection_history_fetch_failed', 'error' => $e->getMessage()]
+        );
     }
+}
 
+/**
+ * Get factory commercial records.
+ *
+ * @param int $factoryId
+ * @return JsonResponse
+ */
+public function getFactoryCommercialRecords(int $factoryId): JsonResponse
+{
+    try {
+        // Find factory
+        $factory = Factory::with(['user'])->find($factoryId);
+        
+        if (!$factory) {
+            return ResponseHelper::error(
+                'messages.factory_not_found',
+                null,
+                ['error_type' => 'factory_not_found']
+            );
+        }
+        
+        // Get commercial records
+        $commercialRecords = FactoryFile::where('factory_user_id', $factory->user->id)
+            ->where('file_type', FileType::Commercial_Register->value)
+            ->orderBy('created_at', 'desc')
+            ->get();
+        
+        // Get verification status data
+        $verificationStatus = [
+            'account_status' => $factory->user->account_status,
+            'account_status_label' => AccountStatus::tryFrom($factory->user->account_status)?->label() ?? 'Unknown',
+            'is_verified' => $factory->user->account_status === AccountStatus::VERIFIED->value,
+            'is_pending' => $factory->user->account_status === AccountStatus::PENDING->value,
+            'factory_active' => $factory->active_status,
+        ];
+            
+        return ResponseHelper::success(
+            'messages.commercial_records_fetched_successfully',
+            [
+                'factory' => $factory,
+                'commercial_records' => $commercialRecords,
+                'verification_status' => $verificationStatus
+            ]
+        );
+    } catch (Exception $e) {
+        return ResponseHelper::error(
+            'messages.commercial_records_fetch_failed',
+            null,
+            ['error_type' => 'commercial_records_fetch_failed', 'error' => $e->getMessage()]
+        );
+    }
+}
 
       /**
      * Get a document for viewing.
@@ -1486,6 +1415,115 @@ public function getPendingCommercialRecordUpdates(array $options = []): JsonResp
             null,
             ['error_type' => 'pending_commercial_record_updates_fetch_failed', 'error' => $e->getMessage()]
         );
+    }
+}
+
+  /**
+     * Send verification notification to factory admin
+     *
+     * @param FactoryUser $admin
+     * @param bool $isUpdate
+     * @return void
+     */
+/**
+ * Send verification notification to factory admin
+ *
+ * @param FactoryUser $admin
+ * @param bool $isUpdate
+ * @return void
+ */
+private function sendVerificationNotification(FactoryUser $admin, bool $isUpdate = false): void
+{
+    try {
+        // Check if the admin has an email
+        if (empty($admin->email)) {
+            Log::warning("Cannot send verification notification - admin user ID {$admin->id} has no email");
+            return;
+        }
+        
+        // Create notification title and body based on whether it's an update or new verification
+        $title = $isUpdate ? 
+            __('messages.commercial_record_update_approved_title') : 
+            __('messages.factory_verified_title');
+            
+        $body = $isUpdate ? 
+            __('messages.commercial_record_update_approved_body') : 
+            __('messages.factory_verified_body');
+        
+        // Create in-app notification
+        DB::table('notifications')->insert([
+            'user_id' => $admin->id,
+            'type' => $isUpdate ? 'commercial_record_update_approved' : 'factory_verified',
+            'title' => $title,
+            'body' => $body,
+            'data' => json_encode([
+                'factory_id' => $admin->factory->id,
+                'factory_name' => $admin->factory->factory_name,
+                'verified_at' => now()->toDateTimeString(),
+                'is_update' => $isUpdate,
+                'account_status' => AccountStatus::VERIFIED->value,
+                'account_status_label' => AccountStatus::VERIFIED->label()
+            ]),
+            'read' => false,
+            'created_at' => now(),
+        ]);
+        
+        $actionType = $isUpdate ? 'commercial record update' : 'verification';
+        Log::info("{$actionType} approval notification sent to factory admin {$admin->id} for factory {$admin->factory->id}");
+    } catch (Exception $e) {
+        Log::error("Failed to send verification notification to factory admin {$admin->id}: " . $e->getMessage());
+    }
+}
+
+/**
+ * Send rejection notification to factory admin
+ *
+ * @param FactoryUser $admin
+ * @param string|null $notes
+ * @param bool $isUpdate
+ * @return void
+ */
+private function sendRejectionNotification(FactoryUser $admin, ?string $notes = null, bool $isUpdate = false): void
+{
+    try {
+        // Check if the admin has an email
+        if (empty($admin->email)) {
+            Log::warning("Cannot send rejection notification - admin user ID {$admin->id} has no email");
+            return;
+        }
+        
+        // Create notification title and body based on whether it's an update or new verification
+        $title = $isUpdate ? 
+            __('messages.commercial_record_update_rejected_title') : 
+            __('messages.factory_rejected_title');
+            
+        $body = $notes ?? ($isUpdate ? 
+            __('messages.commercial_record_update_rejected_body') : 
+            __('messages.factory_rejected_body'));
+        
+        // Create in-app notification
+        DB::table('notifications')->insert([
+            'user_id' => $admin->id,
+            'type' => $isUpdate ? 'commercial_record_update_rejected' : 'factory_verification_rejected',
+            'title' => $title,
+            'body' => $body,
+            'data' => json_encode([
+                'factory_id' => $admin->factory->id,
+                'factory_name' => $admin->factory->factory_name,
+                'rejected_at' => now()->toDateTimeString(),
+                'notes' => $notes,
+                'is_update' => $isUpdate,
+                'account_status' => AccountStatus::ACTIVE->value,
+                'account_status_label' => AccountStatus::ACTIVE->label()
+            ]),
+            'read' => false,
+            'created_at' => now(),
+        ]);
+        
+        $actionType = $isUpdate ? 'commercial record update' : 'verification';
+        Log::info("{$actionType} rejection notification sent to factory admin {$admin->id} for factory {$admin->factory->id}");
+    } catch (Exception $e) {
+        Log::error("Failed to send rejection notification to factory admin {$admin->id}: " . $e->getMessage());
     }
 }
 }
