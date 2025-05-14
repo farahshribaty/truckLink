@@ -85,7 +85,7 @@ class FactoryUser extends Authenticatable
     /**
      * Get the factory this user owns (if they're an admin)
      */
-    public function factory(): HasOne
+    public function ownedFactory(): HasOne
     {
         return $this->hasOne(Factory::class, 'user_id');
     }
