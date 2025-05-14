@@ -186,7 +186,7 @@ class FactoryAuthService
             $addresses = null;
             
             if ($user->is_admin) {
-                $factory = $user->factory;
+                $factory = $user->ownedFactory;
                 if ($factory) {
                     $factory->load('addresses');
                     $addresses = $factory->addresses;

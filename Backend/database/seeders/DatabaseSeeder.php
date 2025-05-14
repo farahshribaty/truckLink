@@ -20,7 +20,7 @@ class DatabaseSeeder extends Seeder
             AccountsSeeder::class,
             ShippingCompanySeeder::class,
             BranchSeeder::class,
-            // FactorySeeder::class,
+            FactorySeeder::class,
         ]);
     }
 }
