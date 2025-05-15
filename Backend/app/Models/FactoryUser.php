@@ -89,7 +89,19 @@ class FactoryUser extends Authenticatable
     {
         return $this->hasOne(Factory::class, 'user_id');
     }
-
+/**
+ * Get the factory associated with this user (regardless of role)
+ * 
+ * @return \App\Models\Factory|null
+ */
+public function getFactoryAttribute()
+{
+    if ($this->is_admin) {
+        return $this->ownedFactory;
+    }
+    
+    return $this->employeeOf;
+}
     /**
      * Determine if this user is an employee of a specific factory
      */

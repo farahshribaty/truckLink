@@ -29,7 +29,6 @@ class AddressRequest extends FormRequest
             'latitude' => ['required', 'numeric'],
             'longitude' => ['required', 'numeric'],
             'address' => ['required', 'string', 'max:255'],
-            'is_main' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -51,7 +50,6 @@ class AddressRequest extends FormRequest
             'address.required' => __('messages.address_required'),
             'address.string' => __('messages.address_must_be_string'),
             'address.max' => __('messages.address_too_long'),
-            'is_main.boolean' => __('messages.is_main_must_be_boolean'),
         ];
     }
 }

@@ -832,118 +832,110 @@ class FactoryAuthService
         }
     }
     
-    /**
-     * Add a new address for a factory.
-     *
-     * @param FactoryUser $user
-     * @param array $addressData
-     * @return JsonResponse
-     */
-    public function addFactoryAddress(FactoryUser $user, array $addressData): JsonResponse
-    {
-        try {
-            DB::beginTransaction();
-            
-            // Check if user has a factory
-            if (!$user->factory) {
-                DB::rollBack();
-                return ResponseHelper::error(__('messages.no_factory_associated'));
-            }
-            
-            $factory = $user->factory;
-            $addressData['factory_id'] = $factory->id;
-            
-            // Check if this is marked as main address
-            if (isset($addressData['is_main']) && $addressData['is_main']) {
-                // Set all other addresses as non-main
-                FactoryAddress::where('factory_id', $factory->id)
-                    ->update(['is_main' => false]);
-            }
-            
-            // If this is the first address, make it main by default
-            if (!$factory->addresses()->exists()) {
-                $addressData['is_main'] = true;
-            }
-            
-            $address = FactoryAddress::create($addressData);
-            
-            DB::commit();
-            
-            return ResponseHelper::success(
-                __('messages.address_added'),
-                ['address' => new FactoryAddressResource($address)]
-            );
-        } catch (Exception $e) {
+/**
+ * Add a new address for a factory.
+ *
+ * @param FactoryUser $user
+ * @param array $addressData
+ * @return JsonResponse
+ */
+public function addFactoryAddress(FactoryUser $user, array $addressData): JsonResponse
+{
+    try {
+        DB::beginTransaction();
+        
+        // Check if user has a factory
+        if (!$user->factory) {
             DB::rollBack();
-            Log::error("Error adding factory address: " . $e->getMessage(), [
-                'user_id' => $user->id,
-                'factory_id' => $user->factory->id ?? null,
-                'address_data' => $addressData,
-                'trace' => $e->getTraceAsString()
-            ]);
-            
-            return ResponseHelper::error(__('messages.address_add_failed'));
+            return ResponseHelper::error(__('messages.no_factory_associated'));
         }
+        
+        $factory = $user->factory;
+        $addressData['factory_id'] = $factory->id;
+        
+        // Set all existing addresses as non-main
+        FactoryAddress::where('factory_id', $factory->id)
+            ->update(['is_main' => false]);
+        
+        // Always set new address as main, regardless of what was sent in the request
+        $addressData['is_main'] = true;
+        
+        $address = FactoryAddress::create($addressData);
+        
+        DB::commit();
+        
+        return ResponseHelper::success(
+            __('messages.address_added'),
+            ['address' => new FactoryAddressResource($address)]
+        );
+    } catch (Exception $e) {
+        DB::rollBack();
+        Log::error("Error adding factory address: " . $e->getMessage(), [
+            'user_id' => $user->id,
+            'factory_id' => $user->factory->id ?? null,
+            'address_data' => $addressData,
+            'trace' => $e->getTraceAsString()
+        ]);
+        
+        return ResponseHelper::error(__('messages.address_add_failed'));
     }
+}
     
-    /**
-     * Update a factory address.
-     *
-     * @param FactoryUser $user
-     * @param int $addressId
-     * @param array $addressData
-     * @return JsonResponse
-     */
-    public function updateFactoryAddress(FactoryUser $user, int $addressId, array $addressData): JsonResponse
-    {
-        try {
-            DB::beginTransaction();
-            
-            // Check if user has a factory
-            if (!$user->factory) {
-                DB::rollBack();
-                return ResponseHelper::error(__('messages.no_factory_associated'));
-            }
-            
-            $factory = $user->factory;
-            
-            $address = FactoryAddress::where('id', $addressId)
-                ->where('factory_id', $factory->id)
-                ->first();
-                
-            if (!$address) {
-                DB::rollBack();
-                return ResponseHelper::error(__('messages.address_not_found'));
-            }
-            
-            // Check if this is being set as main address
-            if (isset($addressData['is_main']) && $addressData['is_main'] && !$address->is_main) {
-                // Set all other addresses as non-main
-                FactoryAddress::where('factory_id', $factory->id)
-                    ->where('id', '!=', $addressId)
-                    ->update(['is_main' => false]);
-            }
-            
-            $address->update($addressData);
-            
-            DB::commit();
-            
-            return ResponseHelper::success(
-                __('messages.address_updated'),
-                ['address' => new FactoryAddressResource($address)]
-            );
-        } catch (Exception $e) {
+/**
+ * Update a factory address.
+ *
+ * @param FactoryUser $user
+ * @param int $addressId
+ * @param array $addressData
+ * @return JsonResponse
+ */
+public function updateFactoryAddress(FactoryUser $user, int $addressId, array $addressData): JsonResponse
+{
+    try {
+        DB::beginTransaction();
+        
+        // Check if user has a factory
+        if (!$user->factory) {
             DB::rollBack();
-            Log::error('Error updating factory address: ' . $e->getMessage(), [
-                'user_id' => $user->id,
-                'factory_id' => $user->factory->id ?? null,
-                'address_id' => $addressId,
-                'trace' => $e->getTraceAsString()
-            ]);
-            
-            return ResponseHelper::error(__('messages.address_update_failed'));
+            return ResponseHelper::error(__('messages.no_factory_associated'));
         }
+        
+        $factory = $user->factory;
+        
+        $address = FactoryAddress::where('id', $addressId)
+            ->where('factory_id', $factory->id)
+            ->first();
+            
+        if (!$address) {
+            DB::rollBack();
+            return ResponseHelper::error(__('messages.address_not_found'));
+        }
+        
+        // Remove is_main from addressData if it exists, to prevent changing the main status
+        if (isset($addressData['is_main'])) {
+            unset($addressData['is_main']);
+        }
+        
+        $address->update($addressData);
+        
+        DB::commit();
+        
+        return ResponseHelper::success(
+            __('messages.address_updated'),
+            ['address' => new FactoryAddressResource($address)]
+        );
+    } catch (Exception $e) {
+        DB::rollBack();
+        Log::error('Error updating factory address: ' . $e->getMessage(), [
+            'user_id' => $user->id,
+            'factory_id' => $user->factory->id ?? null,
+            'address_id' => $addressId,
+            'trace' => $e->getTraceAsString()
+        ]);
+        
+        return ResponseHelper::error(__('messages.address_update_failed'));
     }
+}
     
     /**
      * Delete a factory address.
