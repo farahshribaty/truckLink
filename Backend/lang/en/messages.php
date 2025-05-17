@@ -71,6 +71,7 @@ return [
   'offer_deleted' => 'Offer deleted successfully',
   'offer_locked'  => 'You cannot modify or delete this offer because it has already been processed',
   'offer_not_found' => 'Shipping offer not found.',
+  'offer_creation_failed' => 'Failed to create offer',
   
   // Admin Management
   'super_admin_created' => 'Super admin created successfully',

@@ -7,13 +7,18 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class BranchService 
 {
-    public function getAll($company)
+    public function getAll($company , $cityId)
     {
-        $branches = $company?->branches;
-        if(!$branches){
+        $query = $company->branches();
+
+        if ($cityId) {
+            $query->where('city_id', $cityId);
+        }
+
+        if(!$query){
             throw new ModelNotFoundException("Branches not found or doesn't belong to your company.");
         }
-        return $branches;
+        return $query->get();
     }
 
     public function getById($id , $companyId)

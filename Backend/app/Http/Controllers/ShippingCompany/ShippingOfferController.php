@@ -9,6 +9,7 @@ use App\Http\Requests\ShippingCompany\ShippingOfferRequest;
 use App\Http\Resources\ShippingCompany\ShippingOfferResource;
 use App\Services\ShippingCompany\ShippingOfferService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
 
 class ShippingOfferController extends Controller
 {
@@ -19,14 +20,18 @@ class ShippingOfferController extends Controller
         $this->service = $service;
     }
 
-    public function index()
+    public function index(Request $request)
     {
         try {
-            $offers = ShippingOffer::paginate(10);
+            $companyId = auth()->user()->shippingCompany->id;
+            $status = $request->query('status');
+            $sort = $request->query('sort'); 
+
+            $offers = $this->service->getOffersForCompany($companyId, $status, $sort);
             return ResponseHelper::success('messages.success', ShippingOfferResource::collection($offers));
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.default_error');
-    }
+        }
     }
 
     public function show($id)
@@ -51,7 +56,7 @@ class ShippingOfferController extends Controller
             $offer = $this->service->create($request->validated() , $companyId);
             return ResponseHelper::success('messages.offer_created', new ShippingOfferResource($offer));
         } catch (\Exception $e) {
-            return ResponseHelper::error('messages.default_error', errors: $e->getMessage());
+            return ResponseHelper::error('messages.offer_creation_failed', errors: $e->getMessage());
         }
     
     }
@@ -63,7 +68,9 @@ class ShippingOfferController extends Controller
                 return ResponseHelper::error('messages.offer_locked', null, [], 403);
             }
 
-            $offer = $this->service->update($shippingOffer, $request->validated());
+            $companyId = auth()->user()->shippingCompany->id;
+            $offer = $this->service->update($shippingOffer ,$companyId, $request->validated());
+            
             return ResponseHelper::success('messages.offer_updated', new ShippingOfferResource($offer));
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.default_error' , errors: $e->getMessage());
