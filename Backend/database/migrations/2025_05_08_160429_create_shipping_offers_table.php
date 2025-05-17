@@ -17,7 +17,7 @@ return new class extends Migration
             $table->foreignId('shipment_request_id')->constrained()->cascadeOnDelete();
             $table->decimal('estimated_cost', 10, 2);
             $table->dateTime('estimated_time');
-            $table->tinyInteger('status');
+            $table->tinyInteger('status')->default(0);
             $table->dateTime('valid_until')->nullable(); 
             $table->text('notes')->nullable(); 
             $table->json('receiver_branch_ids')->nullable();

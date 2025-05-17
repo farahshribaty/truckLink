@@ -6,6 +6,14 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class ShippingOfferRequest extends FormRequest
 {
+    public function prepareForValidation()
+    {
+        if (is_string($this->receiver_branch_ids)) {
+            $this->merge([
+                'receiver_branch_ids' => json_decode($this->receiver_branch_ids, true),
+            ]);
+        }
+    }
    
     public function rules(): array
     {
@@ -16,7 +24,7 @@ class ShippingOfferRequest extends FormRequest
             'estimated_time' => ['required', 'date_format:Y-m-d H:i:s'],
             'valid_until' => ['required', 'date_format:Y-m-d H:i:s'],
             'notes' => ['nullable', 'string'],
-            'receiver_branch_ids' => ['required', 'array'],
+            'receiver_branch_ids' => ['required', 'array', 'min:1'],
             'receiver_branch_ids.*' => ['exists:branches,id'],
             'delivery_branch_id' => ['required', 'exists:branches,id'],
         ];
