@@ -7,9 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 class ShippingOffer extends Model
 {
     protected $fillable = [
-        'shipping_request_id',
+        'shipment_request_id',
         'shipping_company_id',
-        'price',
+        'estimated_cost',
         'estimated_time',
         'notes',
         'status',
@@ -19,8 +19,7 @@ class ShippingOffer extends Model
 
     protected $casts = [
         'receiver_branch_ids' => 'array',
-        'price' => 'decimal:2',
-        'estimated_time' => 'decimal:2',
+        'delivery_branch_id' => 'integer',
     ];
 
     public function shippingRequest()
