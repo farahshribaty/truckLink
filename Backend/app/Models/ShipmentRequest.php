@@ -80,7 +80,7 @@ class ShipmentRequest extends Model
     /**
      * Get the factory that owns the shipment request.
      */
-    public function ownedFactory()
+    public function factory()
     {
         return $this->belongsTo(Factory::class);
     }

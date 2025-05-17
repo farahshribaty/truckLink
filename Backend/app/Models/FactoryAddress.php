@@ -43,7 +43,7 @@ class FactoryAddress extends Model
     /**
      * Get the factory that owns the address.
      */
-    public function ownedFactory(): BelongsTo
+    public function factory(): BelongsTo
     {
         return $this->belongsTo(Factory::class, 'factory_id');
     }
