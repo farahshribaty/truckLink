@@ -82,7 +82,7 @@ class ShipmentRequest extends Model
      */
     public function ownedFactory()
     {
-        return $this->belongsTo(Factory::class);
+        return $this->belongsTo(Factory::class , 'factory_id');
     }
 
     /**
