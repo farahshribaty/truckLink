@@ -18,7 +18,10 @@ class BranchesController extends Controller
     {
         try{
             $company = auth()->user()->shippingCompany;
-            return ResponseHelper::success(data : BranchResource::collection($this->branchService->getAll($company)));
+            $cityId = request('city_id'); // filter by city if exists
+            $branches = $this->branchService->getAll($company, $cityId);
+
+            return ResponseHelper::success(data: BranchResource::collection($branches));
         }catch(Exception $e){
             return ResponseHelper::error('messages.branches_fetch_failed', errors: ['error' => $e->getMessage()]);
         }
