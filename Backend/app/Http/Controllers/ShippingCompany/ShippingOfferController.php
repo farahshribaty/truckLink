@@ -47,7 +47,8 @@ class ShippingOfferController extends Controller
     public function store(ShippingOfferRequest $request)
     {
         try{
-            $offer = $this->service->create($request->validated());
+            $companyId = auth()->user()->shippingCompany->id;
+            $offer = $this->service->create($request->validated() , $companyId);
             return ResponseHelper::success('messages.offer_created', new ShippingOfferResource($offer));
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.default_error', errors: $e->getMessage());

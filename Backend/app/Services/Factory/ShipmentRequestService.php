@@ -328,17 +328,17 @@ class ShipmentRequestService
                 'items.category', 
                 'factoryAddress.city', 
                 'receiverCity', 
-                'factory',
+                'ownedFactory',
                 'customsDocument',
             ]);
             
             // If the user is a factory user, they can only see their own requests
             if ($user->is_factory) {
-                $query->where('factory_id', $user->factory->id);
+                $query->where('factory_id', $user->ownedFactory->id);
             }
             
             $shipmentRequest = $query->find($id);
-            
+
             if (!$shipmentRequest) {
                 return ResponseHelper::error(
                     'messages.shipment_request_not_found',
@@ -364,78 +364,78 @@ class ShipmentRequestService
         }
     }
     
-/**
- * Get all shipment requests for a factory.
- *
- * @param FactoryUser $user
- * @param array $filters
- * @return JsonResponse
- */
-public function getAll(FactoryUser $user, array $filters = []): JsonResponse
-{
-    // Verify that the user account is verified
-    if ($user->account_status !== AccountStatus::VERIFIED->value) {
-        return ResponseHelper::error(
-            'messages.account_not_verified',
-            null,
-            ['error_type' => 'account_not_verified']
-        );
-    }
+    /**
+     * Get all shipment requests for a factory.
+     *
+     * @param FactoryUser $user
+     * @param array $filters
+     * @return JsonResponse
+     */
+    public function getAll(FactoryUser $user, array $filters = []): JsonResponse
+    {
+        // Verify that the user account is verified
+        if ($user->account_status !== AccountStatus::VERIFIED->value) {
+            return ResponseHelper::error(
+                'messages.account_not_verified',
+                null,
+                ['error_type' => 'account_not_verified']
+            );
+        }   
 
-    try {
-        $query = ShipmentRequest::with([
-            'factory', 
-            'factoryAddress.city', 
-            'receiverCity',
-            'items',
-            'customsDocument',
-        ]);
-        
-        // Factory users can only see their own requests
-        if ($user->is_factory) {
-            $query->where('factory_id', $user->factory->id);
-        }
-        
-        // Apply filters
-        if (isset($filters['status']) && is_numeric($filters['status'])) {
-            $query->where('status', (int)$filters['status']);
-        }
-        
-        if (isset($filters['type']) && is_numeric($filters['type'])) {
-            $query->where('shipping_type', (int)$filters['type']);
-        }
-        
-        if (isset($filters['is_express'])) {
-            $query->where('is_express', filter_var($filters['is_express'], FILTER_VALIDATE_BOOLEAN));
-        }
-        
-        $perPage = $filters['per_page'] ?? 15;
-        $shipmentRequests = $query->latest()->paginate($perPage);
-        
-        return ResponseHelper::success(
-            'messages.shipment_requests_fetched_successfully',
-            [
-                'data' => ShipmentRequestResource::collection($shipmentRequests),
-                'pagination' => [
-                    'total' => $shipmentRequests->total(),
-                    'per_page' => $shipmentRequests->perPage(),
-                    'current_page' => $shipmentRequests->currentPage(),
-                    'last_page' => $shipmentRequests->lastPage(),
+        try {
+            $query = ShipmentRequest::with([
+                'ownedFactory', 
+                'factoryAddress.city', 
+                'receiverCity',
+                'items',
+                'customsDocument',
+            ]);
+            
+            // Factory users can only see their own requests
+            if ($user->is_factory) {
+                $query->where('factory_id', $user->ownedFactory->id);
+            }
+            
+            // Apply filters
+            if (isset($filters['status']) && is_numeric($filters['status'])) {
+                $query->where('status', (int)$filters['status']);
+            }
+            
+            if (isset($filters['type']) && is_numeric($filters['type'])) {
+                $query->where('shipping_type', (int)$filters['type']);
+            }
+            
+            if (isset($filters['is_express'])) {
+                $query->where('is_express', filter_var($filters['is_express'], FILTER_VALIDATE_BOOLEAN));
+            }
+            
+            $perPage = $filters['per_page'] ?? 15;
+            $shipmentRequests = $query->latest()->paginate($perPage);
+            
+            return ResponseHelper::success(
+                'messages.shipment_requests_fetched_successfully',
+                [
+                    'data' => ShipmentRequestResource::collection($shipmentRequests),
+                    'pagination' => [
+                        'total' => $shipmentRequests->total(),
+                        'per_page' => $shipmentRequests->perPage(),
+                        'current_page' => $shipmentRequests->currentPage(),
+                        'last_page' => $shipmentRequests->lastPage(),
+                    ]
                 ]
-            ]
-        );
-    } catch (Exception $e) {
-        Log::error('Error fetching shipment requests: ' . $e->getMessage(), [
-            'trace' => $e->getTraceAsString()
-        ]);
-        
-        return ResponseHelper::error(
-            'messages.shipment_requests_fetch_failed',
-            null,
-            ['error_type' => 'shipment_requests_fetch_failed', 'error' => $e->getMessage()]
-        );
+            );
+        } catch (Exception $e) {
+            Log::error('Error fetching shipment requests: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.shipment_requests_fetch_failed',
+                null,
+                ['error_type' => 'shipment_requests_fetch_failed', 'error' => $e->getMessage()]
+            );
+        }
     }
-}
     
     /**
      * Get the marketplace of public shipment requests.
@@ -446,10 +446,10 @@ public function getAll(FactoryUser $user, array $filters = []): JsonResponse
     public function getMarketplace(array $filters = []): JsonResponse
     {
         try {
-            $query = ShipmentRequest::with(['factory', 'factoryAddress.city', 'receiverCity'])
+            $query = ShipmentRequest::with(['ownedFactory', 'factoryAddress.city', 'receiverCity'])
                 ->where('status', ShipmentRequestEnum::Pending->value)
                 // Only show requests from verified factories
-                ->whereHas('factory.user', function($query) {
+                ->whereHas('ownedFactory.user', function($query) {
                     $query->where('account_status', AccountStatus::VERIFIED->value);
                 });
             

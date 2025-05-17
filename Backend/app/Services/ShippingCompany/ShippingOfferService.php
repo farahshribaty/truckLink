@@ -8,10 +8,11 @@ use Illuminate\Support\Facades\DB;
 class ShippingOfferService
 {
 
-    public function create(array $data): ShippingOffer
+    public function create(array $data , $companyID): ShippingOffer
     {
         DB::beginTransaction();
         try {
+            $data['shipping_company_id'] = $companyID;
             $offer = ShippingOffer::create($data);  
             DB::commit();
             return $offer;
