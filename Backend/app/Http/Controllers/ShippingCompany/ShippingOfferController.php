@@ -4,10 +4,14 @@ namespace App\Http\Controllers\ShippingCompany;
 
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ShippingCompany\MarketPlaceFilterRequest;
 use App\Models\ShippingOffer;
 use App\Http\Requests\ShippingCompany\ShippingOfferRequest;
 use App\Http\Resources\ShippingCompany\ShippingOfferResource;
+use App\Models\Branch;
+use App\Models\ShipmentRequest;
 use App\Services\ShippingCompany\ShippingOfferService;
+use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 
@@ -84,7 +88,8 @@ class ShippingOfferController extends Controller
                 return ResponseHelper::error('messages.offer_locked' , statusCode: 403);
             }
 
-            $this->service->delete($shippingOffer);
+            $companyId = auth()->user()->shippingCompany->id;
+            $this->service->delete($shippingOffer , $companyId);
             return ResponseHelper::success('messages.offer_deleted');
         } catch (ModelNotFoundException $e) {
             return ResponseHelper::error('messages.offer_not_found', errors: $e->getMessage() , statusCode: 404);
@@ -92,4 +97,19 @@ class ShippingOfferController extends Controller
             return ResponseHelper::error('messages.default_error', errors: $e->getMessage(), statusCode: 500);
         }
     }
+
+    public function showMarketPlace(MarketPlaceFilterRequest $request){
+        try{
+            $company = auth()->user()->shippingCompany;
+            $materialIds = $request->input('materials', []);
+
+            $shipmentRequests = $this->service->marketPlace($company , $materialIds);
+
+            return ResponseHelper::success('messages.success', $shipmentRequests);
+
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.default_error', errors: $e->getMessage());
+        }
+    }
+
 }

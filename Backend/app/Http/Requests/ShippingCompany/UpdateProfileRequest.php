@@ -81,4 +81,9 @@ class UpdateProfileRequest extends FormRequest
         return Arr::get($this->validated(), 'materials', []);
     }
 
+    public function attributes(): array
+    {
+        return trans('validation.attributes');
+    }
+
 }

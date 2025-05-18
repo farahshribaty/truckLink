@@ -34,22 +34,26 @@ return [
     'opening_time_format'       => 'وقت الفتح يجب أن يكون بالتنسيق HH:MM.',
     'closing_time_format'       => 'وقت الإغلاق يجب أن يكون بالتنسيق HH:MM.',
     'closing_time_after'        => 'وقت الإغلاق يجب أن يكون بعد وقت الفتح.',
-    'branch_created'            => 'تم إنشاء الفرع بنجاح', // Branch created successfully
-    'branch_creation_failed'    => 'فشل في إنشاء الفرع', // Failed to create branch
-    'branches_fetched'          => 'تم جلب الفروع بنجاح', // Branches fetched successfully
-    'branches_fetch_failed'     => 'فشل في جلب الفروع', // Failed to fetch branches
-    'branch_status_toggled'     => 'تم تحديث حالة الفرع بنجاح', // Branch status updated successfully
-    'branch_status_toggle_failed' => 'فشل في تحديث حالة الفرع', // Failed to update branch status
-    'branch_deleted'            => 'تم حذف الفرع بنجاح', // Branch deleted successfully
-    'branch_deletion_failed'    => 'فشل في حذف الفرع', // Failed to delete branch
+    'branch_created'            => 'تم إنشاء الفرع بنجاح', 
+    'branch_creation_failed'    => 'فشل في إنشاء الفرع',
+    'branches_fetched'          => 'تم جلب الفروع بنجاح', 
+    'branches_fetch_failed'     => 'فشل في جلب الفروع', 
+    'branch_status_toggled'     => 'تم تحديث حالة الفرع بنجاح', 
+    'branch_status_toggle_failed' => 'فشل في تحديث حالة الفرع', 
+    'branch_deleted'            => 'تم حذف الفرع بنجاح', 
+    'branch_deletion_failed'    => 'فشل في حذف الفرع',
     ##################################################Offers#####################################################
     'offer_created'             => 'تم إنشاء العرض بنجاح',
     'offer_updated'             => 'تم تعديل العرض بنجاح',
     'offer_deleted'             => 'تم حذف العرض بنجاح',
-    'offer_locked'              => 'لا يمكنك تعديل أو حذف هذا العرض لأنه تمت معالجته',
-    'offer_not_found'           => 'عرض الشحن غير موجود',
+    'offer_locked'              => 'لا يمكنك تعديل أو حذف هذا العرض لأنه تمت معالجته بالفعل',
+    'offer_not_found'           => 'لم يتم العثور على العرض.',
     'offer_creation_failed'     => 'فشل في إنشاء العرض',
-
+    'offer_status_toggle_failed'=> 'فشل في تحديث حالة العرض',
+    'offer_deletion_failed'     => 'فشل في حذف العرض',
+    'offers_fetch_failed'       => 'فشل في جلب العروض',
+    'unauthorized_offer_access' => 'غير مصرح لك بالوصول إلى هذا العرض.',
+    'offer_already_exists'      => 'لا يمكنك إنشاء عرض لنفس الطلب أكثر من مرة، إلا إذا تم رفضه.',
     
     // المصادقة
     'login_success' => 'تم تسجيل الدخول بنجاح',
