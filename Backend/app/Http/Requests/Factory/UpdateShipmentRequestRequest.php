@@ -32,7 +32,7 @@ class UpdateShipmentRequestRequest extends FormRequest
         }
 
         // Check if user has an associated factory
-        if (!$user->ownedFactory) {
+        if (!$user->factory) {
             Log::info('Update shipment request unauthorized: User has no associated factory');
             return false;
         }
@@ -60,7 +60,7 @@ class UpdateShipmentRequestRequest extends FormRequest
         }
         
         // Check if the user owns the shipment request through factory relationship
-        if ($shipmentRequest->factory_id !== $user->ownedFactory->id) {
+        if ($shipmentRequest->factory_id !== $user->factory->id) {
             Log::info('Update shipment request unauthorized: User does not own this shipment request');
             return false;
         }
