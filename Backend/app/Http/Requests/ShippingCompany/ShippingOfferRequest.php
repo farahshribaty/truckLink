@@ -29,4 +29,9 @@ class ShippingOfferRequest extends FormRequest
             'delivery_branch_id' => ['required', 'exists:branches,id'],
         ];
     }
+
+    public function attributes(): array
+    {
+        return trans('validation.attributes');
+    }
 }
