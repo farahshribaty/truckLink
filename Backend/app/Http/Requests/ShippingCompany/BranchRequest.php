@@ -36,6 +36,11 @@ class BranchRequest extends FormRequest
     {
         return $this->routeIs('branches.update');
     }
+    
+    public function attributes(): array
+    {
+        return trans('validation.attributes');
+    }
     // public function messages(): array
     // {
     //     return [

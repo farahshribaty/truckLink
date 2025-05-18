@@ -41,37 +41,43 @@ return [
   'file_creation_failed'          => 'Failed to create file',
   'verification_failed'           => 'verification request already sent!',
 ##################################################Branches#####################################################
-  'branches_required' => 'Branches field is required.',
-  'branches_array' => 'Branches must be an array.',
-  'shipping_company_id_prohibited' => 'You are not allowed to provide a shipping company ID.',
-  'city_id_required' => 'City is required for each branch.',
-  'city_id_exists' => 'Selected city does not exist.',
-  'location_required' => 'Location is required.',
-  'location_string' => 'Location must be a string.',
-  'location_max' => 'Location may not be greater than 255 characters.',
-  'phone_required' => 'Phone number is required.',
-  'phone_string' => 'Phone number must be a string.',
-  'phone_max' => 'Phone number may not exceed 20 characters.',
-  'is_main_boolean' => 'The is_main field must be true or false.',
-  'opening_time_format' => 'Opening time must be in the format HH:MM.',
-  'closing_time_format' => 'Closing time must be in the format HH:MM.',
-  'closing_time_after' => 'Closing time must be after opening time.',
+  'branches_required'               => 'Branches field is required.',
+  'branches_array'                  => 'Branches must be an array.',
+  'shipping_company_id_prohibited'  => 'You are not allowed to provide a shipping company ID.',
+  'city_id_required'                => 'City is required for each branch.',
+  'city_id_exists'                  => 'Selected city does not exist.',
+  'location_required'               => 'Location is required.',
+  'location_string'                 => 'Location must be a string.',
+  'location_max'                    => 'Location may not be greater than 255 characters.',
+  'phone_required'                  => 'Phone number is required.',
+  'phone_string'                    => 'Phone number must be a string.',
+  'phone_max'                       => 'Phone number may not exceed 20 characters.',
+  'is_main_boolean'                 => 'The is_main field must be true or false.',
+  'opening_time_format'             => 'Opening time must be in the format HH:MM.',
+  'closing_time_format'             => 'Closing time must be in the format HH:MM.',
+  'closing_time_after'              => 'Closing time must be after opening time.',
     
-  'branch_created' => 'Branch created successfully', // تم إنشاء الفرع بنجاح
-  'branch_creation_failed' => 'Failed to create branch', // فشل في إنشاء الفرع
-  'branches_fetched' => 'Branches fetched successfully', // تم جلب الفروع بنجاح
-  'branches_fetch_failed' => 'Failed to fetch branches', // فشل في جلب الفروع
-  'branch_status_toggled' => 'Branch status updated successfully', // تم تحديث حالة الفرع بنجاح
-  'branch_status_toggle_failed' => 'Failed to update branch status', // فشل في تحديث حالة الفرع
-  'branch_deleted' => 'Branch deleted successfully', // تم حذف الفرع بنجاح
-  'branch_deletion_failed' => 'Failed to delete branch', // فشل في حذف الفرع
-##################################################Offers#####################################################
-  'offer_created' => 'Offer created successfully',
-  'offer_updated' => 'Offer updated successfully',
-  'offer_deleted' => 'Offer deleted successfully',
-  'offer_locked'  => 'You cannot modify or delete this offer because it has already been processed',
-  'offer_not_found' => 'Shipping offer not found.',
-  'offer_creation_failed' => 'Failed to create offer',
+  'branch_created'                  => 'Branch created successfully', 
+  'branch_creation_failed'          => 'Failed to create branch', 
+  'branches_fetched'                => 'Branches fetched successfully', 
+  'branches_fetch_failed'           => 'Failed to fetch branches',   
+  'branch_status_toggled'           => 'Branch status updated successfully',
+  'branch_status_toggle_failed'     => 'Failed to update branch status', 
+  'branch_deleted'                  => 'Branch deleted successfully', 
+  'branch_deletion_failed'          => 'Failed to delete branch',
+#################################################Offers#####################################################
+  'offer_created'                   => 'Offer created successfully',
+  'offer_updated'                   => 'Offer updated successfully',
+  'offer_deleted'                   => 'Offer deleted successfully',
+  'branches_fetched'                => 'Branches fetched successfully', 
+  'offer_locked'                    => 'You cannot modify or delete this offer because it has already been processed',
+  'offer_not_found'                 => 'Shipping offer not found.',
+  'offer_creation_failed'           => 'Failed to create offer',
+  'offer_status_toggle_failed'      => 'Failed to update offer status', 
+  'offer_deletion_failed'           => 'Failed to delete offer', 
+  'offers_fetch_failed'             => 'Failed to fetch offers', 
+  'unauthorized_offer_access'       => 'You are not authorized to access this shipping offer.',
+  'offer_already_exists'            => 'You can make an offer for the same shipment request only once, unless it is rejected.',
   
   // Admin Management
   'super_admin_created' => 'Super admin created successfully',
