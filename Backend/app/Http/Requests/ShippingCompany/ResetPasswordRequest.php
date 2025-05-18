@@ -15,4 +15,9 @@ class ResetPasswordRequest extends FormRequest
             'password' => 'required|string|min:8|confirmed',
         ];
     }
+
+    public function attributes(): array
+    {
+        return trans('validation.attributes');
+    }
 }
