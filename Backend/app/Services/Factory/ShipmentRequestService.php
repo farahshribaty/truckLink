@@ -361,7 +361,16 @@ class ShipmentRequestService
             
             // If the user is a factory user, they can only see their own requests
             if ($user->is_factory) {
-                $query->where('factory_id', $user->ownedFactory->id);
+                // Check if user has a factory
+                if (!$user->factory) {
+                    return ResponseHelper::error(
+                        'messages.no_factory_associated',
+                        null,
+                        ['error_type' => 'no_factory_associated']
+                    );
+                }
+                
+                $query->where('factory_id', $user->factory->id);
             }
             
             $shipmentRequest = $query->find($id);
@@ -420,7 +429,16 @@ class ShipmentRequestService
             
             // Factory users can only see their own requests
             if ($user->is_factory) {
-                $query->where('factory_id', $user->ownedFactory->id);
+                // Check if user has a factory
+                if (!$user->factory) {
+                    return ResponseHelper::error(
+                        'messages.no_factory_associated',
+                        null,
+                        ['error_type' => 'no_factory_associated']
+                    );
+                }
+                
+                $query->where('factory_id', $user->factory->id);
             }
             
             // Apply filters
