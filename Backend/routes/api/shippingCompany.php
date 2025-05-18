@@ -21,6 +21,7 @@ Route::prefix('shipping-company')->group(function () {
         Route::get('profile', [AuthController::class, 'profile']);
         Route::post('makeVerifyRequest', [AuthController::class, 'makeVerifyRequest']);
         Route::post('updateProfile', [AuthController::class, 'updateProfile']);
+        Route::get('market-place', [ShippingOfferController::class, 'showMarketPlace']);
         
         Route::prefix('offers')->group(function () {
             Route::get('/', [ShippingOfferController::class, 'index']);

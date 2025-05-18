@@ -12,4 +12,9 @@ class ForgetPasswordRequest extends FormRequest
             'email' => 'required|email|exists:shipping_company_users,email',
         ];
     }
+
+    public function attributes(): array
+    {
+        return trans('validation.attributes');
+    }
 }

@@ -328,13 +328,13 @@ class ShipmentRequestService
                 'items.category', 
                 'factoryAddress.city', 
                 'receiverCity', 
-                'ownedFactory',
+                'factory',
                 'customsDocument',
             ]);
             
             // If the user is a factory user, they can only see their own requests
             if ($user->is_factory) {
-                $query->where('factory_id', $user->ownedFactory->id);
+                $query->where('factory_id', $user->factory->id);
             }
             
             $shipmentRequest = $query->find($id);
@@ -384,7 +384,7 @@ class ShipmentRequestService
 
         try {
             $query = ShipmentRequest::with([
-                'ownedFactory', 
+                'factory', 
                 'factoryAddress.city', 
                 'receiverCity',
                 'items',
@@ -393,7 +393,7 @@ class ShipmentRequestService
             
             // Factory users can only see their own requests
             if ($user->is_factory) {
-                $query->where('factory_id', $user->ownedFactory->id);
+                $query->where('factory_id', $user->factory->id);
             }
             
             // Apply filters
@@ -446,10 +446,10 @@ class ShipmentRequestService
     public function getMarketplace(array $filters = []): JsonResponse
     {
         try {
-            $query = ShipmentRequest::with(['ownedFactory', 'factoryAddress.city', 'receiverCity'])
+            $query = ShipmentRequest::with(['factory', 'factoryAddress.city', 'receiverCity'])
                 ->where('status', ShipmentRequestEnum::Pending->value)
                 // Only show requests from verified factories
-                ->whereHas('ownedFactory.user', function($query) {
+                ->whereHas('factory.user', function($query) {
                     $query->where('account_status', AccountStatus::VERIFIED->value);
                 });
             

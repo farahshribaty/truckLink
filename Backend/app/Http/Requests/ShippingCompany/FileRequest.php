@@ -14,4 +14,9 @@ class FileRequest extends FormRequest
             'License' => 'required|file|mimes:pdf,jpg,png,docx|max:20480',
         ];
     }
+
+    public function attributes(): array
+    {
+        return trans('validation.attributes');
+    }
 }
