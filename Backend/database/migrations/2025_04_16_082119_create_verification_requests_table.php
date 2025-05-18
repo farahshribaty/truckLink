@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use App\Enums\RequestStatus;
 
 return new class extends Migration
 {
@@ -13,8 +14,9 @@ return new class extends Migration
     {
         Schema::create('verification_requests', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('factory_id')->nullable()->default(null)->constrained('factories')->onDelete('cascade');
-            $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
+            $table->foreignId('factory_id')->nullable()->constrained('factories')->onDelete('cascade');
+            // Use integer for enum instead of string enum
+            $table->tinyInteger('status')->default(RequestStatus::Pending->value);
             $table->timestamp('submitted_at');
             $table->boolean('is_update')->default(false)->comment('Indicates if this is an update to an existing commercial record');
             $table->timestamp('processed_at')->nullable();

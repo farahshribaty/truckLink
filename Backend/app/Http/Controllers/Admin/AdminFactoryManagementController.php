@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\Admin\FactoriesManagementService;
+use App\Services\Admin\FactoryVerificationService;
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\Admin\VerifyFactoryRequest;
 use App\Http\Requests\Admin\BlockUserRequest;
@@ -18,8 +19,10 @@ class AdminFactoryManagementController extends Controller
     /**
      * Create a new controller instance.
      */
-    public function __construct(private FactoriesManagementService $factoriesManagementService)
-    {
+    public function __construct(
+        private FactoriesManagementService $factoriesManagementService,
+        private FactoryVerificationService $factoryVerificationService
+    ) {
     }
     
     /**
@@ -35,7 +38,7 @@ class AdminFactoryManagementController extends Controller
             'page' => $request->input('page', 1),
         ];
         
-        return $this->factoriesManagementService->getPendingVerifications($options);
+        return $this->factoryVerificationService->getPendingVerifications($options);
     }
     
     /**
@@ -47,7 +50,7 @@ class AdminFactoryManagementController extends Controller
      */
     public function verifyFactory(int $factoryId, VerifyFactoryRequest $request): JsonResponse
     {
-        return $this->factoriesManagementService->verifyFactory(
+        return $this->factoryVerificationService->processVerification(
             $factoryId,
             $request->validated('approved'),
             $request->validated('notes')
@@ -120,7 +123,7 @@ class AdminFactoryManagementController extends Controller
      */
     public function getRejectionHistory(int $factoryId): JsonResponse
     {
-        return $this->factoriesManagementService->getFactoryRejectionHistory($factoryId);
+        return $this->factoryVerificationService->getFactoryRejectionHistory($factoryId);
     }
     
     /**
@@ -339,6 +342,6 @@ class AdminFactoryManagementController extends Controller
             'page' => $request->input('page', 1),
         ];
         
-        return $this->factoriesManagementService->getPendingCommercialRecordUpdates($options);
+        return $this->factoryVerificationService->getPendingCommercialRecordUpdates($options);
     }
 }

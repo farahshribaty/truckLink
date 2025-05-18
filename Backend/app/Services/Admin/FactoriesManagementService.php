@@ -6,6 +6,7 @@ use App\Models\Factory;
 use App\Models\FactoryUser;
 use App\Models\FactoryFile;
 use App\Models\FactoryAddress;
+use App\Models\Notification;
 use App\Services\Factory\FactoryAuthService;
 use App\Helpers\ResponseHelper;
 use Illuminate\Support\Facades\DB;
@@ -1435,43 +1436,26 @@ public function getPendingCommercialRecordUpdates(array $options = []): JsonResp
 private function sendVerificationNotification(FactoryUser $admin, bool $isUpdate = false): void
 {
     try {
-        // Check if the admin has an email
-        if (empty($admin->email)) {
-            Log::warning("Cannot send verification notification - admin user ID {$admin->id} has no email");
-            return;
-        }
-        
-        // Create notification title and body based on whether it's an update or new verification
-        $title = $isUpdate ? 
-            __('messages.commercial_record_update_approved_title') : 
-            __('messages.factory_verified_title');
-            
-        $body = $isUpdate ? 
-            __('messages.commercial_record_update_approved_body') : 
-            __('messages.factory_verified_body');
-        
-        // Create in-app notification
-        DB::table('notifications')->insert([
-            'user_id' => $admin->id,
-            'type' => $isUpdate ? 'commercial_record_update_approved' : 'factory_verified',
-            'title' => $title,
-            'body' => $body,
-            'data' => json_encode([
-                'factory_id' => $admin->factory->id,
-                'factory_name' => $admin->factory->factory_name,
-                'verified_at' => now()->toDateTimeString(),
-                'is_update' => $isUpdate,
-                'account_status' => AccountStatus::VERIFIED->value,
-                'account_status_label' => AccountStatus::VERIFIED->label()
-            ]),
-            'read' => false,
+        Notification::create([
+            'title' => $isUpdate ? 
+                __('messages.commercial_record_update_approved_title') : 
+                __('messages.factory_verified_title'),
+            'body' => $isUpdate ? 
+                __('messages.commercial_record_update_approved_body') : 
+                __('messages.factory_verified_body'),
             'created_at' => now(),
         ]);
         
-        $actionType = $isUpdate ? 'commercial record update' : 'verification';
-        Log::info("{$actionType} approval notification sent to factory admin {$admin->id} for factory {$admin->factory->id}");
+        // Create a relationship between user and notification in your Notifiable table
+        DB::table('Notifiable')->insert([
+            'Notifiable_id' => $user->id,
+            'Notifiable_type' => 'App\\Models\\FactoryUser',
+            'read_at' => false
+        ]);
+        
+        Log::info("Verification notification sent to user {$user->id}");
     } catch (Exception $e) {
-        Log::error("Failed to send verification notification to factory admin {$admin->id}: " . $e->getMessage());
+        Log::error("Failed to send verification notification: " . $e->getMessage());
     }
 }
 

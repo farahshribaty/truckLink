@@ -16,6 +16,7 @@ use App\Models\Factory;
 use App\Models\FactoryUser;
 use App\Models\FactoryFile;
 use App\Models\FactoryAddress;
+use App\Models\VerificationRequest;
 use App\Http\Requests\Authentication\Factory\EmployeeRequest;
 use App\Http\Resources\Admin\FactoryResource;
 use App\Http\Resources\Factory\FactoryUserResource;
@@ -24,6 +25,7 @@ use App\Http\Resources\Factory\FactoryFileResource;
 use Illuminate\Http\JsonResponse;
 use App\Enums\FileType;
 use App\Enums\AccountStatus;
+use App\Enums\RequestStatus;
 
 class FactoryAuthService
 {
@@ -269,11 +271,113 @@ class FactoryAuthService
         }
     }
     
+    public function getVerificationStatus(FactoryUser $user): JsonResponse
+    {
+        try {
+            // Check if user has factory
+            if (!$user->factory) {
+                return ResponseHelper::error(
+                    'messages.no_factory_associated',
+                    null,
+                    ['error_type' => 'no_factory_associated']
+                );
+            }
+            
+            // Get commercial records
+            $commercialRecords = FactoryFile::where('factory_user_id', $user->id)
+                ->where('file_type', FileType::Commercial_Register->value)
+                ->orderBy('created_at', 'desc')
+                ->get();
+            
+            // Get latest verification request
+            $latestRequest = VerificationRequest::where('factory_id', $user->factory->id)
+                ->orderBy('created_at', 'desc')
+                ->first();
+                
+            // Get pending verification request
+            $pendingRequest = VerificationRequest::where('factory_id', $user->factory->id)
+                ->where('status', RequestStatus::Pending->value)
+                ->first();
+            
+            // Get account status information
+            $accountStatus = AccountStatus::tryFrom($user->account_status);
+            $isVerified = $user->account_status === AccountStatus::VERIFIED->value;
+            $isPending = $user->account_status === AccountStatus::PENDING->value;
+            
+            // Determine verification message
+            $verificationMessage = '';
+            if ($isVerified) {
+                $verificationMessage = 'messages.factory_verified';
+            } elseif ($isPending && $commercialRecords->isNotEmpty()) {
+                $verificationMessage = 'messages.commercial_record_under_review';
+            } elseif ($commercialRecords->isEmpty()) {
+                $verificationMessage = 'messages.upload_commercial_record_required';
+            } else {
+                $verificationMessage = 'messages.account_status_' . strtolower($accountStatus ? $accountStatus->name : 'unknown');
+            }
+            
+            // Format latest request data if available
+            $latestRequestData = null;
+            if ($latestRequest) {
+                // Check if status is already an enum instance
+                if ($latestRequest->status instanceof RequestStatus) {
+                    $requestStatus = $latestRequest->status;
+                    $statusValue = $requestStatus->value;
+                    $statusLabel = $requestStatus->label();
+                } else {
+                    $requestStatus = RequestStatus::tryFrom($latestRequest->status);
+                    $statusValue = $latestRequest->status;
+                    $statusLabel = $requestStatus ? $requestStatus->label() : 'Unknown';
+                }
+                
+                $latestRequestData = [
+                    'id' => $latestRequest->id,
+                    'status' => $statusValue,
+                    'status_label' => $statusLabel,
+                    'submitted_at' => $latestRequest->submitted_at,
+                    'processed_at' => $latestRequest->processed_at,
+                    'admin_notes' => $latestRequest->admin_notes,
+                    'is_update' => $latestRequest->is_update,
+                ];
+            }
+            
+            return ResponseHelper::success(
+                'messages.verification_status_fetched',
+                [
+                    'account_status' => [
+                        'code' => $user->account_status,
+                        'label' => $accountStatus ? $accountStatus->label() : 'Unknown'
+                    ],
+                    'factory_status' => [
+                        'is_active' => $user->factory->active_status ?? false
+                    ],
+                    'has_commercial_records' => $commercialRecords->isNotEmpty(),
+                    'commercial_records_count' => $commercialRecords->count(),
+                    'latest_commercial_record' => $commercialRecords->first(),
+                    'latest_verification_request' => $latestRequestData,
+                    'has_pending_request' => $pendingRequest !== null,
+                    'verification_message' => $verificationMessage,
+                ]
+            );
+        } catch (Exception $e) {
+            Log::error("Error getting verification status: " . $e->getMessage(), [
+                'user_id' => $user->id,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.verification_status_fetch_failed',
+                null,
+                ['error_type' => 'verification_status_fetch_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+    
     /**
      * Upload commercial record document for verification.
      *
      * @param int $userId
-     * @param \Illuminate\Http\UploadedFile $file
+     * @param UploadedFile $file
      * @return JsonResponse
      */
     public function uploadCommercialRecord(int $userId, UploadedFile $file): JsonResponse
@@ -324,14 +428,14 @@ class FactoryAuthService
             );
             
             // If upload failed, return the error response
-            $resultData = json_decode($uploadResult->getContent());
-            if (!$resultData->success) {
+            $resultData = json_decode($uploadResult->getContent(), true);
+            if (!($resultData['success'] ?? false)) {
                 DB::rollBack();
                 return $uploadResult;
             }
             
             // Get uploaded file record
-            $fileRecord = $resultData->data;
+            $uploadedDocument = $resultData['data']['document'] ?? null;
             
             // Continue only if the user has a factory
             if ($user && $user->factory) {
@@ -339,24 +443,21 @@ class FactoryAuthService
                 
                 // Set account status
                 // For new uploads, set to PENDING
-                // For updates, if already VERIFIED, set to PENDING again
+                // For updates, if already VERIFIED, don't change status
                 if (!$isUpdate) {
                     // First time upload
                     $user->account_status = AccountStatus::PENDING->value;
                     $factory->active_status = true; // Activate factory but pending verification
-                } else {
-                    // Update
-                    // If already verified, reset to pending (requires re-verification)
-                    if ($user->account_status == AccountStatus::VERIFIED->value) {
-                        $user->account_status = AccountStatus::PENDING->value;
-                    }
+                } else if ($user->account_status !== AccountStatus::VERIFIED->value) {
+                    // For updates when not verified, set to PENDING
+                    $user->account_status = AccountStatus::PENDING->value;
                 }
                 
                 $user->save();
                 $factory->save();
                 
                 // Create verification request for admin
-                $this->createVerificationRequest($factory->id, $isUpdate);
+                $verificationRequest = $this->createVerificationRequest($factory->id, $isUpdate);
                 
                 // Log the activity
                 $actionType = $isUpdate ? 'updated' : 'uploaded';
@@ -369,10 +470,10 @@ class FactoryAuthService
             return ResponseHelper::success(
                 $isUpdate ? 'messages.commercial_record_updated' : 'messages.commercial_record_uploaded',
                 [
-                    'file' => $fileRecord,
+                    'document' => $uploadedDocument,
                     'account_status' => [
                         'code' => $user->account_status,
-                        'label' => AccountStatus::getLabel($user->account_status)
+                        'label' => AccountStatus::tryFrom($user->account_status)?->label() ?? 'Unknown'
                     ],
                     'factory_status' => [
                         'is_active' => $user && $user->factory ? $user->factory->active_status : null,
@@ -380,6 +481,7 @@ class FactoryAuthService
                             'messages.factory_verified' : 
                             'messages.wait_for_verification'
                     ],
+                    'verification_request' => $verificationRequest ?? null,
                     'is_update' => $isUpdate
                 ]
             );
@@ -403,46 +505,65 @@ class FactoryAuthService
      *
      * @param int $factoryId Factory ID to be verified
      * @param bool $isUpdate Whether this is an update of an existing record
-     * @return void
+     * @return VerificationRequest
      */
-    private function createVerificationRequest(int $factoryId, bool $isUpdate = false): void
+    private function createVerificationRequest(int $factoryId, bool $isUpdate = false): VerificationRequest
     {
         try {
-            // Get factory information
-            $factory = Factory::with('user')->findOrFail($factoryId);
+            // Check for existing pending request
+            $existingRequest = VerificationRequest::where('factory_id', $factoryId)
+                ->where('status', RequestStatus::Pending->value)
+                ->first();
+                
+            if ($existingRequest) {
+                // Update existing request
+                $existingRequest->is_update = $isUpdate;
+                $existingRequest->submitted_at = now();
+                $existingRequest->save();
+                
+                Log::info("Updated existing verification request: {$existingRequest->id} for factory: {$factoryId}");
+                return $existingRequest;
+            }
             
-            // Create a record in verification_requests table
-            $verificationRequest = DB::table('verification_requests')->insertGetId([
-                'factory_id' => $factoryId,
-                'status' => 'pending',
-                'submitted_at' => now(),
-                'is_update' => $isUpdate,
-                'updated_at' => now(),
-                'created_at' => now(),
-            ]);
+            // Create new request
+            $verificationRequest = new VerificationRequest();
+            $verificationRequest->factory_id = $factoryId;
+            $verificationRequest->status = RequestStatus::Pending->value;
+            $verificationRequest->submitted_at = now();
+            $verificationRequest->is_update = $isUpdate;
+            $verificationRequest->save();
             
-            // Log the request creation
-            Log::info("Verification request created for factory ID {$factoryId}. Is update: " . ($isUpdate ? 'Yes' : 'No'));
+            Log::info("Created new verification request: {$verificationRequest->id} for factory: {$factoryId}");
             
             // Notify admin about new verification request
-            $this->notifyAdminAboutVerificationRequest($factory, $isUpdate);
+            $this->notifyAdminAboutVerificationRequest($factoryId, $isUpdate);
             
+            return $verificationRequest;
         } catch (Exception $e) {
-            // Log the error but don't throw it
+            // Log the error but don't throw it to avoid disrupting the main process
             Log::error("Failed to create verification request for factory ID {$factoryId}: " . $e->getMessage());
+            throw $e;
         }
     }
 
     /**
      * Notify admin about new factory verification request
      *
-     * @param Factory $factory Factory requesting verification
+     * @param int $factoryId Factory ID requesting verification
      * @param bool $isUpdate Whether this is an update of an existing record
      * @return void
      */
-    private function notifyAdminAboutVerificationRequest(Factory $factory, bool $isUpdate = false): void
+    private function notifyAdminAboutVerificationRequest(int $factoryId, bool $isUpdate = false): void
     {
         try {
+            // Get factory information
+            $factory = Factory::with('user')->find($factoryId);
+            
+            if (!$factory || !$factory->user) {
+                Log::warning("Cannot notify admins - factory or factory user not found: {$factoryId}");
+                return;
+            }
+            
             // Get admin users 
             $adminEmails = DB::table('admins')
                 ->where('role', 'super-admin')
@@ -464,7 +585,8 @@ class FactoryAuthService
                 'factory_admin' => $factory->user->first_name . ' ' . $factory->user->last_name,
                 'factory_contact' => $factory->user->phone,
                 'submitted_at' => now()->toDateTimeString(),
-                'status' => 'pending',
+                'status' => RequestStatus::Pending->value,
+                'status_label' => RequestStatus::Pending->label(),
                 'is_update' => $isUpdate,
                 'account_status' => $factory->user->account_status,
                 'account_status_label' => AccountStatus::tryFrom($factory->user->account_status)?->label() ?? 'Unknown'
@@ -488,12 +610,106 @@ class FactoryAuthService
     }
     
     /**
-     * Get factory verification status.
+     * Submit a verification request (after rejection).
      *
      * @param FactoryUser $user
      * @return JsonResponse
      */
-    public function getVerificationStatus(FactoryUser $user): JsonResponse
+    public function submitVerificationRequest(FactoryUser $user): JsonResponse
+    {
+        try {
+            DB::beginTransaction();
+            
+            // Check if user has factory
+            if (!$user->factory) {
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.no_factory_associated',
+                    null,
+                    ['error_type' => 'no_factory_associated']
+                );
+            }
+            
+            // Check if already verified
+            if ($user->account_status === AccountStatus::VERIFIED->value) {
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.factory_already_verified',
+                    null,
+                    ['error_type' => 'factory_already_verified']
+                );
+            }
+            
+            // Check if there's a pending request
+            $pendingRequest = VerificationRequest::where('factory_id', $user->factory->id)
+                ->where('status', RequestStatus::Pending->value)
+                ->first();
+                
+            if ($pendingRequest) {
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.verification_request_already_pending',
+                    null,
+                    ['error_type' => 'verification_request_already_pending']
+                );
+            }
+            
+            // Check if commercial register exists
+            $hasCommercialRegister = FactoryFile::where('factory_user_id', $user->id)
+                ->where('file_type', FileType::Commercial_Register->value)
+                ->exists();
+                
+            if (!$hasCommercialRegister) {
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.commercial_register_required',
+                    null,
+                    ['error_type' => 'commercial_register_required']
+                );
+            }
+            
+            // Update user status to PENDING
+            $user->account_status = AccountStatus::PENDING->value;
+            $user->save();
+            
+            // Create new verification request
+            $verificationRequest = $this->createVerificationRequest($user->factory->id, false);
+            
+            DB::commit();
+            
+            return ResponseHelper::success(
+                'messages.verification_request_submitted',
+                [
+                    'verification_request' => $verificationRequest,
+                    'account_status' => [
+                        'code' => $user->account_status,
+                        'label' => AccountStatus::PENDING->label()
+                    ]
+                ]
+            );
+        } catch (Exception $e) {
+            DB::rollBack();
+            Log::error("Error submitting verification request: " . $e->getMessage(), [
+                'user_id' => $user->id,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.verification_request_submission_failed',
+                null,
+                ['error_type' => 'verification_request_submission_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+    
+    /**
+     * Get verification history for a factory user.
+     *
+     * @param FactoryUser $user
+     * @param int $perPage
+     * @return JsonResponse
+     */
+    public function getVerificationHistory(FactoryUser $user, int $perPage = 10): JsonResponse
     {
         try {
             // Check if user has factory
@@ -505,68 +721,174 @@ class FactoryAuthService
                 );
             }
             
-            // Get commercial records
-            $commercialRecords = FactoryFile::where('factory_user_id', $user->id)
-                ->where('file_type', FileType::Commercial_Register->value)
-                ->get();
-            
-            // Check factory status
-            $isActivated = $user->factory->active_status;
-            
-            // Check account status
-            $accountStatus = AccountStatus::from($user->account_status);
-            $isVerified = $accountStatus === AccountStatus::VERIFIED;
-            $isPending = $accountStatus === AccountStatus::PENDING;
-            
-            // Get latest verification request
-            $latestRequest = DB::table('verification_requests')
-                ->where('factory_id', $user->factory->id)
+            // Get all verification requests
+            $verificationRequests = VerificationRequest::where('factory_id', $user->factory->id)
                 ->orderBy('created_at', 'desc')
-                ->first();
-            
-            // Get verification message
-            $verificationMessage = '';
-            
-            if ($isVerified) {
-                $verificationMessage = 'messages.factory_verified';
-            } elseif ($isPending && $commercialRecords->isNotEmpty()) {
-                $verificationMessage = 'messages.commercial_record_under_review';
-            } elseif ($commercialRecords->isEmpty()) {
-                $verificationMessage = 'messages.upload_commercial_record_required';
-            } else {
-                // Default message
-                $verificationMessage = 'messages.account_status_' . strtolower($accountStatus->name);
-            }
+                ->paginate($perPage);
+                
+            // Format the requests with enum labels
+            $formattedRequests = $verificationRequests->map(function ($request) {
+                $requestStatus = RequestStatus::tryFrom($request->status);
+                $request->status_label = $requestStatus ? $requestStatus->label() : 'Unknown';
+                return $request;
+            });
             
             return ResponseHelper::success(
-                'messages.verification_status_fetched',
+                'messages.verification_history_fetched',
                 [
-                    'account_status' => [
-                        'code' => $user->account_status,
-                        'name' => $accountStatus->name,
-                        'label' => $accountStatus->label()
-                    ],
-                    'factory_status' => [
-                        'is_active' => $isActivated
-                    ],
-                    'has_commercial_records' => $commercialRecords->isNotEmpty(),
-                    'commercial_records_count' => $commercialRecords->count(),
-                    'latest_commercial_record' => $commercialRecords->first(),
-                    'latest_verification_request' => $latestRequest,
-                    'verification_message' => $verificationMessage,
+                    'verification_requests' => $formattedRequests,
+                    'pagination' => [
+                        'total' => $verificationRequests->total(),
+                        'per_page' => $verificationRequests->perPage(),
+                        'current_page' => $verificationRequests->currentPage(),
+                        'last_page' => $verificationRequests->lastPage()
+                    ]
                 ]
             );
         } catch (Exception $e) {
-            Log::error("Error getting verification status: " . $e->getMessage(), [
+            Log::error("Error fetching verification history: " . $e->getMessage(), [
                 'user_id' => $user->id,
                 'trace' => $e->getTraceAsString()
             ]);
             
             return ResponseHelper::error(
-                'messages.verification_status_fetch_failed',
+                'messages.verification_history_fetch_failed',
                 null,
-                ['error_type' => 'verification_status_fetch_failed', 'error' => $e->getMessage()]
+                ['error_type' => 'verification_history_fetch_failed', 'error' => $e->getMessage()]
             );
+        }
+    }
+    
+    /**
+     * Override delete document method to handle verification cancellation.
+     *
+     * @param int $fileId
+     * @return JsonResponse
+     */
+    public function deleteDocument(int $fileId): JsonResponse
+    {
+        try {
+            DB::beginTransaction();
+            
+            // Check authorization
+            $file = FactoryFile::findOrFail($fileId);
+            
+            // Strict authorization for delete - only owner can delete
+            $user = Auth::guard('factory')->user();
+            if ($file->factory_user_id != $user->id && !$user->is_admin) {
+                DB::rollBack();
+                return ResponseHelper::error(
+                    'messages.document_delete_denied', 
+                    null, 
+                    ['error_type' => 'document_delete_denied'], 
+                    403
+                );
+            }
+            
+            // Check if this is a commercial register document
+            $isCommercialRegister = $file->file_type === FileType::Commercial_Register->value;
+            
+            // For Commercial Register, check if factory activation needs to be reverted
+            if ($isCommercialRegister && $user->factory) {
+                // Check if this is the only commercial register for this user
+                $commercialRegisters = FactoryFile::where('factory_user_id', $user->id)
+                    ->where('file_type', FileType::Commercial_Register->value)
+                    ->where('id', '!=', $fileId)
+                    ->count();
+                
+                if ($commercialRegisters === 0) {
+                    // This is the only commercial register
+                    
+                    // Cancel any pending verification requests
+                    $this->cancelPendingVerificationRequests($user->factory->id);
+                    
+                    // Update user account status if not verified
+                    if ($user->account_status !== AccountStatus::VERIFIED->value) {
+                        $user->account_status = AccountStatus::ACTIVE->value;
+                        $user->save();
+                    }
+                    
+                    // Deactivate factory
+                    $user->factory->active_status = false;
+                    $user->factory->save();
+                    
+                    Log::info("Factory deactivated after deleting last commercial record. Factory ID: {$user->factory->id}");
+                }
+            }
+            
+            // Perform the actual file deletion
+            $deleteResult = $this->documentService->deleteDocument($fileId);
+            
+            // Check if deletion was successful
+            $resultContent = json_decode($deleteResult->getContent(), true);
+            if (!($resultContent['success'] ?? false)) {
+                DB::rollBack();
+                return $deleteResult; // Return original error
+            }
+            
+            DB::commit();
+            
+            // For commercial register, add additional info to response
+            if ($isCommercialRegister) {
+                $resultContent['data']['verification_status'] = [
+                    'account_status' => $user->account_status,
+                    'account_status_label' => AccountStatus::tryFrom($user->account_status)?->label() ?? 'Unknown',
+                    'factory_active' => $user->factory ? $user->factory->active_status : false,
+                    'remaining_commercial_registers' => $commercialRegisters ?? 0,
+                    'pending_requests_cancelled' => $commercialRegisters === 0
+                ];
+                
+                return response()->json($resultContent, 200);
+            }
+            
+            // Return original response for non-commercial register documents
+            return $deleteResult;
+        } catch (Exception $e) {
+            DB::rollBack();
+            Log::error("Error deleting document: " . $e->getMessage(), [
+                'user_id' => Auth::guard('factory')->id(),
+                'file_id' => $fileId,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return ResponseHelper::error(
+                'messages.document_deletion_failed',
+                null,
+                ['error_type' => 'document_deletion_failed', 'error' => $e->getMessage()]
+            );
+        }
+    }
+    
+    /**
+     * Cancel pending verification requests for a factory.
+     *
+     * @param int $factoryId
+     * @return void
+     */
+    protected function cancelPendingVerificationRequests(int $factoryId): void
+    {
+        try {
+            // Find and cancel all pending verification requests
+            $pendingRequests = VerificationRequest::where('factory_id', $factoryId)
+                ->where('status', RequestStatus::Pending->value)
+                ->get();
+                
+            foreach ($pendingRequests as $request) {
+                $request->status = RequestStatus::Rejected->value;
+                $request->processed_at = now();
+                $request->admin_notes = 'Commercial register document was deleted.';
+                $request->save();
+                
+                Log::info("Verification request cancelled due to document deletion", [
+                    'request_id' => $request->id,
+                    'factory_id' => $factoryId
+                ]);
+            }
+        } catch (Exception $e) {
+            Log::error("Error cancelling verification requests: " . $e->getMessage(), [
+                'factory_id' => $factoryId,
+                'trace' => $e->getTraceAsString()
+            ]);
         }
     }
     
