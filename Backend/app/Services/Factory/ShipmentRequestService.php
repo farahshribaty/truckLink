@@ -657,7 +657,7 @@ class ShipmentRequestService
     }
     
 /**
- * Create a new shipment item.
+ * Create a new shipment item with robust image handling.
  *
  * @param ShipmentRequest $shipmentRequest
  * @param array $item
@@ -671,56 +671,184 @@ private function createShipmentItem(ShipmentRequest $shipmentRequest, array $ite
         'product_name' => $item['product_name'],
         'description' => $item['description'] ?? null,
         'is_fragile' => $item['is_fragile'],
+        'product_image' => null, // Default to null
     ];
     
-    if (isset($item['image'])) {
-        Log::info('Shipment item image data type:', [
-            'is_uploaded_file' => $item['image'] instanceof UploadedFile,
-            'type' => gettype($item['image']),
-            'class' => is_object($item['image']) ? get_class($item['image']) : 'not an object'
-        ]);
-        
-        if ($item['image'] instanceof UploadedFile) {
-            $imagePath = $this->uploadProductImage($shipmentRequest, $item['image']);
-            $itemData['product_image'] = $imagePath;
-        } else {
-            Log::warning('Expected an UploadedFile for shipment item image but got something else', [
-                'shipment_request_id' => $shipmentRequest->id,
-                'product_name' => $item['product_name']
+    // Debug log the item data
+    Log::debug('Processing shipment item', [
+        'item_data' => $item,
+        'has_image' => isset($item['image']),
+        'image_type' => isset($item['image']) ? gettype($item['image']) : 'none'
+    ]);
+    
+    // Process image if it exists
+    if (!empty($item['image'])) {
+        try {
+            // If it's a file path string, check if it exists
+            if (is_string($item['image']) && file_exists($item['image'])) {
+                $mimetype = mime_content_type($item['image']);
+                $allowedMimes = ['image/jpeg', 'image/png', 'image/jpg'];
+                
+                if (in_array($mimetype, $allowedMimes)) {
+                    // Create UploadedFile from path
+                    $file = new UploadedFile(
+                        $item['image'],
+                        basename($item['image']),
+                        $mimetype,
+                        null,
+                        true
+                    );
+                    $imagePath = $this->uploadProductImage($shipmentRequest, $file);
+                    $itemData['product_image'] = $imagePath;
+                    Log::info('Processed string path as image', ['path' => $imagePath]);
+                }
+            }
+            // If it's an UploadedFile instance
+            elseif ($item['image'] instanceof UploadedFile) {
+                if ($item['image']->isValid()) {
+                    $imagePath = $this->uploadProductImage($shipmentRequest, $item['image']);
+                    $itemData['product_image'] = $imagePath;
+                    Log::info('Successfully processed UploadedFile', ['path' => $imagePath]);
+                } else {
+                    Log::error('Invalid uploaded file', [
+                        'error' => $item['image']->getError(),
+                        'error_message' => $item['image']->getErrorMessage()
+                    ]);
+                }
+            }
+            // Handle array format (from some form submissions)
+            elseif (is_array($item['image']) && isset($item['image']['tmp_name'])) {
+                if (file_exists($item['image']['tmp_name'])) {
+                    $file = new UploadedFile(
+                        $item['image']['tmp_name'],
+                        $item['image']['name'],
+                        $item['image']['type'],
+                        $item['image']['error'],
+                        true
+                    );
+                    $imagePath = $this->uploadProductImage($shipmentRequest, $file);
+                    $itemData['product_image'] = $imagePath;
+                    Log::info('Processed array-format image', ['path' => $imagePath]);
+                }
+            } else {
+                Log::warning('Unrecognized image format', [
+                    'type' => gettype($item['image']),
+                    'value' => $item['image']
+                ]);
+            }
+        } catch (\Exception $e) {
+            Log::error('Error processing image: ' . $e->getMessage(), [
+                'exception' => $e,
+                'trace' => $e->getTraceAsString()
             ]);
         }
     }
     
-    return ShipmentRequestItem::create($itemData);
-}
+    // Create the item and log the result for debugging
+    $createdItem = ShipmentRequestItem::create($itemData);
+    Log::info('Shipment item created', [
+        'id' => $createdItem->id,
+        'has_image' => !empty($createdItem->product_image),
+        'image_path' => $createdItem->product_image
+    ]);
     
-    /**
-     * Upload product image with validation.
-     *
-     * @param ShipmentRequest $shipmentRequest
-     * @param UploadedFile $file
-     * @return string
-     */
-    private function uploadProductImage(ShipmentRequest $shipmentRequest, UploadedFile $file)
-    {
-        // Validate file extension
-        $extension = strtolower($file->getClientOriginalExtension());
-        $allowedExtensions = ['jpg', 'jpeg', 'png'];
-        
-        if (!in_array($extension, $allowedExtensions)) {
-            throw new Exception('Invalid file extension. Allowed: ' . implode(', ', $allowedExtensions));
-        }
-        
-        // Check file size
-        $maxSize = 5 * 1024 * 1024; // 5MB
-        if ($file->getSize() > $maxSize) {
-            throw new Exception('File size exceeds the maximum allowed (5MB)');
-        }
-        
-        // Create a unique filename
-        $filename = 'product_img_' . time() . '_' . Str::random(10) . '.' . $extension;
-        $path = 'factory_files/' . $shipmentRequest->factory_id . '/shipment_items';
-        
-        return $file->storeAs($path, $filename, 'public');
+    return $createdItem;
+}
+
+/**
+ * Upload product image with comprehensive error handling.
+ *
+ * @param ShipmentRequest $shipmentRequest
+ * @param UploadedFile $file
+ * @return string
+ * @throws \Exception
+ */
+private function uploadProductImage(ShipmentRequest $shipmentRequest, UploadedFile $file)
+{
+    // Debug log
+    Log::debug('Starting image upload process', [
+        'original_name' => $file->getClientOriginalName(),
+        'mime_type' => $file->getMimeType(),
+        'size' => $file->getSize(),
+        'error' => $file->getError()
+    ]);
+
+    // Validate file extension
+    $extension = strtolower($file->getClientOriginalExtension());
+    if (empty($extension)) {
+        $extension = strtolower(pathinfo($file->getClientOriginalName(), PATHINFO_EXTENSION));
     }
+    
+    // If extension is still empty, try to determine from mime type
+    if (empty($extension)) {
+        $mime = $file->getMimeType();
+        $extensionMap = [
+            'image/jpeg' => 'jpg',
+            'image/jpg' => 'jpg',
+            'image/png' => 'png'
+        ];
+        $extension = $extensionMap[$mime] ?? '';
+    }
+    
+    $allowedExtensions = ['jpg', 'jpeg', 'png'];
+    
+    if (!in_array($extension, $allowedExtensions)) {
+        throw new Exception("Invalid file extension: '$extension'. Allowed: " . implode(', ', $allowedExtensions));
+    }
+    
+    // Check file size
+    $maxSize = 5 * 1024 * 1024; // 5MB
+    if ($file->getSize() > $maxSize) {
+        throw new Exception('File size exceeds the maximum allowed (5MB)');
+    }
+    
+    // Create a unique filename
+    $filename = 'product_img_' . time() . '_' . Str::random(10) . '.' . $extension;
+    $path = 'factory_files/' . $shipmentRequest->factory_id . '/shipment_items';
+    
+    // Ensure the directory exists in both public and storage
+    $fullPath = storage_path('app/public/' . $path);
+    if (!file_exists($fullPath)) {
+        if (!mkdir($fullPath, 0755, true)) {
+            Log::error('Failed to create directory', ['path' => $fullPath]);
+            throw new Exception('Failed to create storage directory');
+        }
+    }
+    
+    // Try to store file with robust error handling
+    try {
+        // First, try the standard way
+        $storedPath = $file->storeAs($path, $filename, 'public');
+        
+        if (!$storedPath) {
+            // If that fails, try a more manual approach
+            Log::warning('First storage attempt failed, trying manual method');
+            $manualPath = $fullPath . '/' . $filename;
+            if (copy($file->getRealPath(), $manualPath)) {
+                $storedPath = $path . '/' . $filename;
+                chmod($manualPath, 0644); // Set proper permissions
+            } else {
+                throw new Exception('Manual file copy failed');
+            }
+        }
+        
+        // Verify the file was actually stored
+        if (!Storage::disk('public')->exists($storedPath)) {
+            throw new Exception('File was not found after storage operation');
+        }
+        
+        Log::info('Product image stored successfully', [
+            'path' => $storedPath, 
+            'full_path' => storage_path('app/public/' . $storedPath)
+        ]);
+        
+        return $storedPath;
+    } catch (\Exception $e) {
+        Log::error('Failed to store product image: ' . $e->getMessage(), [
+            'exception' => $e,
+            'trace' => $e->getTraceAsString()
+        ]);
+        throw new Exception('Failed to store product image: ' . $e->getMessage());
+    }
+}
 }
