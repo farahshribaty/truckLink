@@ -16,7 +16,11 @@ return new class extends Migration
             $table->foreignId('shipment_request_id')->constrained()->cascadeOnDelete();
             $table->foreignId('shippig_company_id')->constrained()->cascadeOnDelete();
             $table->string('tracking_code')->nullable();
-            
+            $table->tinyInteger('total_weight')->nullable();
+            $table->tinyInteger('total_volume')->nullable();
+            $table->tinyInteger('payment_status')->nullable();
+            $table->tinyInteger('shipment_status')->default(0);
+            $table->dateTime('delivered_at')->nullable();
             $table->timestamps();
         });
     }
