@@ -291,9 +291,10 @@ return [
     'door_to_door' => 'من الباب للباب',
     'partial' => 'جزئي',
     'status_pending' => 'قيد الانتظار',
+    'status_accepted' => 'مقبول',
+    'status_cancelled' => 'ملغي',
     'status_in_progress' => 'قيد التنفيذ',
     'status_completed' => 'مكتمل',
-    'status_cancelled' => 'ملغي',
 
     // Shipment Messages
     'shipment_request_created' => 'تم إنشاء طلب الشحن بنجاح',

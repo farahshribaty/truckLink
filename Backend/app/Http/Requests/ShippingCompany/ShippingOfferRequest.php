@@ -24,9 +24,9 @@ class ShippingOfferRequest extends FormRequest
             'estimated_time' => ['required', 'date_format:Y-m-d H:i:s'],
             'valid_until' => ['required', 'date_format:Y-m-d H:i:s'],
             'notes' => ['nullable', 'string'],
-            'receiver_branch_ids' => ['required', 'array', 'min:1'],
+            'receiver_branch_ids' => ['nullable', 'array', 'min:1'],
             'receiver_branch_ids.*' => ['exists:branches,id'],
-            'delivery_branch_id' => ['required', 'exists:branches,id'],
+            'delivery_branch_id' => ['nullable', 'exists:branches,id'],
         ];
     }
 
