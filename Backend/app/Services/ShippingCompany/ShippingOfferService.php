@@ -3,6 +3,7 @@
 namespace App\Services\ShippingCompany;
 
 use App\Enums\RequestStatus;
+use App\Filters\ShipmentRequestFilter;
 use App\Helpers\ResponseHelper;
 use App\Models\Branch;
 use App\Models\ShipmentRequest;
@@ -10,6 +11,7 @@ use App\Models\ShippingCompany;
 use App\Models\ShippingOffer;
 use Exception;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
 class ShippingOfferService
@@ -92,23 +94,30 @@ class ShippingOfferService
         }
     }
 
-    public function marketPlace(ShippingCompany $company , array $filterMaterialIds = []){
-        
-        $branchCityIds = Branch::where('shipping_company_id' , $company->id)->pluck('city_id')->toArray();
+    public function marketPlace(ShippingCompany $company, ShipmentRequestFilter $filter)
+    {
+        $branchCityIds = Branch::where('shipping_company_id', $company->id)->pluck('city_id')->toArray();
         $companyMaterialIds = $company->materials()->pluck('transferred_materials.id')->toArray();
 
-        $finalMaterialIds = array_intersect(
-            $filterMaterialIds ?: $companyMaterialIds,
-            $companyMaterialIds
-        );
+        $query = ShipmentRequest::query()
+            ->with('currentCompanyOffer', 'receiverCity', 'factoryAddress.city', 'items')->withCount('offers');
 
-        $shipmentRequests = ShipmentRequest::whereHas('factory.addresses' , function($query) use ($branchCityIds){
-            $query->whereIn('city_id' , $branchCityIds);
-        })->whereHas('items', function($query) use ($finalMaterialIds){
-            $query->whereIn('transferred_materials_id' , $finalMaterialIds);
-        })
-        ->get();
-        
-        return $shipmentRequests;
+        $query = $filter->apply($query, $companyMaterialIds, $branchCityIds);
+
+        return $query->paginate($filter->request->input('per_page', 10));
     }
+
+    public function showRequestDetails($id)
+    {
+        $shipment_request = ShipmentRequest::with(
+            'currentCompanyOffer','receiverCity','factoryAddress.city','items'
+        )->find($id);
+    
+        if (!$shipment_request) {
+            throw new ModelNotFoundException(__('messages.shipment_request_not_found'));
+        }
+    
+        return $shipment_request;
+    }
+
 }

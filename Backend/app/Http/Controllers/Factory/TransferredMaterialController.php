@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Factory;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Helpers\ResponseHelper;
-use App\Http\Requests\Admin\MaterialRequest;
-use App\Http\Resources\ShippingCompany\MaterialResource;
-use App\Services\TransferredMaterialService;
 use Illuminate\Http\JsonResponse;
+use App\Services\TransferredMaterialService;
+use App\Http\Resources\ShippingCompany\MaterialResource;
+
 class TransferredMaterialController extends Controller
 {
         /**
@@ -24,11 +24,16 @@ class TransferredMaterialController extends Controller
      * @param Request $request
      * @return JsonResponse
      */
-    public function index(Request $request): JsonResponse
+    public function index(Request $request)
     {
-        $filters = $request->only(['search', 'sort_by', 'sort_direction', 'per_page']);
-        // Service now returns JsonResponse directly
-        return $this->materialService->getAllMaterials($filters);
+        try {
+            $filters = $request->only(['search', 'sort_by', 'sort_direction', 'per_page']);
+            $materials = $this->materialService->getAllMaterials($filters)->paginate($request->perPage ?? 10);
+
+            return ResponseHelper::success('messages.materials_fetched', MaterialResource::collection($materials)->resource);
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.materials_fetch_failed', errors: $e->getMessage());
+        }
     }
     
    
@@ -37,10 +42,15 @@ class TransferredMaterialController extends Controller
      *
      * @return JsonResponse
      */
-    public function getDropdownOptions(): JsonResponse
+    public function getDropdownOptions()
     {
-        // Service now returns JsonResponse directly
-        return $this->materialService->getMaterialsForDropdown();
+        try {
+            $materials = $this->materialService->getMaterialsForDropdown();
+
+            return ResponseHelper::success('messages.materials_fetched', MaterialResource::collection($materials));
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.materials_fetch_failed', errors: $e->getMessage());
+        }
     }
 }
 
