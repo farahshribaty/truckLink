@@ -3,17 +3,34 @@
 namespace App\Helpers;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Pagination\AbstractPaginator;
 
 class ResponseHelper
 {
     
     public static function success($message = 'messages.success', $data = null, int $statusCode = 200): JsonResponse
     {
-        return response()->json([
-            'success' => true,  
+        $response = [
+            'success' => true,
             'message' => __($message),
-            'data'    => $data,
-        ], $statusCode);
+        ];
+
+        // If it's paginated, restructure response
+        if ($data instanceof AbstractPaginator) {
+            $response['data'] = $data->items();
+            $response['pagination'] = [
+                'total' => $data->total(),
+                'count' => $data->count(),
+                'per_page' => $data->perPage(),
+                'current_page' => $data->currentPage(),
+                'total_pages' => $data->lastPage(),
+                'links' => $data->linkCollection(),
+            ];
+        } else {
+            $response['data'] = $data;
+        }
+
+        return response()->json($response, $statusCode);
     }
 
     public static function error(string $message = 'messages.default_error', $data = null, $errors = [], int $statusCode = 400): JsonResponse
