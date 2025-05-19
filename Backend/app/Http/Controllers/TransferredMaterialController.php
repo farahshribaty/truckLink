@@ -2,92 +2,87 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Request;
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\Admin\MaterialRequest;
-use App\Http\Resources\ShippingCompany\MaterialResource;
 use App\Services\TransferredMaterialService;
-use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
+use App\Http\Resources\ShippingCompany\MaterialResource;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class TransferredMaterialController extends Controller
 {
-    /**
-     * Create a new controller instance.
-     */
-    public function __construct(private TransferredMaterialService $materialService)
+    public function __construct(protected TransferredMaterialService $service){}
+
+    public function index(Request $request)
     {
+        try {
+            $filters = $request->only(['search', 'sort_by', 'sort_direction', 'per_page']);
+            $materials = $this->service->getAllMaterials($filters)->paginate($request->perPage ?? 10);
+
+            return ResponseHelper::success('messages.materials_fetched', MaterialResource::collection($materials)->resource);
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.materials_fetch_failed', errors: $e->getMessage());
+        }
     }
-    
-    /**
-     * Display a listing of materials.
-     *
-     * @param Request $request
-     * @return JsonResponse
-     */
-    public function index(Request $request): JsonResponse
+
+    public function show($id)
     {
-        $filters = $request->only(['search', 'sort_by', 'sort_direction', 'per_page']);
-        // Service now returns JsonResponse directly
-        return $this->materialService->getAllMaterials($filters);
+        try {
+            $material = $this->service->getMaterialById($id);
+
+            return ResponseHelper::success('messages.material_fetched', new MaterialResource($material));
+        } catch (ModelNotFoundException $e) {
+            return ResponseHelper::error('messages.material_not_found', errors: $e->getMessage(), statusCode: 404);
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.material_fetch_failed', errors: $e->getMessage());
+        }
     }
-    
-    /**
-     * Store a newly created material.
-     *
-     * @param MaterialRequest $request
-     * @return JsonResponse
-     */
-    public function store(MaterialRequest $request): JsonResponse
+
+    public function store(MaterialRequest $request)
     {
-        // Service now returns JsonResponse directly
-        return $this->materialService->createMaterial($request->validated());
+        try {
+            $material = $this->service->createMaterial($request->validated());
+
+            return ResponseHelper::success('messages.material_created', new MaterialResource($material));
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.material_creation_failed', errors: $e->getMessage());
+        }
     }
-    
-    /**
-     * Display the specified material.
-     *
-     * @param int $id
-     * @return JsonResponse
-     */
-    public function show($id): JsonResponse
+
+    public function update(MaterialRequest $request, $id)
     {
-        // Service now returns JsonResponse directly
-        return $this->materialService->getMaterialById($id);
+        try {
+            $material = $this->service->updateMaterial($id, $request->validated());
+
+            return ResponseHelper::success('messages.material_updated', new MaterialResource($material));
+        } catch (ModelNotFoundException $e) {
+            return ResponseHelper::error('messages.material_not_found', errors: $e->getMessage(), statusCode: 404);
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.material_update_failed', errors: $e->getMessage());
+        }
     }
-    
-    /**
-     * Update the specified material.
-     *
-     * @param MaterialRequest $request
-     * @param int $id
-     * @return JsonResponse
-     */
-    public function update(MaterialRequest $request, $id): JsonResponse
+
+    public function destroy($id)
     {
-        // Service now returns JsonResponse directly
-        return $this->materialService->updateMaterial($id, $request->validated());
+        try {
+            $this->service->deleteMaterial($id);
+
+            return ResponseHelper::success('messages.material_deleted');
+        } catch (ModelNotFoundException $e) {
+            return ResponseHelper::error('messages.material_not_found', errors: $e->getMessage(), statusCode: 404);
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.material_deletion_failed', errors: $e->getMessage());
+        }
     }
-    
-    /**
-     * Remove the specified material.
-     *
-     * @param int $id
-     * @return JsonResponse
-     */
-    public function destroy($id): JsonResponse
+
+    public function getDropdownOptions()
     {
-        // Service now returns JsonResponse directly
-        return $this->materialService->deleteMaterial($id);
-    }
-    
-    /**
-     * Get materials for dropdown.
-     *
-     * @return JsonResponse
-     */
-    public function getDropdownOptions(): JsonResponse
-    {
-        // Service now returns JsonResponse directly
-        return $this->materialService->getMaterialsForDropdown();
+        try {
+            $materials = $this->service->getMaterialsForDropdown();
+
+            return ResponseHelper::success('messages.materials_fetched', MaterialResource::collection($materials));
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.materials_fetch_failed', errors: $e->getMessage());
+        }
     }
 }

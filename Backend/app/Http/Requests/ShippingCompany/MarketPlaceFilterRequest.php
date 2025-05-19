@@ -20,14 +20,19 @@ class MarketPlaceFilterRequest extends FormRequest
         return [
             'materials' => ['sometimes', 'array'],
             'materials.*' => ['integer', 'exists:transferred_materials,id'],
+            'status' => ['sometimes', 'integer', 'in:0,1,2'], 
+            'is_express' => ['sometimes', 'boolean'],
+            'has_offer' => ['sometimes', 'boolean'],
+            'created_from' => ['sometimes', 'date'],
+            'created_to' => ['sometimes', 'date', 'after_or_equal:created_from'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'sort_by' => ['sometimes', 'string', 'in:created_at,status'],
+            'sort_direction' => ['sometimes', 'in:asc,desc'],
         ];
     }
 
     public function attributes(): array
     {
-        return [
-            'materials' => 'المواد',
-            'materials.*' => 'نوع المادة',
-        ];
+        return trans('validation.attributes');
     }
 }

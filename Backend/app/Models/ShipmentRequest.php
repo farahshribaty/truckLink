@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\RequestStatus;
 use App\Enums\ShipmentRequestEnum;
 use App\Enums\ShippingType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -320,4 +321,18 @@ class ShipmentRequest extends Model
         $this->status = ShipmentRequestEnum::Pending->value;
         return $this->save();
     }
+
+    public function offers()
+    {
+        return $this->hasMany(ShippingOffer::class);
+    }
+
+    public function currentCompanyOffer()
+    {
+        return $this->hasOne(ShippingOffer::class)
+            ->where('shipping_company_id', auth('shipping')->id())
+            ->where('status', '!=', RequestStatus::Rejected->value);
+    }
+
+
 }
