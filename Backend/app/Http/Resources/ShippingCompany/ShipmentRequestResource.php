@@ -13,41 +13,60 @@ class ShipmentRequestResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        if ($this->isDetailsRoute($request)) {
+            return [
+                'id' => $this->id,
+                'shipping_type' => $this->shipping_type,
+                'shipping_type_text' => $this->shipping_type_text,
+                'is_express' => $this->is_express,
+                'status' => $this->status,
+                'status_text' => ShipmentRequestEnum::getLabel($this->status),
+    
+                'receiver_name' => $this->receiver_name,
+                'receiver_phone' => $this->receiver_phone,
+                'receiver_national_id' => $this->receiver_national_id,
+                'receiver_address' => $this->receiver_address,
+                'receiver_city' => new CityResource($this->whenLoaded('receiverCity')),
+                'receiver_latitude' => $this->receiver_latitude,
+                'receiver_longitude' => $this->receiver_longitude,
+    
+                'factory' => [
+                    'id' => $this->factory?->id,
+                    'name' => $this->factory?->name,
+                    'phone' => $this->factory?->phone,
+                ],
+                'factory_address' => new FactoryAddressResource($this->factoryAddress),
+    
+                'customs_document_url' => $this->customs_document_url,
+                'items' => ShipmentRequestItemResource::collection($this->whenLoaded('items')),
+                'created_at' => $this->created_at?->toDateTimeString(),
+    
+                'has_offer' => !is_null($this->currentCompanyOffer),
+                'offer' => $this->whenLoaded('currentCompanyOffer', function () {
+                    return [
+                        'id' => $this->currentCompanyOffer->id,
+                        'status' => $this->currentCompanyOffer->status,
+                    ];
+                }),
+    
+            ];
+        }
+
         return [
             'id' => $this->id,
-            'shipping_type' => $this->shipping_type,
-            'shipping_type_text' => $this->shipping_type_text,
-            'is_express' => $this->is_express,
+            'shipping_type' => $this->shipping_type,    
             'status' => $this->status,
             'status_text' => ShipmentRequestEnum::getLabel($this->status),
-
-            'receiver_name' => $this->receiver_name,
-            'receiver_phone' => $this->receiver_phone,
-            'receiver_national_id' => $this->receiver_national_id,
-            'receiver_address' => $this->receiver_address,
-            'receiver_city' => new CityResource($this->reciver_city),
-            'receiver_latitude' => $this->receiver_latitude,
-            'receiver_longitude' => $this->receiver_longitude,
-
-            'factory' => [
-                'id' => $this->factory?->id,
-                'name' => $this->factory?->name,
-                'phone' => $this->factory?->phone,
-            ],
-            'factory_address' => new FactoryAddressResource($this->factoryAddress),
-
-            'customs_document_url' => $this->customs_document_url,
-            'items' => ShipmentRequestItemResource::collection($this->whenLoaded('items')),
-            'created_at' => $this->created_at?->toDateTimeString(),
-
-            'has_offer' => !is_null($this->currentCompanyOffer),
-            'offer' => $this->whenLoaded('currentCompanyOffer', function () {
-                return [
-                    'id' => $this->currentCompanyOffer->id,
-                    'status' => $this->currentCompanyOffer->status,
-                ];
-            }),
-
+            'materials' => $this->items->pluck('category')->flatten()->pluck('name')->unique()->values(),
+            'from' => (new CityResource($this->factoryAddress->city))->getLocalizedName(),
+            'to' =>  (new CityResource($this->receiverCity))->getLocalizedName(),
+            'offers_count' => $this->offers_count,
         ];
+        
     }
+    private function isDetailsRoute(): bool
+    {
+        return data_get($this->additional, 'withDetails', false);
+    }
+
 }
