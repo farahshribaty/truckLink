@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Builder;
+use App\Enums\RequestStatus;
 
 class Factory extends Model
 {
@@ -143,4 +144,30 @@ class Factory extends Model
         $this->active_status = false;
         return $this->save();
     }
+
+    /**
+ * Get the verification requests for the factory.
+ */
+public function verificationRequests()
+{
+    return $this->hasMany(VerificationRequest::class);
+}
+
+/**
+ * Get the latest verification request for the factory.
+ */
+public function latestVerificationRequest()
+{
+    return $this->hasOne(VerificationRequest::class)->latest();
+}
+
+/**
+ * Get the latest pending verification request.
+ */
+public function pendingVerificationRequest()
+{
+    return $this->hasOne(VerificationRequest::class)
+        ->where('status', RequestStatus::Pending->value)
+        ->latest();
+}
 }

@@ -40,6 +40,15 @@ class ShipmentRequestService
             );
         }
 
+        // Check if user has a factory
+        if (!$user->factory) {
+            return ResponseHelper::error(
+                'messages.no_factory_associated',
+                null,
+                ['error_type' => 'no_factory_associated']
+            );
+        }
+
         DB::beginTransaction();
         try {
             // Upload customs document to factory_files table
@@ -69,8 +78,8 @@ class ShipmentRequestService
                 'receiver_national_id' => $data['receiver_national_id'],
                 'receiver_city_id' => $data['receiver_city_id'],
                 'receiver_address' => $data['receiver_address'],
-                'receiver_latitude' => $data['receiver_latitude'],
-                'receiver_longitude' => $data['receiver_longitude'],
+                'receiver_latitude' => $data['receiver_latitude'] ?? null,
+                'receiver_longitude' => $data['receiver_longitude'] ?? null,
                 'status' => ShipmentRequestEnum::Pending->value,
             ];
             
@@ -122,6 +131,15 @@ class ShipmentRequestService
                 'messages.account_not_verified',
                 null,
                 ['error_type' => 'account_not_verified']
+            );
+        }
+
+        // Check if user has a factory
+        if (!$user->factory) {
+            return ResponseHelper::error(
+                'messages.no_factory_associated',
+                null,
+                ['error_type' => 'no_factory_associated']
             );
         }
 
@@ -217,6 +235,15 @@ class ShipmentRequestService
                 'messages.account_not_verified',
                 null,
                 ['error_type' => 'account_not_verified']
+            );
+        }
+
+        // Check if user has a factory
+        if (!$user->factory) {
+            return ResponseHelper::error(
+                'messages.no_factory_associated',
+                null,
+                ['error_type' => 'no_factory_associated']
             );
         }
 
@@ -334,6 +361,15 @@ class ShipmentRequestService
             
             // If the user is a factory user, they can only see their own requests
             if ($user->is_factory) {
+                // Check if user has a factory
+                if (!$user->factory) {
+                    return ResponseHelper::error(
+                        'messages.no_factory_associated',
+                        null,
+                        ['error_type' => 'no_factory_associated']
+                    );
+                }
+                
                 $query->where('factory_id', $user->factory->id);
             }
             
@@ -393,6 +429,15 @@ class ShipmentRequestService
             
             // Factory users can only see their own requests
             if ($user->is_factory) {
+                // Check if user has a factory
+                if (!$user->factory) {
+                    return ResponseHelper::error(
+                        'messages.no_factory_associated',
+                        null,
+                        ['error_type' => 'no_factory_associated']
+                    );
+                }
+                
                 $query->where('factory_id', $user->factory->id);
             }
             
@@ -611,31 +656,43 @@ class ShipmentRequestService
         }
     }
     
-    /**
-     * Create a new shipment item.
-     *
-     * @param ShipmentRequest $shipmentRequest
-     * @param array $item
-     * @return ShipmentRequestItem
-     */
-    private function createShipmentItem(ShipmentRequest $shipmentRequest, array $item)
-    {
-        $itemData = [
-            'shipment_request_id' => $shipmentRequest->id,
-            'transferred_materials_id' => $item['category_id'],
-            'product_name' => $item['product_name'],
-            'description' => $item['description'] ?? null,
-            'is_fragile' => $item['is_fragile'],
-        ];
+/**
+ * Create a new shipment item.
+ *
+ * @param ShipmentRequest $shipmentRequest
+ * @param array $item
+ * @return ShipmentRequestItem
+ */
+private function createShipmentItem(ShipmentRequest $shipmentRequest, array $item)
+{
+    $itemData = [
+        'shipment_request_id' => $shipmentRequest->id,
+        'transferred_materials_id' => $item['category_id'],
+        'product_name' => $item['product_name'],
+        'description' => $item['description'] ?? null,
+        'is_fragile' => $item['is_fragile'],
+    ];
+    
+    if (isset($item['image'])) {
+        Log::info('Shipment item image data type:', [
+            'is_uploaded_file' => $item['image'] instanceof UploadedFile,
+            'type' => gettype($item['image']),
+            'class' => is_object($item['image']) ? get_class($item['image']) : 'not an object'
+        ]);
         
-        // Handle product image if provided
-        if (isset($item['image']) && $item['image'] instanceof UploadedFile) {
+        if ($item['image'] instanceof UploadedFile) {
             $imagePath = $this->uploadProductImage($shipmentRequest, $item['image']);
             $itemData['product_image'] = $imagePath;
+        } else {
+            Log::warning('Expected an UploadedFile for shipment item image but got something else', [
+                'shipment_request_id' => $shipmentRequest->id,
+                'product_name' => $item['product_name']
+            ]);
         }
-        
-        return ShipmentRequestItem::create($itemData);
     }
+    
+    return ShipmentRequestItem::create($itemData);
+}
     
     /**
      * Upload product image with validation.

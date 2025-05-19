@@ -110,6 +110,52 @@ class FactoryAuthController extends Controller
     }
     
     /**
+     * Upload commercial record for verification.
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function uploadCommercialRecord(Request $request): JsonResponse
+    {
+        $user = Auth::guard('factory')->user();
+        
+        // Validate the request
+        $request->validate([
+            'commercial_record' => 'required|file|max:10240', // 10MB max
+        ]);
+        
+        return $this->factoryAuthService->uploadCommercialRecord(
+            $user->id,
+            $request->file('commercial_record')
+        );
+    }
+    
+    /**
+     * Submit a verification request after rejection.
+     *
+     * @return JsonResponse
+     */
+    public function submitVerificationRequest(): JsonResponse
+    {
+        $user = Auth::guard('factory')->user();
+        return $this->factoryAuthService->submitVerificationRequest($user);
+    }
+    
+    /**
+     * Get verification history.
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function getVerificationHistory(Request $request): JsonResponse
+    {
+        $user = Auth::guard('factory')->user();
+        $perPage = $request->input('per_page', 10);
+        
+        return $this->factoryAuthService->getVerificationHistory($user, $perPage);
+    }
+    
+    /**
      * Update authenticated user profile.
      */
     public function updateProfile(UpdateProfileRequest $request): JsonResponse
@@ -127,24 +173,7 @@ class FactoryAuthController extends Controller
         return $this->factoryAuthService->deleteAccount($user);
     }
 
-    /**
-     * Upload commercial record for verification.
-     */
-    public function uploadCommercialRecord(Request $request): JsonResponse
-    {
-        $user = Auth::guard('factory')->user();
-        
-        // Basic validation only - all business logic moved to service
-        $request->validate([
-            'commercial_record' => 'required|file',
-        ]);
-        
-        return $this->factoryAuthService->uploadCommercialRecord(
-            $user->id,
-            $request->file('commercial_record')
-        );
-    }
-    
+
     /**
      * Add a new address for factory.
      */

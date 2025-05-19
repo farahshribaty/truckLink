@@ -129,26 +129,28 @@ class StoreShipmentRequestRequest extends FormRequest
      */
     protected function prepareForValidation()
     {
-        // Convert string boolean to actual boolean if needed
         if ($this->has('is_express')) {
             $this->merge([
                 'is_express' => filter_var($this->is_express, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false,
             ]);
         }
-
-        // Ensure shipping_type is an integer
+    
         if ($this->has('shipping_type')) {
             $this->merge([
                 'shipping_type' => (int) $this->shipping_type,
             ]);
         }
-
-        // Convert shipment is_fragile to boolean
+    
         if ($this->has('shipments') && is_array($this->shipments)) {
             $shipments = $this->shipments;
             foreach ($shipments as $key => $shipment) {
                 if (isset($shipment['is_fragile'])) {
                     $shipments[$key]['is_fragile'] = filter_var($shipment['is_fragile'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
+                }
+                
+                $imageKey = "shipments.{$key}.image";
+                if ($this->hasFile($imageKey)) {
+                    $shipments[$key]['image'] = $this->file($imageKey);
                 }
             }
             $this->merge(['shipments' => $shipments]);

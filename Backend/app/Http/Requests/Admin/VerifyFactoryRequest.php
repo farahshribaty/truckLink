@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Auth;
 
 class VerifyFactoryRequest extends FormRequest
 {
@@ -13,13 +14,14 @@ class VerifyFactoryRequest extends FormRequest
      */
     public function authorize()
     {
-        return true;
+        // Check if user has admin privileges
+        return Auth::guard('api')->check();
     }
 
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array
+     * @return array<string, mixed>
      */
     public function rules()
     {
@@ -32,7 +34,7 @@ class VerifyFactoryRequest extends FormRequest
     /**
      * Get custom validation messages.
      *
-     * @return array
+     * @return array<string, string>
      */
     public function messages()
     {
