@@ -11,6 +11,7 @@ use App\Models\ShippingCompany;
 use App\Models\ShippingOffer;
 use Exception;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
 class ShippingOfferService
@@ -99,11 +100,24 @@ class ShippingOfferService
         $companyMaterialIds = $company->materials()->pluck('transferred_materials.id')->toArray();
 
         $query = ShipmentRequest::query()
-            ->with('currentCompanyOffer', 'receiverCity', 'factoryAddress.city', 'items');
+            ->with('currentCompanyOffer', 'receiverCity', 'factoryAddress.city', 'items')->withCount('offers');
 
         $query = $filter->apply($query, $companyMaterialIds, $branchCityIds);
 
         return $query->paginate($filter->request->input('per_page', 10));
+    }
+
+    public function showRequestDetails($id)
+    {
+        $shipment_request = ShipmentRequest::with(
+            'currentCompanyOffer','receiverCity','factoryAddress.city','items'
+        )->find($id);
+    
+        if (!$shipment_request) {
+            throw new ModelNotFoundException(__('messages.shipment_request_not_found'));
+        }
+    
+        return $shipment_request;
     }
 
 }

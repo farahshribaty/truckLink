@@ -110,4 +110,14 @@ class ShippingOfferController extends Controller
         }
     }
 
+    public function showRequestDetails($id)
+    {
+        try {
+            $shipmentRequest = $this->service->showRequestDetails($id);
+            return ResponseHelper::success('messages.success', ShipmentRequestResource::make($shipmentRequest)->additional(['withDetails' => true]));
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.default_error', errors: $e->getMessage());
+        }   
+    }
+
 }
