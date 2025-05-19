@@ -2,18 +2,17 @@
 
 namespace App\Http\Controllers\ShippingCompany;
 
+use Exception;
+use Illuminate\Http\Request;
+use App\Models\ShippingOffer;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\ShippingCompany\MarketPlaceFilterRequest;
-use App\Models\ShippingOffer;
+use App\Filters\ShipmentRequestFilter;
+use App\Services\ShippingCompany\ShippingOfferService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use App\Http\Requests\ShippingCompany\ShippingOfferRequest;
 use App\Http\Resources\ShippingCompany\ShippingOfferResource;
-use App\Models\Branch;
-use App\Models\ShipmentRequest;
-use App\Services\ShippingCompany\ShippingOfferService;
-use Exception;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Http\Request;
+use App\Http\Resources\ShippingCompany\ShipmentRequestResource;
 
 class ShippingOfferController extends Controller
 {
@@ -32,6 +31,7 @@ class ShippingOfferController extends Controller
             $sort = $request->query('sort'); 
 
             $offers = $this->service->getOffersForCompany($companyId, $status, $sort);
+
             return ResponseHelper::success('messages.success', ShippingOfferResource::collection($offers));
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.default_error');
@@ -98,15 +98,13 @@ class ShippingOfferController extends Controller
         }
     }
 
-    public function showMarketPlace(MarketPlaceFilterRequest $request){
-        try{
+    public function showMarketPlace(ShipmentRequestFilter $filter)
+    {
+        try {
             $company = auth()->user()->shippingCompany;
-            $materialIds = $request->input('materials', []);
+            $shipmentRequests = $this->service->marketPlace($company, $filter);
 
-            $shipmentRequests = $this->service->marketPlace($company , $materialIds);
-
-            return ResponseHelper::success('messages.success', $shipmentRequests);
-
+            return ResponseHelper::success('messages.success', ShipmentRequestResource::collection($shipmentRequests)->resource);
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.default_error', errors: $e->getMessage());
         }
