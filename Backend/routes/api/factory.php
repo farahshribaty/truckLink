@@ -6,6 +6,7 @@ use App\Http\Controllers\Factory\FactoryDocumentController;
 use App\Http\Controllers\Factory\ShipmentRequestController;
 use App\Http\Controllers\Factory\TransferredMaterialController;
 use App\Http\Controllers\Factory\FactoryProfileController;
+use App\Http\Controllers\Factory\FactoryOfferController;
 use App\Http\Controllers\CityController;
 
 /*
@@ -96,7 +97,10 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
 });
     Route::get('/materials', [TransferredMaterialController::class, 'index']);
 
-
+    Route::get('/offers', [FactoryOfferController::class, 'getReceivedOffers']);
+    Route::get('/shipment-requests/{requestId}/offers', [FactoryOfferController::class, 'getOffersForRequest']);
+    Route::post('/offers/{offerId}/accept', [FactoryOfferController::class, 'acceptOffer']);
+    Route::post('/offers/{offerId}/reject', [FactoryOfferController::class, 'rejectOffer']);
    
 });
 

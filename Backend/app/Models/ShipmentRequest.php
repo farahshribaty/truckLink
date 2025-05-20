@@ -322,11 +322,6 @@ class ShipmentRequest extends Model
         return $this->save();
     }
 
-    public function offers()
-    {
-        return $this->hasMany(ShippingOffer::class);
-    }
-
     public function currentCompanyOffer()
     {
         return $this->hasOne(ShippingOffer::class)
@@ -334,5 +329,35 @@ class ShipmentRequest extends Model
             ->where('status', '!=', RequestStatus::Rejected->value);
     }
 
+/**
+ * Get all offers for this shipment request.
+ */
+public function offers()
+{
+    return $this->hasMany(ShippingOffer::class);
+}
 
+/**
+ * Get the accepted offer for this shipment request.
+ */
+public function acceptedOffer()
+{
+    return $this->belongsTo(ShippingOffer::class, 'accepted_offer_id');
+}
+
+/**
+ * Check if this shipment request has any offers.
+ */
+public function hasOffers()
+{
+    return $this->offers_count > 0;
+}
+
+/**
+ * Check if this shipment request has an accepted offer.
+ */
+public function hasAcceptedOffer()
+{
+    return $this->accepted_offer_id !== null;
+}
 }

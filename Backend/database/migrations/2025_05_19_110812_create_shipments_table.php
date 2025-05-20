@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('shipments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('shipment_request_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('shippig_company_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('shipping_company_id')->constrained()->cascadeOnDelete();
             $table->string('tracking_code')->nullable();
             $table->tinyInteger('total_weight')->nullable();
             $table->tinyInteger('total_volume')->nullable();
