@@ -7,6 +7,7 @@ use App\Enums\ShipmentRequestEnum;
 use App\Enums\ShippingType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ShipmentRequest extends Model
 {
@@ -332,6 +333,11 @@ class ShipmentRequest extends Model
         return $this->hasOne(ShippingOffer::class)
             ->where('shipping_company_id', auth('shipping')->id())
             ->where('status', '!=', RequestStatus::Rejected->value);
+    }
+
+    public function clarifications(): HasMany
+    {
+        return $this->hasMany(Clarification::class);
     }
 
 
