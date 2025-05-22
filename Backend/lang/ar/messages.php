@@ -54,7 +54,11 @@ return [
     'offers_fetch_failed'       => 'فشل في جلب العروض',
     'unauthorized_offer_access' => 'غير مصرح لك بالوصول إلى هذا العرض.',
     'offer_already_exists'      => 'لا يمكنك إنشاء عرض لنفس الطلب أكثر من مرة، إلا إذا تم رفضه.',
-    
+    ##################################################Clarifications#####################################################
+    'clarification_created'     => 'تم إرسال طلب التوضيح بنجاح.',
+    'clarification_answered'    => 'تمت الإجابة على التوضيح بنجاح.',
+    'clarification_not_found'   => 'لم يتم العثور على التوضيح.',
+
     // المصادقة
     'login_success' => 'تم تسجيل الدخول بنجاح',
     'login_failed' => 'فشل في تسجيل الدخول',
@@ -306,6 +310,8 @@ return [
     'status_cancelled' => 'ملغي',
     'status_in_progress' => 'قيد التنفيذ',
     'status_completed' => 'مكتمل',
+    'status_answered' => 'تمت الإجابة',
+
 
     // Shipment Messages
     'shipment_request_created' => 'تم إنشاء طلب الشحن بنجاح',
