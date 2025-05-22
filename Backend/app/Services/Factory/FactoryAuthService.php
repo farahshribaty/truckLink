@@ -26,6 +26,7 @@ use Illuminate\Http\JsonResponse;
 use App\Enums\FileType;
 use App\Enums\AccountStatus;
 use App\Enums\RequestStatus;
+use Illuminate\Support\Facades\Auth;
 
 class FactoryAuthService
 {
@@ -1175,12 +1176,23 @@ public function addFactoryAddress(FactoryUser $user, array $addressData): JsonRe
         $factory = $user->factory;
         $addressData['factory_id'] = $factory->id;
         
-        // Set all existing addresses as non-main
-        FactoryAddress::where('factory_id', $factory->id)
-            ->update(['is_main' => false]);
+        // Check if this is the first address (should be main by default)
+        $existingAddressCount = FactoryAddress::where('factory_id', $factory->id)->count();
         
-        // Always set new address as main, regardless of what was sent in the request
-        $addressData['is_main'] = true;
+        // If this is the first address, set it as main automatically
+        if ($existingAddressCount === 0) {
+            $addressData['is_main'] = true;
+        }
+        // If user wants to make this address main, switch from the current main
+        elseif (isset($addressData['is_main']) && $addressData['is_main']) {
+            // Set all existing addresses to non-main
+            FactoryAddress::where('factory_id', $factory->id)
+                ->update(['is_main' => false]);
+        }
+        // For all other cases, default to false
+        else {
+            $addressData['is_main'] = false;
+        }
         
         $address = FactoryAddress::create($addressData);
         
@@ -1188,7 +1200,7 @@ public function addFactoryAddress(FactoryUser $user, array $addressData): JsonRe
         
         return ResponseHelper::success(
             __('messages.address_added'),
-            ['address' => new FactoryAddressResource($address)]
+            ['address' => new FactoryAddressResource($address->fresh(['city']))]
         );
     } catch (Exception $e) {
         DB::rollBack();
@@ -1233,9 +1245,25 @@ public function updateFactoryAddress(FactoryUser $user, int $addressId, array $a
             return ResponseHelper::error(__('messages.address_not_found'));
         }
         
-        // Remove is_main from addressData if it exists, to prevent changing the main status
+        // Handle is_main switching logic:
         if (isset($addressData['is_main'])) {
-            unset($addressData['is_main']);
+            // PREVENT changing from true to false
+            if ($address->is_main && !$addressData['is_main']) {
+                DB::rollBack();
+                return ResponseHelper::error(
+                    __('messages.cannot_remove_main_status'),
+                    null,
+                    ['error_type' => 'cannot_remove_main_status']
+                );
+            }
+            
+            // ALLOW switching from false to true
+            if (!$address->is_main && $addressData['is_main']) {
+                // Set all other addresses to non-main
+                FactoryAddress::where('factory_id', $factory->id)
+                    ->where('id', '!=', $addressId)
+                    ->update(['is_main' => false]);
+            }
         }
         
         $address->update($addressData);
@@ -1244,7 +1272,7 @@ public function updateFactoryAddress(FactoryUser $user, int $addressId, array $a
         
         return ResponseHelper::success(
             __('messages.address_updated'),
-            ['address' => new FactoryAddressResource($address)]
+            ['address' => new FactoryAddressResource($address->fresh(['city']))]
         );
     } catch (Exception $e) {
         DB::rollBack();
@@ -1258,7 +1286,71 @@ public function updateFactoryAddress(FactoryUser $user, int $addressId, array $a
         return ResponseHelper::error(__('messages.address_update_failed'));
     }
 }
-    
+/**
+ * Set an address as the main address (switch logic only).
+ *
+ * @param FactoryUser $user
+ * @param int $addressId
+ * @return JsonResponse
+ */
+public function setAsMainAddress(FactoryUser $user, int $addressId): JsonResponse
+{
+    try {
+        DB::beginTransaction();
+        
+        // Check if user has a factory
+        if (!$user->factory) {
+            DB::rollBack();
+            return ResponseHelper::error(__('messages.no_factory_associated'));
+        }
+        
+        $factory = $user->factory;
+        
+        $address = FactoryAddress::where('id', $addressId)
+            ->where('factory_id', $factory->id)
+            ->first();
+            
+        if (!$address) {
+            DB::rollBack();
+            return ResponseHelper::error(__('messages.address_not_found'));
+        }
+        
+        // Check if this address is already main
+        if ($address->is_main) {
+            DB::rollBack();
+            return ResponseHelper::error(
+                __('messages.address_already_main'),
+                null,
+                ['error_type' => 'address_already_main']
+            );
+        }
+        
+        // Switch: Set all other addresses to non-main and this one to main
+        FactoryAddress::where('factory_id', $factory->id)
+            ->where('id', '!=', $addressId)
+            ->update(['is_main' => false]);
+            
+        $address->is_main = true;
+        $address->save();
+        
+        DB::commit();
+        
+        return ResponseHelper::success(
+            __('messages.address_set_as_main'),
+            ['address' => new FactoryAddressResource($address->fresh(['city']))]
+        );
+    } catch (Exception $e) {
+        DB::rollBack();
+        Log::error('Error setting address as main: ' . $e->getMessage(), [
+            'user_id' => $user->id,
+            'factory_id' => $user->factory->id ?? null,
+            'address_id' => $addressId,
+            'trace' => $e->getTraceAsString()
+        ]);
+        
+        return ResponseHelper::error(__('messages.address_set_as_main_failed'));
+    }
+}
     /**
      * Delete a factory address.
      *

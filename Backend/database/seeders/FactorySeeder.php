@@ -3,12 +3,14 @@
 namespace Database\Seeders;
 
 use App\Enums\AccountStatus;
+use App\Enums\RequestStatus;
 use App\Models\FactoryUser;
 use App\Models\Factory;
 use App\Models\City;
 use App\Models\FactoryAddress;
 use App\Enums\FileType;
 use App\Models\FactoryFile;
+use App\Models\VerificationRequest;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\File;
@@ -82,8 +84,11 @@ class FactorySeeder extends Seeder
             'is_main' => true,
         ]);
         
-        // Create a sample commercial record file
-        $this->createSampleCommercialRecord($user);
+        // Create a sample commercial record image
+        $this->createSampleCommercialRecordImage($user);
+        
+        // Create verification request with Accepted status
+        $this->createVerificationRequest($factory->id, RequestStatus::Accepted->value, false, Carbon::now()->subMonths(5));
         
         // Create employees
         $this->createEmployeesForFactory($factory->id, AccountStatus::VERIFIED->value, 2, 'verified');
@@ -141,8 +146,11 @@ class FactorySeeder extends Seeder
             'is_main' => true,
         ]);
         
-        // Create a sample commercial record file
-        $this->createSampleCommercialRecord($user);
+        // Create a sample commercial record image
+        $this->createSampleCommercialRecordImage($user);
+        
+        // Create verification request with Pending status
+        $this->createVerificationRequest($factory->id, RequestStatus::Pending->value, false, Carbon::now()->subWeeks(1));
         
         // Create employees
         $this->createEmployeesForFactory($factory->id, AccountStatus::PENDING->value, 2, 'pending');
@@ -201,6 +209,13 @@ class FactorySeeder extends Seeder
             'is_main' => true,
         ]);
         
+        // Create a sample commercial record image
+        $this->createSampleCommercialRecordImage($user);
+        
+        // Create verification request with Rejected status
+        $this->createVerificationRequest($factory->id, RequestStatus::Rejected->value, false, Carbon::now()->subMonths(8), 
+            Carbon::now()->subMonths(7), 'Violation of platform terms and conditions');
+        
         $this->command->info('Blocked factory created successfully.');
     }
     
@@ -254,8 +269,11 @@ class FactorySeeder extends Seeder
             'is_main' => true,
         ]);
         
-        // Create a sample commercial record file
-        $this->createSampleCommercialRecord($user);
+        // Create a sample commercial record image
+        $this->createSampleCommercialRecordImage($user);
+        
+        // Create verification request with Pending status (appropriate for an ACTIVE user)
+        $this->createVerificationRequest($factory->id, RequestStatus::Pending->value, false, Carbon::now()->subMonths(1));
         
         // Create employees
         $this->createEmployeesForFactory($factory->id, AccountStatus::ACTIVE->value, 2, 'active');
@@ -264,37 +282,81 @@ class FactorySeeder extends Seeder
     }
     
     /**
-     * Create a sample commercial record file for a factory user.
+     * Create a sample commercial record image for a factory user.
      *
      * @param FactoryUser $user
      */
-    private function createSampleCommercialRecord(FactoryUser $user): void
+    private function createSampleCommercialRecordImage(FactoryUser $user): void
     {
-        // Create a sample PDF file
-        $samplePdfPath = storage_path('app/temp');
-        if (!File::exists($samplePdfPath)) {
-            File::makeDirectory($samplePdfPath, 0755, true);
+        // Create a sample JPEG image
+        $sampleImagePath = storage_path('app/temp');
+        if (!File::exists($sampleImagePath)) {
+            File::makeDirectory($sampleImagePath, 0755, true);
         }
         
-        $filePath = $samplePdfPath . '/sample_commercial_record.pdf';
+        $filePath = $sampleImagePath . '/sample_commercial_record.jpg';
         
-        // Create a simple PDF content if it doesn't exist
+        // Create a simple JPEG image if it doesn't exist
         if (!File::exists($filePath)) {
-            $pdfContent = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Resources<<>>/Contents 4 0 R/Parent 2 0 R>>endobj 4 0 obj<</Length 51>>stream\nBT /F1 12 Tf 100 700 Td (Commercial Record) Tj ET\nendstream\nendobj\ntrailer<</Size 5/Root 1 0 R>>\n%%EOF";
-            File::put($filePath, $pdfContent);
+            // Create a very simple image
+            $image = imagecreate(600, 400);
+            $backgroundColor = imagecolorallocate($image, 255, 255, 255);
+            $textColor = imagecolorallocate($image, 0, 0, 0);
+            imagestring($image, 5, 150, 150, 'Commercial Record', $textColor);
+            imagestring($image, 3, 150, 180, 'Factory ID: ' . $user->id, $textColor);
+            imagestring($image, 3, 150, 200, 'Date: ' . date('Y-m-d'), $textColor);
+            
+            // Save the image
+            imagejpeg($image, $filePath, 90);
+            imagedestroy($image);
         }
         
         // Create an uploaded file from the sample
         $file = new UploadedFile(
             $filePath,
-            'commercial_record.pdf',
-            'application/pdf',
+            'commercial_record.jpg',
+            'image/jpeg',
             null,
             true
         );
         
         // Store the file using the FactoryFile model
         FactoryFile::storeFile($user->id, FileType::Commercial_Register->value, $file);
+    }
+    
+    /**
+     * Create a verification request for a factory.
+     *
+     * @param int $factoryId
+     * @param int $status RequestStatus enum value
+     * @param bool $isUpdate
+     * @param Carbon|null $submittedAt
+     * @param Carbon|null $processedAt
+     * @param string|null $adminNotes
+     * @return VerificationRequest
+     */
+    private function createVerificationRequest(
+        int $factoryId, 
+        int $status, 
+        bool $isUpdate = false,
+        ?Carbon $submittedAt = null,
+        ?Carbon $processedAt = null,
+        ?string $adminNotes = null
+    ): VerificationRequest {
+        $verificationRequest = new VerificationRequest();
+        $verificationRequest->factory_id = $factoryId;
+        $verificationRequest->status = $status;
+        $verificationRequest->is_update = $isUpdate;
+        $verificationRequest->submitted_at = $submittedAt ?? now();
+        
+        // Only set processed_at for Accepted or Rejected status
+        if (in_array($status, [RequestStatus::Accepted->value, RequestStatus::Rejected->value])) {
+            $verificationRequest->processed_at = $processedAt ?? now();
+            $verificationRequest->admin_notes = $adminNotes;
+        }
+        
+        $verificationRequest->save();
+        return $verificationRequest;
     }
     
     /**

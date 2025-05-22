@@ -484,7 +484,10 @@ return [
 'factory_public_details_fetch_failed' => 'Failed to fetch factory details',
 'factories_list_fetched' => 'Factories list fetched successfully',
 'factories_list_fetch_failed' => 'Failed to fetch factories list',
-
+'cannot_remove_main_status' => 'Cannot remove main status from an address. Use switch to another address instead.',
+'address_already_main' => 'This address is already set as the main address.',
+'cannot_set_main_to_false' => 'Cannot set main address to false. Only switching to true is allowed.',
+'address_set_as_main' => 'Address has been set as the main address successfully.',
 'commercial_register_updated' => 'Commercial Register has been updated successfully',
 'wait_for_verification' => 'Your Commercial Register has been uploaded and your account is under review by administration',
 ];

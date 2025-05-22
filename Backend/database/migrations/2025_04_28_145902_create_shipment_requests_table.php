@@ -28,6 +28,11 @@ return new class extends Migration
             $table->decimal('receiver_longitude', 11, 8);
             $table->text('receiver_address')->nullable();
             $table->tinyInteger('status')->default(0); // 0: Pending, 1: Accepted, 2: Rejected
+            
+            // Offer tracking fields
+            $table->unsignedInteger('offers_count')->default(0);
+            $table->foreignId('accepted_offer_id')->nullable();
+            
             $table->timestamps();
             
             // Indexes for improved query performance
@@ -37,6 +42,7 @@ return new class extends Migration
             $table->index('is_express');
             $table->index('status');
             $table->index('receiver_city_id');
+            $table->index('accepted_offer_id');
         });
     }
 
