@@ -54,6 +54,7 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
         Route::delete('/{addressId}', [FactoryAuthController::class, 'deleteAddress']);
         Route::get('/show-my-address', [FactoryAuthController::class, 'index']);
         Route::get('/show/{id}', [FactoryAuthController::class, 'show']);
+        Route::post('/{addressId}/set-as-main', [FactoryAuthController::class, 'setAsMainAddress']);
     });
     
 

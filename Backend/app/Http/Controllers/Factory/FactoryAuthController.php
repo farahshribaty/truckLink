@@ -200,7 +200,23 @@ class FactoryAuthController extends Controller
         $user = Auth::guard('factory')->user();
         return $this->factoryAuthService->updateFactoryAddress($user, $addressId, $request->validated());
     }
+    /**
+ * Set an address as the main address.
+ *
+ * @param int $addressId
+ * @return JsonResponse
+ */
+public function setAsMainAddress(int $addressId): JsonResponse
+{
+    $user = Auth::guard('factory')->user();
     
+    // Check if user has a factory
+    if (!$user->factory) {
+        return ResponseHelper::error('messages.no_factory_associated', null, ['error_type' => 'no_factory_associated'], 403);
+    }
+    
+    return $this->factoryAuthService->setAsMainAddress($user, $addressId);
+}
     /**
      * Delete an address.
      */

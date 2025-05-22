@@ -173,7 +173,18 @@ return [
     'address_deletion_failed' => 'فشل في حذف العنوان',
     'factory_addresses_fetched' => 'تم جلب عناوين المصنع بنجاح',
     'factory_addresses_fetch_failed' => 'فشل في جلب عناوين المصنع',
+    'cannot_remove_main_status' => 'لا يمكن إزالة صفة العنوان الرئيسي. استخدم التبديل إلى عنوان آخر بدلاً من ذلك.',
+    'address_already_main' => 'هذا العنوان محدد بالفعل كعنوان رئيسي.',
+    'cannot_set_main_to_false' => 'لا يمكن تغيير العنوان الرئيسي إلى غير رئيسي. يُسمح فقط بالتبديل إلى رئيسي.',
+    'address_set_as_main' => 'تم تعيين العنوان كعنوان رئيسي بنجاح.',
+    'address_set_as_main_failed' => 'فشل في تعيين العنوان كعنوان رئيسي.',
     
+
+    'address_not_found' => 'العنوان غير موجود.',
+
+    'address_fetched_successfully' => 'تم جلب العنوان بنجاح.',
+    'address_fetch_failed' => 'فشل في جلب العنوان.',
+
     // Employee management
     'employee_created' => 'تم إنشاء حساب الموظف بنجاح',
     'employee_creation_failed' => 'فشل في إنشاء حساب الموظف',

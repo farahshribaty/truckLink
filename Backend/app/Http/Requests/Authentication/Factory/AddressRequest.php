@@ -29,7 +29,21 @@ class AddressRequest extends FormRequest
             'latitude' => ['required', 'numeric'],
             'longitude' => ['required', 'numeric'],
             'address' => ['required', 'string', 'max:255'],
+            'is_main' => ['sometimes', 'boolean'], // Only true allowed for switching
         ];
+    }
+
+    /**
+     * Configure the validator instance.
+     */
+    public function withValidator($validator)
+    {
+        $validator->after(function ($validator) {
+            // If updating and trying to set is_main to false, add validation error
+            if ($this->route('addressId') && isset($this->is_main) && !$this->is_main) {
+                $validator->errors()->add('is_main', __('messages.cannot_set_main_to_false'));
+            }
+        });
     }
 
     /**
@@ -50,6 +64,7 @@ class AddressRequest extends FormRequest
             'address.required' => __('messages.address_required'),
             'address.string' => __('messages.address_must_be_string'),
             'address.max' => __('messages.address_too_long'),
+            'is_main.boolean' => __('messages.is_main_must_be_boolean'),
         ];
     }
 }
