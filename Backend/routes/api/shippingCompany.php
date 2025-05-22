@@ -2,6 +2,7 @@
 
 namespace api;
 
+use App\Http\Controllers\ClarificationController;
 use App\Http\Controllers\ShippingCompany\AuthController;
 use App\Http\Controllers\ShippingCompany\BranchesController;
 use App\Http\Controllers\ShippingCompany\ShippingOfferController;
@@ -31,7 +32,13 @@ Route::prefix('shipping-company')->group(function () {
             Route::post('{shippingOffer}', [ShippingOfferController::class, 'update']);
             Route::delete('{shippingOffer}', [ShippingOfferController::class, 'destroy']);
         });
-
+        Route::prefix('clarifications')->group(function () {
+            Route::get('/', [ClarificationController::class, 'index']);
+            Route::post('request', [ClarificationController::class, 'store']);
+            Route::get('{id}', [ClarificationController::class, 'show']); 
+            Route::get('answers/{id}', [ClarificationController::class, 'getByShipmentRequestId']);
+        });
+        
         Route::prefix('branches')->group(function () {
             Route::get('', [BranchesController::class , 'index']);
             Route::get('{id}', [BranchesController::class , 'show']);
@@ -43,5 +50,8 @@ Route::prefix('shipping-company')->group(function () {
 
     Route::middleware('auth:api')->group(function () { 
         Route::get('public-profile/{id}', [AuthController::class, 'publicProfile']);
+        
+        
     });
+
 }); 

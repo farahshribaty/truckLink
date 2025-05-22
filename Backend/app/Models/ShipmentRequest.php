@@ -7,6 +7,7 @@ use App\Enums\ShipmentRequestEnum;
 use App\Enums\ShippingType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ShipmentRequest extends Model
 {
@@ -329,35 +330,42 @@ class ShipmentRequest extends Model
             ->where('status', '!=', RequestStatus::Rejected->value);
     }
 
-/**
- * Get all offers for this shipment request.
- */
-public function offers()
-{
-    return $this->hasMany(ShippingOffer::class);
-}
+    /**
+     * Get all offers for this shipment request.
+     */
+    public function offers()
+    {
+        return $this->hasMany(ShippingOffer::class);
+    }
 
-/**
- * Get the accepted offer for this shipment request.
- */
-public function acceptedOffer()
-{
-    return $this->belongsTo(ShippingOffer::class, 'accepted_offer_id');
-}
+    /**
+     * Get the accepted offer for this shipment request.
+     */
+    public function acceptedOffer()
+    {
+        return $this->belongsTo(ShippingOffer::class, 'accepted_offer_id');
+    }
 
-/**
- * Check if this shipment request has any offers.
- */
-public function hasOffers()
-{
-    return $this->offers_count > 0;
-}
+    /**
+     * Check if this shipment request has any offers.
+     */
+    public function hasOffers()
+    {
+        return $this->offers_count > 0;
+    }
 
-/**
- * Check if this shipment request has an accepted offer.
- */
-public function hasAcceptedOffer()
-{
-    return $this->accepted_offer_id !== null;
-}
+    /**
+     * Check if this shipment request has an accepted offer.
+     */
+    public function hasAcceptedOffer()
+    {
+        return $this->accepted_offer_id !== null;
+    }
+        
+    public function clarifications(): HasMany
+    {
+        return $this->hasMany(Clarification::class);
+    }
+
+
 }

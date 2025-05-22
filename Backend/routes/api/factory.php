@@ -8,6 +8,7 @@ use App\Http\Controllers\Factory\TransferredMaterialController;
 use App\Http\Controllers\Factory\FactoryProfileController;
 use App\Http\Controllers\Factory\FactoryOfferController;
 use App\Http\Controllers\CityController;
+use App\Http\Controllers\ClarificationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -80,6 +81,14 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
         Route::get('/{id}', [ShipmentRequestController::class, 'show'])->name('shipment-requests.show');
         Route::post('/{id}', [ShipmentRequestController::class, 'update'])->name('shipment-requests.update');
         Route::delete('/{id}', [ShipmentRequestController::class, 'destroy'])->name('shipment-requests.destroy');
+    });
+
+    Route::prefix('clarifications')->group(function () {
+        Route::get('answers/{id}', [ClarificationController::class, 'getByShipmentRequestId']);
+        Route::post('{id}/answer', [ClarificationController::class, 'answer']);
+        Route::get('/', [ClarificationController::class, 'index']);
+        Route::get('{id}', [ClarificationController::class, 'show']);            
+
     });
 
     // Employee management
