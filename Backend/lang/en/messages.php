@@ -78,7 +78,11 @@ return [
   'offers_fetch_failed'             => 'Failed to fetch offers', 
   'unauthorized_offer_access'       => 'You are not authorized to access this shipping offer.',
   'offer_already_exists'            => 'You can make an offer for the same shipment request only once, unless it is rejected.',
-  
+#################################################Clarifications#####################################################
+  'clarification_created'           => 'Clarification request has been sent successfully.',
+  'clarification_answered'          => 'The clarification has been answered successfully.',
+  'clarification_not_found'         => 'Clarification not found.',
+
   // Admin Management
   'super_admin_created' => 'Super admin created successfully',
   'super_admin_creation_failed' => 'Failed to create super admin',
@@ -361,6 +365,8 @@ return [
   'status_cancelled' => 'Cancelled',
   'status_in_progress' => 'In Progress',
   'status_completed' => 'Completed',
+  'status_answered' => 'Answered',
+
 
   // Shipment Messages
   'shipment_request_created' => 'Shipment request created successfully.',
