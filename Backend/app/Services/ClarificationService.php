@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\ClarificationStatus;
+use App\Models\Clarification;
+use Illuminate\Auth\Access\AuthorizationException;
+
+class ClarificationService
+{
+    public function create(array $data)
+    {
+        $clarification = Clarification::create($data);
+        return $clarification->fresh();
+    }
+
+    public function answer(int $id, string $answer)
+    {
+        if(!auth()->guard('factory')->check())
+        {
+            throw new AuthorizationException(__('messages.unauthorized'));
+        }
+        $clarification = Clarification::findOrFail($id);
+
+        $clarification->update([
+            'answer' => $answer,
+            'status' => ClarificationStatus::Answered->value,
+            'answered_at' => now(),
+        ]);
+
+        return $clarification;
+    }
+
+    public function getAllForCompany($companyId)
+    {
+        return Clarification::where('shipping_company_id', $companyId)->get();
+    }
+
+    public function getById(int $id)
+    {
+        $clarification = Clarification::findOrFail($id);
+        if (auth()->user()?->shippingCompany &&$clarification->shipping_company_id !== auth()->user()->shippingCompany->id) {
+            throw new AuthorizationException(__('messages.unauthorized'));
+        }
+    
+        return $clarification;
+    }
+
+    public function getByshipmentRequestId($id){
+        return $id->clarifications;
+        // dd($id->clarifications);
+    }
+}
