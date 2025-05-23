@@ -16,7 +16,7 @@ class FactoryOfferService
     {
         $query = ShippingOffer::whereHas('shipmentRequest', function ($q) use ($factoryId) {
             $q->where('factory_id', $factoryId);
-        })->with(['shipmentRequest']);
+        })->with(['shipmentRequest' , 'shippingCompany.branches']);
 
         return $filter->apply($query)->paginate($filter->perPage());
     }
@@ -28,7 +28,7 @@ class FactoryOfferService
             ->firstOrFail();
 
         $query = ShippingOffer::where('shipment_request_id', $requestId)
-            ->with(['shippingCompany']);
+            ->with(['shippingCompany.branches']);
 
         return $filter->apply($query)->paginate($filter->perPage());
     }
