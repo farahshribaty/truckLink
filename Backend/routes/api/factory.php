@@ -9,6 +9,7 @@ use App\Http\Controllers\Factory\FactoryProfileController;
 use App\Http\Controllers\Factory\FactoryOfferController;
 use App\Http\Controllers\CityController;
 use App\Http\Controllers\ClarificationController;
+use App\Http\Controllers\Factory\ShipmentController;
 
 /*
 |--------------------------------------------------------------------------
@@ -88,6 +89,13 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
         Route::post('{id}/answer', [ClarificationController::class, 'answer']);
         Route::get('/', [ClarificationController::class, 'index']);
         Route::get('{id}', [ClarificationController::class, 'show']);            
+
+    });
+    Route::prefix('shipments')->group(function () {
+        Route::get('',[ShipmentController::class, 'index']);
+        Route::get('{id}',[ShipmentController::class, 'show']);
+        Route::post('store',[ShipmentController::class, 'store']);
+        Route::get('from-company/{companyId}',[ShipmentController::class, 'shipmentsFromCompany']);
 
     });
 

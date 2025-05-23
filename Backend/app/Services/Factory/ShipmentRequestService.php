@@ -505,17 +505,8 @@ public function getAll(FactoryUser $user, array $filters = []): JsonResponse
         
         // Return response with resources
         return ResponseHelper::success(
-            'messages.shipment_requests_fetched_successfully',
-            [
-                'data' => ShipmentRequestResource::collection($shipmentRequests),
-                'pagination' => [
-                    'total' => $shipmentRequests->total(),
-                    'per_page' => $shipmentRequests->perPage(),
-                    'current_page' => $shipmentRequests->currentPage(),
-                    'last_page' => $shipmentRequests->lastPage(),
-                ]
-            ]
-        );
+            'messages.shipment_requests_fetched_successfully', ShipmentRequestResource::collection($shipmentRequests)->resource);
+            
     } catch (Exception $e) {
         Log::error('Error fetching shipment requests: ' . $e->getMessage(), [
             'trace' => $e->getTraceAsString()
