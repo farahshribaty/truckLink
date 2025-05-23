@@ -1638,7 +1638,7 @@ public function setAsMainAddress(FactoryUser $user, int $addressId): JsonRespons
      * @param FactoryUser $admin Admin user
      * @return JsonResponse
      */
-    public function getEmployees(FactoryUser $admin): JsonResponse
+    public function getEmployees(FactoryUser $admin , $request): JsonResponse
     {
         try {
             // Verify admin is a factory admin
@@ -1648,20 +1648,11 @@ public function setAsMainAddress(FactoryUser $user, int $addressId): JsonRespons
             
             $employees = FactoryUser::where('factory_id', $admin->factory->id)
                 ->where('is_admin', false)
-                ->get();
+                ->paginate($request->perPage ?? 5);
                 
-            return ResponseHelper::success(
-                __('messages.employees_fetched'), 
-                ['employees' => FactoryUserResource::collection($employees)]
-            );
-        } catch (Exception $e) {
-            Log::error("Error fetching employees: " . $e->getMessage(), [
-                'admin_id' => $admin->id,
-                'factory_id' => $admin->factory->id ?? null,
-                'trace' => $e->getTraceAsString()
-            ]);
-            
-            return ResponseHelper::error(__('messages.employees_fetch_failed'));
+            return ResponseHelper::success('messages.employees_fetched', FactoryUserResource::collection($employees)->resource);
+        } catch (Exception $e) {           
+            return ResponseHelper::error('messages.employees_fetch_failed', errors: $e->getMessage());
         }
     }
 

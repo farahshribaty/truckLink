@@ -298,10 +298,10 @@ public function setAsMainAddress(int $addressId): JsonResponse
     /**
      * Get all employees for factory.
      */
-    public function getEmployees(): JsonResponse
+    public function getEmployees(Request $request): JsonResponse
     {
         $admin = Auth::guard('factory')->user();
-        return $this->factoryAuthService->getEmployees($admin);
+        return $this->factoryAuthService->getEmployees($admin , $request);
     }
     
     /**
