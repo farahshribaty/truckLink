@@ -69,7 +69,8 @@ return [
   'offer_created'                   => 'Offer created successfully',
   'offer_updated'                   => 'Offer updated successfully',
   'offer_deleted'                   => 'Offer deleted successfully',
-  'branches_fetched'                => 'Branches fetched successfully', 
+  'offers_fetched'                  => 'Offers fetched successfully', 
+  'offer_fetched'                   => 'Offer fetched successfully', 
   'offer_locked'                    => 'You cannot modify or delete this offer because it has already been processed',
   'offer_not_found'                 => 'Shipping offer not found.',
   'offer_creation_failed'           => 'Failed to create offer',
@@ -78,11 +79,26 @@ return [
   'offers_fetch_failed'             => 'Failed to fetch offers', 
   'unauthorized_offer_access'       => 'You are not authorized to access this shipping offer.',
   'offer_already_exists'            => 'You can make an offer for the same shipment request only once, unless it is rejected.',
+  'offer_accepted'                  => 'offer is accepted',
+  'offer_accepted_and_order_created'=> 'offer is accepted and the shipment is created',
+  'offer_rejected'                  => 'offer is rejected',
+  'offer_acceptance_failed'         => 'failed to accept offer',
+  'offer_rejection_failed'          => 'failed to reject offer',
+
+  "offer_already_rejected"          => "This offer is already rejected.",
+  "offer_already_accepted"          => "This offer is already accepted.",
+  "offer_cannot_be_accepted_after_rejection" => "You can't accept an offer after it has been rejected.",
+  "offer_cannot_be_rejected_after_acceptance" => "You can't reject an offer after it has been accepted.",
+
 #################################################Clarifications#####################################################
   'clarification_created'           => 'Clarification request has been sent successfully.',
   'clarification_answered'          => 'The clarification has been answered successfully.',
   'clarification_not_found'         => 'Clarification not found.',
 
+#################################################Shipments#####################################################
+  'shipment_created'                => 'Shipment created successfully.',
+  'shipment_fetched'                => 'Shipment fetched successfully.',
+  'shipments_fetched'               => 'Shipments fetched successfully.',
   // Admin Management
   'super_admin_created' => 'Super admin created successfully',
   'super_admin_creation_failed' => 'Failed to create super admin',

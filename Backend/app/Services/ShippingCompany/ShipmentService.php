@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Services\ShippingCompany;
+
+use Exception;
+use App\Models\invoice;
+use App\Models\Shipment;
+use Illuminate\Http\Request;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+
+class ShipmentService
+{
+    public function create(array $data, int $companyId): Shipment
+    {
+        $data['shipping_company_id'] = $companyId;
+        $shipment = Shipment::create($data);
+
+        $acceptedOffer = $shipment->acceptedOffer()->first();
+        if (!$acceptedOffer) {
+            throw new Exception("No accepted offer found for this shipment.");
+        }
+        
+        $invoice['shipment_id'] = $shipment->id;
+        $invoice['factory_id'] = $shipment->shipmentRequest->factory_id;
+        $invoice['amount'] = $acceptedOffer->estimated_cost;
+        $invoice = invoice::create($invoice);
+
+        return $shipment->load('invoice');
+        
+    }
+
+    public function getAllForShippingCompany(int $companyId ,$request)
+    {
+        return Shipment::where('shipping_company_id', $companyId)
+                       ->with(['shipmentRequest'])
+                       ->latest()
+                       ->paginate($request->perPage ?? 5);
+    }
+
+    public function getOneForShippingCompany(int $shipmentId, int $companyId): Shipment
+    {
+        $shipment = Shipment::where('id', $shipmentId)
+            ->where('shipping_company_id', $companyId)
+            ->with(['shipmentRequest' , 'invoice'])
+            ->first();
+
+        if (!$shipment) {
+            throw new ModelNotFoundException('Shipment not found.');
+        }
+
+        return $shipment;
+    }
+    
+    public function getAllForFactory(int $factoryId, $request)
+    {
+        $shipment = Shipment::whereHas('shipmentRequest', function($q) use ($factoryId) {
+            $q->where('factory_id', $factoryId);
+        })->with('shipmentRequest')
+        ->paginate($request->query('per_page', 10));
+
+        if (!$shipment) {
+            throw new ModelNotFoundException('Shipment not found.');
+        }
+        return $shipment;
+    }
+
+    public function getOneForFactory(int $shipmentId, int $factoryId)
+    {
+        $shipment = Shipment::where('id', $shipmentId)
+            ->whereHas('shipmentRequest', function($q) use ($factoryId) {
+                $q->where('factory_id', $factoryId);
+        })->with('shipmentRequest' , 'invoice')
+        ->firstOrFail();
+
+        if (!$shipment) {
+            throw new ModelNotFoundException('Shipment not found.');
+        }
+        return $shipment;
+    }
+    
+    public function getShipmentsToFactory(int $companyId, int $factoryId, Request $request)
+    {
+        return Shipment::where('shipping_company_id', $companyId)
+            ->whereHas('shipmentRequest', function ($q) use ($factoryId) {
+                $q->where('factory_id', $factoryId);
+            })->with('shipmentRequest')
+            ->paginate($request->perPage ?? 5);
+    }
+
+    public function getShipmentsFromCompany(int $factoryId, int $companyId, Request $request)
+    {
+        return Shipment::where('shipping_company_id', $companyId)
+            ->whereHas('shipmentRequest', function ($q) use ($factoryId) {
+                $q->where('factory_id', $factoryId);
+            })->with('shipmentRequest')
+            ->paginate($request->perPage ?? 5);
+    }
+
+
+}
