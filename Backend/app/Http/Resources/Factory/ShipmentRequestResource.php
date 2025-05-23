@@ -26,7 +26,7 @@ class ShipmentRequestResource extends JsonResource
         $data = [
             'id' => $this->id,
             'factory_id' => $this->factory_id,
-            'factory_name' => $this->factory_name ?? null,
+            'factory_name' => $this->factory->factory_name ?? null,
             'shipping_type' => $this->shipping_type,
             'shipping_type_text' => ShippingType::getLabel($this->shipping_type),
             'is_express' => (bool)$this->is_express,

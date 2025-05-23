@@ -5,6 +5,7 @@ namespace api;
 use App\Http\Controllers\ClarificationController;
 use App\Http\Controllers\ShippingCompany\AuthController;
 use App\Http\Controllers\ShippingCompany\BranchesController;
+use App\Http\Controllers\ShippingCompany\EmployeeController;
 use App\Http\Controllers\ShippingCompany\ShipmentController;
 use App\Http\Controllers\ShippingCompany\ShippingOfferController;
 use App\Http\Controllers\TransferredMaterialController;
@@ -53,6 +54,15 @@ Route::prefix('shipping-company')->group(function () {
             Route::post('store', [BranchesController::class , 'store']);
             Route::post('update/{id}', [BranchesController::class , 'update'])->name('branches.update');
             Route::delete('{id}', [BranchesController::class , 'destroy']);
+        });
+
+        Route::prefix('employee')->group(function () {
+            Route::get('/', [EmployeeController::class, 'index']);
+            Route::get('/{id}', [EmployeeController::class, 'show']);
+            Route::post('/', [EmployeeController::class, 'store']);
+            Route::post('/{employeeId}', [EmployeeController::class, 'update'])->name('employee.update');
+            Route::delete('/{employeeId}', [EmployeeController::class, 'destroy']);
+            Route::post('/{employeeId}/{status}', [EmployeeController::class, 'changeStatus']);
         });
     });
 
