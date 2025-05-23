@@ -32,8 +32,8 @@ class ShipmentRequestResource extends JsonResource
             'is_express' => (bool)$this->is_express,
             'status' => $this->status,
             'status_text' => ShipmentRequestEnum::getLabel($this->status),
-            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
-            'updated_at' => $this->updated_at->format('Y-m-d H:i:s'),
+            'created_at' => $this->created_at->diffForHumans(),
+            'updated_at' => $this->updated_at->diffForHumans(),
             'customs_document_id' => $this->customs_document_id,
             'customs_document' => $this->getCustomsDocument(),
         ];
