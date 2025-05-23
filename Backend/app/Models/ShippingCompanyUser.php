@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\AccountStatus;
-use App\Notifications\CustomResetPassword;
 use App\Notifications\ShippingCompanyResetPassword;
 use Illuminate\Auth\Passwords\CanResetPassword;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,6 +11,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Passport\HasApiTokens;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ShippingCompanyUser extends Authenticatable
 {
@@ -139,6 +140,14 @@ class ShippingCompanyUser extends Authenticatable
         return static::where('phone', $phone)->first();
     }
 
-    
-    
+    public function employees() : HasMany
+    {
+        return $this->hasMany(ShippingCompanyUser::class , 'manager_id');
+    }
+
+    public function manager(): BelongsTo
+    {
+        return $this->belongsTo(ShippingCompanyUser::class, 'manager_id');
+    }
+
 }
