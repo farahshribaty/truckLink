@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Enums\ClarificationStatus;
 use App\Models\Clarification;
+use App\Models\ShipmentRequest;
 use Illuminate\Auth\Access\AuthorizationException;
+use Symfony\Component\Console\Input\Input;
 
 class ClarificationService
 {
@@ -31,9 +33,9 @@ class ClarificationService
         return $clarification;
     }
 
-    public function getAllForCompany($companyId)
+    public function getAllForCompany($companyId , $requets)
     {
-        return Clarification::where('shipping_company_id', $companyId)->get();
+        return Clarification::where('shipping_company_id', $companyId)->paginate($requets->perPage ?? 5);
     }
 
     public function getById(int $id)
@@ -46,8 +48,8 @@ class ClarificationService
         return $clarification;
     }
 
-    public function getByshipmentRequestId($id){
-        return $id->clarifications;
-        // dd($id->clarifications);
+    public function getByshipmentRequestId($shipmentRequest , $requets){
+        $clarifications = Clarification::where('shipment_request_id' , $shipmentRequest->id)->paginate($requets->perPage ?? 5);
+        return $clarifications;
     }
 }

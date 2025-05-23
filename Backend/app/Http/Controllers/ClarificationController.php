@@ -41,13 +41,13 @@ class ClarificationController extends Controller
         }
     }
 
-    public function index()
+    public function index(Request $request)
     {
         try {
             $companyId = auth()->user()->shippingCompany->id;
-            $clarifications = $this->service->getAllForCompany($companyId);
+            $clarifications = $this->service->getAllForCompany($companyId ,$request);
 
-            return ResponseHelper::success('messages.success', ClarificationResource::collection($clarifications));
+            return ResponseHelper::success('messages.success', ClarificationResource::collection($clarifications)->resource);
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.default_error', errors: $e->getMessage());
         }
@@ -64,9 +64,9 @@ class ClarificationController extends Controller
         }
     }
 
-    public function getByShipmentRequestId(Request $request ,ShipmentRequest $id){
+    public function getByShipmentRequestId(ShipmentRequest $id , Request $request){
         try {
-            $clarifications = $this->service->getByshipmentRequestId($id);
+            $clarifications = $this->service->getByshipmentRequestId($id , $request);
 
             return ResponseHelper::success('messages.success', ClarificationResource::collection($clarifications)->resource);
         } catch (\Exception $e) {

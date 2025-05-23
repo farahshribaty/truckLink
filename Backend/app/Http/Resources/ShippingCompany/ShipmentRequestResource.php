@@ -40,7 +40,7 @@ class ShipmentRequestResource extends JsonResource
     
                 'customs_document_url' => $this->customs_document_url,
                 'items' => ShipmentRequestItemResource::collection($this->whenLoaded('items')),
-                'created_at' => $this->created_at?->toDateTimeString(),
+                'created_at' => $this->created_at?->diffForHumans(),
     
                 'has_offer' => !is_null($this->currentCompanyOffer),
                 'offer' => $this->whenLoaded('currentCompanyOffer', function () {
