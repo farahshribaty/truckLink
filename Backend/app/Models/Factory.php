@@ -146,28 +146,33 @@ class Factory extends Model
     }
 
     /**
- * Get the verification requests for the factory.
- */
-public function verificationRequests()
-{
-    return $this->hasMany(VerificationRequest::class);
-}
+     * Get the verification requests for the factory.
+     */
+    public function verificationRequests()
+    {
+        return $this->hasMany(VerificationRequest::class);
+    }
 
-/**
- * Get the latest verification request for the factory.
- */
-public function latestVerificationRequest()
-{
-    return $this->hasOne(VerificationRequest::class)->latest();
-}
+    /**
+     * Get the latest verification request for the factory.
+     */
+    public function latestVerificationRequest()
+    {
+        return $this->hasOne(VerificationRequest::class)->latest();
+    }
 
-/**
- * Get the latest pending verification request.
- */
-public function pendingVerificationRequest()
-{
-    return $this->hasOne(VerificationRequest::class)
-        ->where('status', RequestStatus::Pending->value)
-        ->latest();
-}
+    /**
+     * Get the latest pending verification request.
+     */
+    public function pendingVerificationRequest()
+    {
+        return $this->hasOne(VerificationRequest::class)
+            ->where('status', RequestStatus::Pending->value)
+            ->latest();
+    }
+
+    public function invoice()
+    {
+        return $this->hasOne(Invoice::class);
+    }
 }

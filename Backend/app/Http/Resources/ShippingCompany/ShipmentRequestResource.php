@@ -32,8 +32,9 @@ class ShipmentRequestResource extends JsonResource
     
                 'factory' => [
                     'id' => $this->factory?->id,
-                    'name' => $this->factory?->name,
-                    'phone' => $this->factory?->phone,
+                    'name' => $this->factory?->factory_name,
+                    'user_name' => $this->factory?->user?->first_name . ' ' . $this->factory?->user?->last_name,
+                    'user_phone' => $this->factory?->user?->phone,
                 ],
                 'factory_address' => new FactoryAddressResource($this->factoryAddress),
     

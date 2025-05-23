@@ -123,7 +123,7 @@ class AuthService{
 
             $newRequest = VerificationRequest::create([
                 'company_id'   => $company->id,
-                'status'       => RequestStatus::getLabel(0),
+                'status'       => RequestStatus::Pending->value,
                 'submitted_at' => now(),
             ]);
             $user->update(['account_status' => AccountStatus::ACTIVE->value]);

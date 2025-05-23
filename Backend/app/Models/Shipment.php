@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\RequestStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +13,7 @@ class Shipment extends Model
 
     protected $fillable = [
         'shipment_request_id',
-        'shippig_company_id',
+        'shipping_company_id',
         'tracking_code',
         'total_weight',
         'total_volume',
@@ -33,5 +34,16 @@ class Shipment extends Model
     public function shippingCompany(): BelongsTo
     {
         return $this->belongsTo(ShippingCompany::class, 'shippig_company_id');
+    }
+
+    public function invoice()
+    {
+        return $this->hasOne(invoice::class , 'shipment_id');
+    }
+
+    public function acceptedOffer()
+    {
+        return $this->hasOne(ShippingOffer::class, 'shipment_request_id', 'shipment_request_id')
+                ->where('status', RequestStatus::Accepted->value);
     }
 }

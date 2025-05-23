@@ -2,9 +2,11 @@
 
 namespace App\Http\Resources\Factory;
 
-use App\Http\Resources\ShippingCompany\CompanyInfoResource;
 use Illuminate\Http\Request;
+use App\Enums\RequestStatus;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Http\Resources\ShippingCompany\CompanyInfoResource;
+use App\Http\Resources\ShippingCompany\InvoiceResource;
 
 class FactoryOfferResource extends JsonResource
 {
@@ -18,14 +20,12 @@ class FactoryOfferResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'shipping_company' => $this->when($this->relationLoaded('shippingCompany'), 
-                new CompanyInfoResource($this->shippingCompany)
-            ),
             'shipment_request_id' => $this->shipment_request_id,
+            'shipping_company_id' => $this->shipping_company_id,
             'estimated_cost' => $this->estimated_cost,
             'estimated_time' => $this->estimated_time,
             'status' => $this->status,
-            'status_text' => $this->getStatusText(),
+            'status_text' => RequestStatus::getLabel($this->status),
             'valid_until' => $this->valid_until,
             'notes' => $this->notes,
             'receiver_branch_ids' => $this->receiver_branch_ids,
@@ -33,21 +33,8 @@ class FactoryOfferResource extends JsonResource
             'created_at' => $this->created_at->format('Y-m-d H:i:s'),
             'updated_at' => $this->updated_at->format('Y-m-d H:i:s'),
             'is_expired' => $this->valid_until ? now()->gt($this->valid_until) : false,
+            'shipping_company' => CompanyInfoResource::make($this->whenLoaded('shippingCompany')),
+            'invoice' => InvoiceResource::make($this->whenLoaded('invoice')),
         ];
-    }
-
-    /**
-     * Get the text representation of the status.
-     *
-     * @return string
-     */
-    protected function getStatusText(): string
-    {
-        return match ($this->status) {
-            0 => 'pending',
-            1 => 'accepted',
-            2 => 'rejected',
-            default => 'unknown',
-        };
     }
 }
