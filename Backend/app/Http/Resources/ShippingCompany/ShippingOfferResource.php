@@ -20,7 +20,7 @@ class ShippingOfferResource extends JsonResource
             'notes' => $this->notes,
             'receiver_branch_ids' => $this->receiver_branch_ids,
             'delivery_branch_id' => $this->delivery_branch_id,
-            'created_at' => $this->created_at,
+            'created_at' => $this->created_at->diffForHumans(),
         ];
     }
 }

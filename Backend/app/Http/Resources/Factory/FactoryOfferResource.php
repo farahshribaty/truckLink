@@ -10,12 +10,7 @@ use App\Http\Resources\ShippingCompany\InvoiceResource;
 
 class FactoryOfferResource extends JsonResource
 {
-    /**
-     * Transform the resource into an array.
-     *
-     * @param  Request  $request
-     * @return array
-     */
+
     public function toArray(Request $request): array
     {
         return [
@@ -30,8 +25,8 @@ class FactoryOfferResource extends JsonResource
             'notes' => $this->notes,
             'receiver_branch_ids' => $this->receiver_branch_ids,
             'delivery_branch_id' => $this->delivery_branch_id,
-            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
-            'updated_at' => $this->updated_at->format('Y-m-d H:i:s'),
+            'created_at' => $this->created_at->diffForHumans(),
+            'updated_at' => $this->updated_at->diffForHumans(),
             'is_expired' => $this->valid_until ? now()->gt($this->valid_until) : false,
             'shipping_company' => CompanyInfoResource::make($this->whenLoaded('shippingCompany')),
             'invoice' => InvoiceResource::make($this->whenLoaded('invoice')),

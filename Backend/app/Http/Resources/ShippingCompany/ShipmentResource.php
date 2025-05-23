@@ -27,7 +27,7 @@ class ShipmentResource extends JsonResource
             'payment_status' => $this->payment_status,
             'shipment_status' => $this->shipment_status,
             'delivered_at' => $this->delivered_at,
-            'created_at' => $this->created_at,
+            'created_at' => $this->created_at->diffForHumans(),
             'shipment_request' => ShipmentRequestResource::make($this->whenLoaded('shipmentRequest'))->additional(['withDetails' => $this->withDetails]),
             'invoice' => InvoiceResource::make($this->whenLoaded('invoice')),
 

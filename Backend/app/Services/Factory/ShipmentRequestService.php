@@ -508,15 +508,7 @@ public function getAll(FactoryUser $user, array $filters = []): JsonResponse
             'messages.shipment_requests_fetched_successfully', ShipmentRequestResource::collection($shipmentRequests)->resource);
             
     } catch (Exception $e) {
-        Log::error('Error fetching shipment requests: ' . $e->getMessage(), [
-            'trace' => $e->getTraceAsString()
-        ]);
-        
-        return ResponseHelper::error(
-            'messages.shipment_requests_fetch_failed',
-            null,
-            ['error_type' => 'shipment_requests_fetch_failed', 'error' => $e->getMessage()]
-        );
+        return ResponseHelper::error('messages.shipment_requests_fetch_failed', errors: $e->getMessage());
     }
 }
     
@@ -554,28 +546,9 @@ public function getAll(FactoryUser $user, array $filters = []): JsonResponse
             $perPage = $filters['per_page'] ?? 15;
             $shipmentRequests = $query->latest()->paginate($perPage);
             
-            return ResponseHelper::success(
-                'messages.marketplace_requests_fetched_successfully',
-                [
-                    'data' => ShipmentRequestResource::collection($shipmentRequests),
-                    'pagination' => [
-                        'total' => $shipmentRequests->total(),
-                        'per_page' => $shipmentRequests->perPage(),
-                        'current_page' => $shipmentRequests->currentPage(),
-                        'last_page' => $shipmentRequests->lastPage(),
-                    ]
-                ]
-            );
+            return ResponseHelper::success('messages.marketplace_requests_fetched_successfully', ShipmentRequestResource::collection($shipmentRequests)->resource);
         } catch (Exception $e) {
-            Log::error('Error fetching marketplace requests: ' . $e->getMessage(), [
-                'trace' => $e->getTraceAsString()
-            ]);
-            
-            return ResponseHelper::error(
-                'messages.marketplace_requests_fetch_failed',
-                null,
-                ['error_type' => 'marketplace_requests_fetch_failed', 'error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.marketplace_requests_fetch_failed', errors: $e->getMessage());
         }
     }
     
