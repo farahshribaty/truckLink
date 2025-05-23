@@ -46,6 +46,8 @@ return [
     'offer_created'             => 'تم إنشاء العرض بنجاح',
     'offer_updated'             => 'تم تعديل العرض بنجاح',
     'offer_deleted'             => 'تم حذف العرض بنجاح',
+    'offers_fetched'            => 'تم جلب العروض بنجاح', 
+    'offer_fetched'             => 'تم جلب العرض بنجاح', 
     'offer_locked'              => 'لا يمكنك تعديل أو حذف هذا العرض لأنه تمت معالجته بالفعل',
     'offer_not_found'           => 'لم يتم العثور على العرض.',
     'offer_creation_failed'     => 'فشل في إنشاء العرض',
@@ -54,10 +56,29 @@ return [
     'offers_fetch_failed'       => 'فشل في جلب العروض',
     'unauthorized_offer_access' => 'غير مصرح لك بالوصول إلى هذا العرض.',
     'offer_already_exists'      => 'لا يمكنك إنشاء عرض لنفس الطلب أكثر من مرة، إلا إذا تم رفضه.',
+    'offer_accepted'            => 'تم قبول العرض',
+    'offer_rejected'            => 'تم رفض العرض',
+    'offer_acceptance_failed'   => 'فشل قبول المنتج',
+    'offer_rejection_failed'    => 'فشل رفض المنتج',
+
+    "offer_already_rejected"    => "هذا العرض مرفوض بالفعل.",
+    "offer_already_accepted"    => "هذا العرض تم قبوله بالفعل.",
+    "offer_cannot_be_accepted_after_rejection" => "لا يمكنك قبول عرض تم رفضه مسبقًا.",
+    "offer_cannot_be_rejected_after_acceptance" => "لا يمكنك رفض عرض تم قبوله مسبقًا.",
+
     ##################################################Clarifications#####################################################
     'clarification_created'     => 'تم إرسال طلب التوضيح بنجاح.',
     'clarification_answered'    => 'تمت الإجابة على التوضيح بنجاح.',
     'clarification_not_found'   => 'لم يتم العثور على التوضيح.',
+
+    ##################################################Shipments#####################################################
+    'shipment_created'          => 'تم إنشاء الشحنة بنجاح',
+    'shipment_fetched'          => 'تم جلب الشحنة بنجاح',
+    'shipments_fetched'         => 'تم جلب الشحنات بنجاح',
+    'shipment_creation_failed'  => 'فشل في إنشاء الشحنة',
+    'shipments_fetch_failed'    => 'فشل في جلب الشحنات',
+    'shipment_fetch_failed'     => 'فشل في جلب الشحنة',
+
 
     // المصادقة
     'login_success' => 'تم تسجيل الدخول بنجاح',

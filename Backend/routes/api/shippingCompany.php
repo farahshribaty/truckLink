@@ -5,6 +5,7 @@ namespace api;
 use App\Http\Controllers\ClarificationController;
 use App\Http\Controllers\ShippingCompany\AuthController;
 use App\Http\Controllers\ShippingCompany\BranchesController;
+use App\Http\Controllers\ShippingCompany\ShipmentController;
 use App\Http\Controllers\ShippingCompany\ShippingOfferController;
 use App\Http\Controllers\TransferredMaterialController;
 use Illuminate\Support\Facades\Route;
@@ -38,7 +39,14 @@ Route::prefix('shipping-company')->group(function () {
             Route::get('{id}', [ClarificationController::class, 'show']); 
             Route::get('answers/{id}', [ClarificationController::class, 'getByShipmentRequestId']);
         });
-        
+
+        Route::prefix('shipments')->group(function () {
+            Route::get('', [ShipmentController::class, 'index']);
+            Route::get('{id}', [ShipmentController::class, 'show']);
+            Route::post('store', [ShipmentController::class, 'store']);
+            Route::get('to-factory/{factoryId}',[ShipmentController::class, 'shipmentsToFactory']);
+        });
+
         Route::prefix('branches')->group(function () {
             Route::get('', [BranchesController::class , 'index']);
             Route::get('{id}', [BranchesController::class , 'show']);

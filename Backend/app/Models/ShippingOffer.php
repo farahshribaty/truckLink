@@ -23,6 +23,8 @@ class ShippingOffer extends Model
         'status' => 'integer',
         'estimated_time' => 'datetime',
         'valid_until' => 'datetime',
+        'shipment_request_id' => 'integer',
+
     ];
 
     /**

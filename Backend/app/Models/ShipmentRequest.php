@@ -8,6 +8,7 @@ use App\Enums\ShippingType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ShipmentRequest extends Model
 {
@@ -367,5 +368,9 @@ class ShipmentRequest extends Model
         return $this->hasMany(Clarification::class);
     }
 
+    public function shipment(): HasOne
+    {
+        return $this->hasOne(Shipment::class ,'shipment_request_id');
+    }
 
 }
