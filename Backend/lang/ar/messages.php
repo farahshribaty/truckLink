@@ -219,6 +219,8 @@ return [
     'employee_deletion_failed' => 'فشل في حذف حساب الموظف',
     'employees_fetched' => 'تم جلب الموظفين بنجاح',
     'employees_fetch_failed' => 'فشل في جلب الموظفين',
+    'employee_fetched' => 'تم جلب الموظف بنجاح',
+    'employee_fetch_failed' => 'فشل في جلب الموظف',
     'employee_status_updated' => 'تم تحديث حالة الموظف بنجاح',
     'employee_status_update_failed' => 'فشل في تغيير حالة الموظف',
     'no_permission_update_employee' => 'ليس لديك صلاحية لتعديل بيانات الموظفين',
@@ -384,6 +386,8 @@ return [
 'account_status_ACTIVE' => 'نشط',
 'account_status_BLOCKED' => 'محظور',
 'account_status_REJECTED' => 'مرفوض',
+'account_status_SUSPENDED' => 'معلق',
+'account_status_DELETED' => 'محذوف',
 
 // حقول المستلم
 'receiver_address_required' => 'عنوان المستلم مطلوب',
