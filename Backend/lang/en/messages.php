@@ -204,6 +204,8 @@ return [
   'employee_deletion_failed' => 'Failed to delete employee account',
   'employees_fetched' => 'Employees fetched successfully',
   'employees_fetch_failed' => 'Failed to fetch employees',
+  'employee_fetched' => 'Employee fetched successfully',
+  'employee_fetch_failed' => 'Failed to fetch employee',
   'employee_status_updated' => 'Employee status updated successfully',
   'employee_status_update_failed' => 'Failed to change employee status',
   'no_permission_update_employee' => 'You do not have permission to update employee information',
@@ -238,6 +240,9 @@ return [
   'account_status_ACTIVE' => 'Active',
   'account_status_BLOCKED' => 'Blocked',
   'account_status_REJECTED' => 'Rejected',
+  'account_status_SUSPENDED' => 'Suspended',
+  'account_status_DELETED' => 'Deleted',
+
 
 // Recipient Fields
 'receiver_address_required' => 'Recipient address is required',
