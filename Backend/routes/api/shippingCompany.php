@@ -22,6 +22,7 @@ Route::prefix('shipping-company')->group(function () {
     Route::middleware('auth:shipping')->group(function () { 
         Route::post('logout', [AuthController::class, 'logout']);
         Route::get('profile', [AuthController::class, 'profile']);
+        Route::post('change-availability/{status}', [AuthController::class, 'changeAvailability']);
         Route::post('makeVerifyRequest', [AuthController::class, 'makeVerifyRequest']);
         Route::post('updateProfile', [AuthController::class, 'updateProfile']);
         Route::get('market-place', [ShippingOfferController::class, 'showMarketPlace']);

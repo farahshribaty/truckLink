@@ -242,6 +242,9 @@ return [
   'account_status_REJECTED' => 'Rejected',
   'account_status_SUSPENDED' => 'Suspended',
   'account_status_DELETED' => 'Deleted',
+  'account_status_AVAILABLE' => 'Available',
+  'account_status_UNAVAILABLE' => 'Unavailable',
+
 
 
 // Recipient Fields
