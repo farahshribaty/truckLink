@@ -36,6 +36,7 @@ class ShippingCompany extends Model
         'start_hour',
         'end_hour',
         'shipping_type',
+        'is_available',
     ];
 
     protected $casts = [

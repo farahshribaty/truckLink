@@ -388,6 +388,9 @@ return [
 'account_status_REJECTED' => 'مرفوض',
 'account_status_SUSPENDED' => 'معلق',
 'account_status_DELETED' => 'محذوف',
+'account_status_AVAILABLE' => 'متاح',
+'account_status_UNAVAILABLE' => 'غير متاح',
+
 
 // حقول المستلم
 'receiver_address_required' => 'عنوان المستلم مطلوب',

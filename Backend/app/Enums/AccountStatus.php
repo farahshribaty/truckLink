@@ -10,6 +10,8 @@ enum AccountStatus: int
     case BLOCKED = 3;
     case SUSPENDED = 4;
     case DELETED = 5;
+    case AVAILABLE = 6;
+    case UNAVAILABLE = 7;
 
     public function label(): string
     {
@@ -20,6 +22,9 @@ enum AccountStatus: int
             self::BLOCKED => 'Blocked',
             self::SUSPENDED => 'Suspended',
             self::DELETED => 'Deleted',
+            self::AVAILABLE => 'Available',
+            self::UNAVAILABLE => 'Unavailable',
+
         };
     }
     public static function getLabel(int $value): string
