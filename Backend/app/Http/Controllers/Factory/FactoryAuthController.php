@@ -14,6 +14,10 @@ use App\Http\Requests\Authentication\Factory\ChangePasswordRequest;
 use App\Http\Requests\Authentication\Factory\UpdateProfileRequest;
 use App\Http\Requests\Authentication\Factory\AddressRequest;
 use App\Http\Requests\Authentication\Factory\EmployeeRequest;
+use App\Filters\VerificationRequestFilter;
+use App\Filters\EmployeeFilter;
+use App\Filters\FactoryAddressFilter;
+use App\Filters\FactoryFileFilter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\JsonResponse;
@@ -142,7 +146,16 @@ class FactoryAuthController extends Controller
     }
     
     /**
-     * Get verification history.
+     * Get verification history with advanced filtering.
+     * 
+     * Available filters:
+     * - status: pending, approved, rejected
+     * - date_from: Y-m-d format (filtering by submitted_at)
+     * - date_to: Y-m-d format (filtering by submitted_at)
+     * - sort: date_asc, date_desc, processed_asc, processed_desc, status_asc, status_desc
+     * - perPage: number of items per page (default: 10)
+     * 
+     * Example: GET /verification-history?status=pending&date_from=2024-01-01&sort=date_desc&perPage=5
      *
      * @param Request $request
      * @return JsonResponse
@@ -150,9 +163,9 @@ class FactoryAuthController extends Controller
     public function getVerificationHistory(Request $request): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        $perPage = $request->input('per_page', 10);
+        $filter = new VerificationRequestFilter($request);
         
-        return $this->factoryAuthService->getVerificationHistory($user, $perPage);
+        return $this->factoryAuthService->getVerificationHistory($user, $filter);
     }
     
     /**
@@ -173,6 +186,7 @@ class FactoryAuthController extends Controller
         return $this->factoryAuthService->deleteAccount($user);
     }
 
+    // ========================= ADDRESS MANAGEMENT =========================
 
     /**
      * Add a new address for factory.
@@ -200,23 +214,25 @@ class FactoryAuthController extends Controller
         $user = Auth::guard('factory')->user();
         return $this->factoryAuthService->updateFactoryAddress($user, $addressId, $request->validated());
     }
-    /**
- * Set an address as the main address.
- *
- * @param int $addressId
- * @return JsonResponse
- */
-public function setAsMainAddress(int $addressId): JsonResponse
-{
-    $user = Auth::guard('factory')->user();
     
-    // Check if user has a factory
-    if (!$user->factory) {
-        return ResponseHelper::error('messages.no_factory_associated', null, ['error_type' => 'no_factory_associated'], 403);
+    /**
+     * Set an address as the main address.
+     *
+     * @param int $addressId
+     * @return JsonResponse
+     */
+    public function setAsMainAddress(int $addressId): JsonResponse
+    {
+        $user = Auth::guard('factory')->user();
+        
+        // Check if user has a factory
+        if (!$user->factory) {
+            return ResponseHelper::error('messages.no_factory_associated', null, ['error_type' => 'no_factory_associated'], 403);
+        }
+        
+        return $this->factoryAuthService->setAsMainAddress($user, $addressId);
     }
     
-    return $this->factoryAuthService->setAsMainAddress($user, $addressId);
-}
     /**
      * Delete an address.
      */
@@ -233,12 +249,23 @@ public function setAsMainAddress(int $addressId): JsonResponse
     }
     
     /**
-     * Get all addresses for the authenticated user's factory.
+     * Get all addresses for the authenticated user's factory with advanced filtering.
+     * 
+     * Available filters:
+     * - is_main: true/false (filter main addresses)
+     * - city_id: city ID
+     * - search: search in address, street, building_number, city name
+     * - sort: address_asc, address_desc, city_asc, city_desc, main_first, created_asc, created_desc
+     * - perPage: number of items per page (default: 10)
+     * 
+     * Example: GET /addresses?city_id=1&is_main=true&sort=main_first&perPage=20
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        return $this->factoryAuthService->getAuthFactoryAddresses($user);
+        $filter = new FactoryAddressFilter($request);
+        
+        return $this->factoryAuthService->getAuthFactoryAddresses($user, $filter);
     }
     
     /**
@@ -252,6 +279,8 @@ public function setAsMainAddress(int $addressId): JsonResponse
         $user = Auth::guard('factory')->user();
         return $this->factoryAuthService->getFactoryAddressById($user, $id);
     }
+
+    // ========================= EMPLOYEE MANAGEMENT =========================
     
     /**
      * Register a new employee.
@@ -296,12 +325,23 @@ public function setAsMainAddress(int $addressId): JsonResponse
     }
     
     /**
-     * Get all employees for factory.
+     * Get all employees for factory with advanced filtering and search.
+     * 
+     * Available filters:
+     * - status: active, pending, suspended, blocked, verified
+     * - search: search in first_name, last_name, user_name, email, phone
+     * - sort: name_asc, name_desc, email_asc, email_desc, username_asc, username_desc, 
+     *         created_asc, created_desc, status_asc, status_desc
+     * - perPage: number of items per page (default: 10)
+     * 
+     * Example: GET /employees?search=ahmed&status=active&sort=name_asc&perPage=15
      */
     public function getEmployees(Request $request): JsonResponse
     {
         $admin = Auth::guard('factory')->user();
-        return $this->factoryAuthService->getEmployees($admin , $request);
+        $filter = new EmployeeFilter($request);
+        
+        return $this->factoryAuthService->getEmployees($admin, $filter);
     }
     
     /**
@@ -321,5 +361,64 @@ public function setAsMainAddress(int $addressId): JsonResponse
             $employeeId,
             $request->active
         );
+    }
+
+    // ========================= FILE MANAGEMENT =========================
+
+    /**
+     * Get all factory files with advanced filtering.
+     * 
+     * Available filters:
+     * - file_type: commercial_register, other
+     * - date_from: Y-m-d format (filtering by created_at)
+     * - date_to: Y-m-d format (filtering by created_at)
+     * - search: search in original_name, file_name
+     * - sort: name_asc, name_desc, size_asc, size_desc, type_asc, type_desc, created_asc, created_desc
+     * - perPage: number of items per page (default: 10)
+     * 
+     * Example: GET /files?file_type=commercial_register&date_from=2024-01-01&sort=created_desc&perPage=25
+     */
+    public function getFactoryFiles(Request $request): JsonResponse
+    {
+        $user = Auth::guard('factory')->user();
+        $filter = new FactoryFileFilter($request);
+        
+        return $this->factoryAuthService->getFactoryFiles($user, $filter);
+    }
+
+    /**
+     * Get commercial records only with filtering.
+     * 
+     * Same parameters as getFactoryFiles but limited to commercial register files only.
+     * 
+     * Example: GET /commercial-records?sort=created_desc&perPage=10
+     */
+    public function getCommercialRecords(Request $request): JsonResponse
+    {
+        $user = Auth::guard('factory')->user();
+        $filter = new FactoryFileFilter($request);
+        
+        return $this->factoryAuthService->getCommercialRecords($user, $filter);
+    }
+
+    /**
+     * Delete a document/file.
+     * 
+     * This method handles both regular files and commercial records with proper verification logic.
+     */
+    public function deleteDocument(int $fileId): JsonResponse
+    {
+        return $this->factoryAuthService->deleteDocument($fileId);
+    }
+
+    // ========================= STATISTICS =========================
+
+    /**
+     * Get factory statistics and analytics.
+     */
+    public function getFactoryStatistics(): JsonResponse
+    {
+        $user = Auth::guard('factory')->user();
+        return $this->factoryAuthService->getFactoryStatistics($user);
     }
 }
