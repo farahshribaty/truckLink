@@ -177,4 +177,14 @@ class AuthService{
             ]);
         }
     }
+
+    public function availibleStatus($company , $status)
+    {
+        $company->is_available = $status;
+        $company->save();
+
+        // this to return the true vlaue of the available in the enum
+        $status = ($status == 0 ? $status = 7 : $status = 6); 
+        return AccountStatus::getLabel((int) $status);
+    }
 }

@@ -2,9 +2,9 @@
 
 namespace api;
 
-use App\Http\Controllers\ClarificationController;
 use App\Http\Controllers\ShippingCompany\AuthController;
 use App\Http\Controllers\ShippingCompany\BranchesController;
+use App\Http\Controllers\ShippingCompany\ClarificationController;
 use App\Http\Controllers\ShippingCompany\EmployeeController;
 use App\Http\Controllers\ShippingCompany\ShipmentController;
 use App\Http\Controllers\ShippingCompany\ShippingOfferController;
@@ -22,6 +22,7 @@ Route::prefix('shipping-company')->group(function () {
     Route::middleware('auth:shipping')->group(function () { 
         Route::post('logout', [AuthController::class, 'logout']);
         Route::get('profile', [AuthController::class, 'profile']);
+        Route::post('change-availability/{status}', [AuthController::class, 'changeAvailability']);
         Route::post('makeVerifyRequest', [AuthController::class, 'makeVerifyRequest']);
         Route::post('updateProfile', [AuthController::class, 'updateProfile']);
         Route::get('market-place', [ShippingOfferController::class, 'showMarketPlace']);
@@ -35,10 +36,8 @@ Route::prefix('shipping-company')->group(function () {
             Route::delete('{shippingOffer}', [ShippingOfferController::class, 'destroy']);
         });
         Route::prefix('clarifications')->group(function () {
-            Route::get('/', [ClarificationController::class, 'index']);
-            Route::post('request', [ClarificationController::class, 'store']);
-            Route::get('{id}', [ClarificationController::class, 'show']); 
-            Route::get('answers/{id}', [ClarificationController::class, 'getByShipmentRequestId']);
+            Route::post('/', [ClarificationController::class, 'store']);
+            Route::get('/shipment-request/{id}', [ClarificationController::class, 'showByShipmentRequest']);
         });
 
         Route::prefix('shipments')->group(function () {

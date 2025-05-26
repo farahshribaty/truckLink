@@ -68,8 +68,8 @@ return [
 
     ##################################################Clarifications#####################################################
     'clarification_created'     => 'تم إرسال طلب التوضيح بنجاح.',
-    'clarification_answered'    => 'تمت الإجابة على التوضيح بنجاح.',
-    'clarification_not_found'   => 'لم يتم العثور على التوضيح.',
+    'clarification_reply_sent'  => 'تم إرسال رد التوضيح بنجاح.',
+    'clarifications_fetched'    => 'تم جلب طلبات التوضيح مع الردود بنجاح',
 
     ##################################################Shipments#####################################################
     'shipment_created'          => 'تم إنشاء الشحنة بنجاح',
@@ -388,6 +388,11 @@ return [
 'account_status_REJECTED' => 'مرفوض',
 'account_status_SUSPENDED' => 'معلق',
 'account_status_DELETED' => 'محذوف',
+'account_status_AVAILABLE' => 'متاح',
+'account_status_UNAVAILABLE' => 'غير متاح',
+
+'account_status_to_AVAILABLE' => 'أصبح حسابك متاحاً لتقديم العروض واستقبال طلبات الشحن',
+'account_status_to_UNAVAILABLE' => 'أصبح حسابك غير متاحاً لتقديم العروض واستقبال طلبات الشحن',
 
 // حقول المستلم
 'receiver_address_required' => 'عنوان المستلم مطلوب',

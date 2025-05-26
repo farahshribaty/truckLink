@@ -11,13 +11,8 @@ class ClarificationRequest extends FormRequest
         return [
             'shipping_company_id' => 'prohibited',
             'shipment_request_id' => 'required|exists:shipment_requests,id',
-            'question' => 'required|string|max:1000',
-            'image' => 'nullable|image|max:2048',
+            'comment' => 'required|string|max:2000',
+            'image' => 'nullable|image' 
         ];
-    }
-
-    public function attributes(): array
-    {
-        return trans('validation.attributes');
     }
 }

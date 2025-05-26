@@ -368,6 +368,11 @@ class ShipmentRequest extends Model
         return $this->hasMany(Clarification::class);
     }
 
+    public function clarificationReply(): HasMany
+    {
+        return $this->hasMany(ClarificationReply::class ,'shipment_request_id');
+    }
+
     public function shipment(): HasOne
     {
         return $this->hasOne(Shipment::class ,'shipment_request_id');

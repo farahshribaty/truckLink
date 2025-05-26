@@ -15,6 +15,7 @@ use App\Http\Resources\ShippingCompany\UserResource;
 use App\Services\ShippingCompany\AuthService;
 use App\Services\ShippingCompany\FileService;
 use Exception;
+use Illuminate\Support\Facades\Validator;
 
 class AuthController extends Controller
 {
@@ -99,6 +100,19 @@ class AuthController extends Controller
     {
         $this->authService->resetPassword($request->validated());
         return ResponseHelper::success('passwords.reset');
+    }
+
+    public function changeAvailability($status)
+    {
+        try {
+            $company = auth('shipping')->user()->shippingCompany;
+            Validator ::make(['status' => $status],['status' => 'required|in:0,1'])->validate();
+            
+            $statusLabel = $this->authService->availibleStatus($company , $status);
+            return ResponseHelper::success('messages.account_status_to_'. strtoupper($statusLabel));
+        } catch (\Exception $th) {
+            return ResponseHelper::error('employee_status_update_failed', errors: $th->getMessage());
+        }
     }
 
 }
