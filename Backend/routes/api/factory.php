@@ -8,8 +8,9 @@ use App\Http\Controllers\Factory\TransferredMaterialController;
 use App\Http\Controllers\Factory\FactoryProfileController;
 use App\Http\Controllers\Factory\FactoryOfferController;
 use App\Http\Controllers\CityController;
-use App\Http\Controllers\ClarificationController;
+use App\Http\Controllers\Factory\ClarificationReplyController;
 use App\Http\Controllers\Factory\ShipmentController;
+use App\Http\Controllers\ShippingCompany\ClarificationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -84,13 +85,11 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
         Route::delete('/{id}', [ShipmentRequestController::class, 'destroy'])->name('shipment-requests.destroy');
     });
 
-    Route::prefix('clarifications')->group(function () {
-        Route::get('answers/{id}', [ClarificationController::class, 'getByShipmentRequestId']);
-        Route::post('{id}/answer', [ClarificationController::class, 'answer']);
-        Route::get('/', [ClarificationController::class, 'index']);
-        Route::get('{id}', [ClarificationController::class, 'show']);            
-
+    Route::prefix('clarification-replies')->group(function () {
+        Route::post('/', [ClarificationReplyController::class, 'submitClarificationReply']);
+        Route::get('/shipment-request/{id}', [ClarificationController::class, 'showByShipmentRequest']);
     });
+    
     Route::prefix('shipments')->group(function () {
         Route::get('',[ShipmentController::class, 'index']);
         Route::get('{id}',[ShipmentController::class, 'show']);

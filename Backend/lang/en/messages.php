@@ -91,10 +91,10 @@ return [
   "offer_cannot_be_rejected_after_acceptance" => "You can't reject an offer after it has been accepted.",
 
 #################################################Clarifications#####################################################
-  'clarification_created'           => 'Clarification request has been sent successfully.',
-  'clarification_answered'          => 'The clarification has been answered successfully.',
-  'clarification_not_found'         => 'Clarification not found.',
-
+  'clarification_created'           => 'Clarification request was sent successfully.',
+  'clarification_reply_sent'        => 'The clarification reply was sent successfully.',
+  'clarifications_fetched'          => 'Clarification requests with replies fetched successfully.',
+  
 #################################################Shipments#####################################################
   'shipment_created'                => 'Shipment created successfully.',
   'shipment_fetched'                => 'Shipment fetched successfully.',
@@ -245,7 +245,8 @@ return [
   'account_status_AVAILABLE' => 'Available',
   'account_status_UNAVAILABLE' => 'Unavailable',
 
-
+  'account_status_to_AVAILABLE' => 'Your account is now available for bidding and receiving shipping orders',
+  'account_status_to_UNAVAILABLE' => 'Your account is no longer available for bidding and receiving shipping orders',
 
 // Recipient Fields
 'receiver_address_required' => 'Recipient address is required',
