@@ -2,54 +2,59 @@
 
 namespace App\Services;
 
-use App\Enums\ClarificationStatus;
 use App\Models\Clarification;
-use App\Models\ShipmentRequest;
-use Illuminate\Auth\Access\AuthorizationException;
-use Symfony\Component\Console\Input\Input;
+use App\Models\ClarificationReply;
+use App\Http\Resources\Factory\ClarificationReplyResource;
+use App\Http\Resources\ShippingCompany\ClarificationResource;
 
 class ClarificationService
 {
-    public function create(array $data)
+    public function store(array $data): Clarification
     {
-        $clarification = Clarification::create($data);
-        return $clarification->fresh();
-    }
-
-    public function answer(int $id, string $answer)
-    {
-        if(!auth()->guard('factory')->check())
-        {
-            throw new AuthorizationException(__('messages.unauthorized'));
+        if (isset($data['image'])) {
+            $data['image'] = $data['image']->store('clarifications', 'public');
         }
-        $clarification = Clarification::findOrFail($id);
 
-        $clarification->update([
-            'answer' => $answer,
-            'status' => ClarificationStatus::Answered->value,
-            'answered_at' => now(),
-        ]);
-
-        return $clarification;
+        $data['shipping_company_id'] = auth('shipping')->id();
+        return Clarification::create($data);
     }
 
-    public function getAllForCompany($companyId , $requets)
+    public function getByShipmentRequest($shipmentRequestId)
     {
-        return Clarification::where('shipping_company_id', $companyId)->paginate($requets->perPage ?? 5);
+        $clarifications = Clarification::where('shipment_request_id', $shipmentRequestId)
+        ->orderBy('created_at', 'asc')
+        ->get()
+        ->map(function ($clarification) {
+            return [
+                'type' => 'clarification',
+                'data' => new ClarificationResource($clarification),
+                'timestamp' => $clarification->created_at,
+            ];
+        });
+
+        $replies = ClarificationReply::where('shipment_request_id', $shipmentRequestId)
+        ->orderBy('created_at', 'asc')
+        ->get()
+        ->map(function ($reply) {
+            return [
+                'type' => 'reply',
+                'data' => new ClarificationReplyResource($reply),
+                'timestamp' => $reply->created_at,
+            ];
+        });
+
+        $timeline = $clarifications->merge($replies)->sortBy('timestamp')->values();
+
+        return $timeline;
     }
 
-    public function getById(int $id)
+    public function submit(array $data): ClarificationReply
     {
-        $clarification = Clarification::findOrFail($id);
-        if (auth()->user()?->shippingCompany &&$clarification->shipping_company_id !== auth()->user()->shippingCompany->id) {
-            throw new AuthorizationException(__('messages.unauthorized'));
+        if (isset($data['image'])) {
+            $data['image'] = $data['image']->store('clarifications', 'public');
         }
-    
-        return $clarification;
+        $data['replied_at'] = now();
+        return ClarificationReply::create($data);
     }
 
-    public function getByshipmentRequestId($shipmentRequest , $requets){
-        $clarifications = Clarification::where('shipment_request_id' , $shipmentRequest->id)->paginate($requets->perPage ?? 5);
-        return $clarifications;
-    }
 }

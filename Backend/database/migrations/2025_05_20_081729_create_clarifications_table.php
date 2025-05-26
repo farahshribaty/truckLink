@@ -15,11 +15,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('shipment_request_id')->constrained()->cascadeOnDelete();
             $table->foreignId('shipping_company_id')->constrained()->cascadeOnDelete();
-            $table->text('question'); 
-            $table->text('answer')->nullable(); 
+            $table->text('comment'); 
             $table->string('image')->nullable();
-            $table->tinyInteger('status')->default(0);
-            $table->dateTime('answered_at')->nullable();
             $table->timestamps();
         });
     }
