@@ -8,6 +8,8 @@ use App\Http\Requests\Factory\StoreShipmentRequestRequest;
 use App\Http\Requests\Factory\UpdateShipmentRequestRequest;
 use App\Http\Resources\Factory\ShipmentRequestResource;
 use App\Services\Factory\ShipmentRequestService;
+use App\Filters\FactoryShipmentRequestFilter;
+use App\Filters\FactoryMarketplaceFilter;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
@@ -15,19 +17,11 @@ use Illuminate\Support\Facades\Log;
 class ShipmentRequestController extends Controller
 {
     /**
-     * The shipment request service instance.
-     */
-    private $shipmentRequestService;
-
-    /**
      * Create a new controller instance.
-     *
-     * @param ShipmentRequestService $shipmentRequestService
      */
-    public function __construct(ShipmentRequestService $shipmentRequestService)
-    {
-        $this->shipmentRequestService = $shipmentRequestService;
-    }
+    public function __construct(
+        private ShipmentRequestService $shipmentRequestService
+    ) {}
 
     /**
      * Store a newly created shipment request.
@@ -48,7 +42,20 @@ class ShipmentRequestController extends Controller
             }
         }
         
-        return $this->shipmentRequestService->store(auth('factory')->user(), $data);
+        $result = $this->shipmentRequestService->store(auth('factory')->user(), $data);
+
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type']]
+            );
+        }
+
+        return ResponseHelper::success(
+            $result['message'],
+            new ShipmentRequestResource($result['data'])
+        );
     }
 
     /**
@@ -103,7 +110,20 @@ class ShipmentRequestController extends Controller
             'shipments' => $data['shipments'] ?? 'not set'
         ]);
         
-        return $this->shipmentRequestService->update(auth('factory')->user(), $id, $data);
+        $result = $this->shipmentRequestService->update(auth('factory')->user(), $id, $data);
+
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type']]
+            );
+        }
+
+        return ResponseHelper::success(
+            $result['message'],
+            new ShipmentRequestResource($result['data'])
+        );
     }
 
     /**
@@ -114,7 +134,17 @@ class ShipmentRequestController extends Controller
      */
     public function destroy($id): JsonResponse
     {
-        return $this->shipmentRequestService->delete(auth('factory')->user(), $id);
+        $result = $this->shipmentRequestService->delete(auth('factory')->user(), $id);
+
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type']]
+            );
+        }
+
+        return ResponseHelper::success($result['message']);
     }
 
     /**
@@ -125,7 +155,20 @@ class ShipmentRequestController extends Controller
      */
     public function show($id): JsonResponse
     {
-        return $this->shipmentRequestService->getById(auth('factory')->user(), $id);
+        $result = $this->shipmentRequestService->getById(auth('factory')->user(), $id);
+
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type']]
+            );
+        }
+
+        return ResponseHelper::success(
+            $result['message'],
+            new ShipmentRequestResource($result['data'])
+        );
     }
 
     /**
@@ -136,9 +179,21 @@ class ShipmentRequestController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $filters = $request->only(['status', 'type', 'is_express', 'per_page']);
-        
-        return $this->shipmentRequestService->getAll(auth('factory')->user(), $filters);
+        try {
+            $filter = new FactoryShipmentRequestFilter($request);
+            $shipmentRequests = $this->shipmentRequestService->getAll(auth('factory')->user(), $filter);
+            
+            return ResponseHelper::success(
+                'messages.shipment_requests_fetched_successfully',
+                ShipmentRequestResource::collection($shipmentRequests)
+            );
+        } catch (\Exception $e) {
+            return ResponseHelper::error(
+                'messages.shipment_requests_fetch_failed',
+                null,
+                ['error_type' => 'shipment_requests_fetch_failed', 'error' => $e->getMessage()]
+            );
+        }
     }
 
     /**
@@ -149,8 +204,20 @@ class ShipmentRequestController extends Controller
      */
     public function marketplace(Request $request): JsonResponse
     {
-        $filters = $request->only(['type', 'is_express', 'city_id', 'per_page']);
-        
-        return $this->shipmentRequestService->getMarketplace($filters);
+        try {
+            $filter = new FactoryMarketplaceFilter($request);
+            $shipmentRequests = $this->shipmentRequestService->getMarketplace($filter);
+            
+            return ResponseHelper::success(
+                'messages.marketplace_requests_fetched_successfully',
+                ShipmentRequestResource::collection($shipmentRequests)
+            );
+        } catch (\Exception $e) {
+            return ResponseHelper::error(
+                'messages.marketplace_requests_fetch_failed',
+                null,
+                ['error_type' => 'marketplace_requests_fetch_failed', 'error' => $e->getMessage()]
+            );
+        }
     }
 }

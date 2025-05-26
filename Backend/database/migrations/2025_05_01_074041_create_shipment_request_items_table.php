@@ -19,6 +19,8 @@ return new class extends Migration
             $table->string('product_image')->nullable();
             $table->text('description')->nullable();
             $table->boolean('is_fragile')->default(false);
+            $table->decimal('weight', 8, 2)->nullable()->comment('Weight in kg');
+            $table->decimal('volume', 8, 2)->nullable()->comment('Volume in cubic meters');
             $table->timestamps();
             
             // Indexes for improved query performance

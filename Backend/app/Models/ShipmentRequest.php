@@ -372,5 +372,47 @@ class ShipmentRequest extends Model
     {
         return $this->hasOne(Shipment::class ,'shipment_request_id');
     }
+/**
+     * Get the total weight of all items in this shipment request.
+     *
+     * @return float
+     */
+    public function getTotalWeightAttribute(): float
+    {
+        return $this->items->sum('weight') ?? 0;
+    }
+
+    /**
+     * Get the total volume of all items in this shipment request.
+     *
+     * @return float
+     */
+    public function getTotalVolumeAttribute(): float
+    {
+        return $this->items->sum('volume') ?? 0;
+    }
+
+    /**
+     * Get formatted total weight with unit.
+     *
+     * @return string
+     */
+    public function getFormattedTotalWeightAttribute(): string
+    {
+        return number_format($this->total_weight, 2) . ' kg';
+    }
+
+    /**
+     * Get formatted total volume with unit.
+     *
+     * @return string
+     */
+    public function getFormattedTotalVolumeAttribute(): string
+    {
+        return number_format($this->total_volume, 2) . ' m³';
+    }
+
+
+
 
 }

@@ -23,6 +23,10 @@ class ShipmentRequestItemResource extends JsonResource
             'category_id' => $this->transferred_materials_id,
             'description' => $this->description,
             'is_fragile' => (bool) $this->is_fragile,
+            'weight' => $this->weight,
+            'volume' => $this->volume,
+            'weight_formatted' => $this->formatted_weight,
+            'volume_formatted' => $this->formatted_volume,
             'image' => $this->getImageData(),
             'category' => $this->getCategoryData(),
         ];
@@ -57,18 +61,22 @@ class ShipmentRequestItemResource extends JsonResource
         }
     }
 
-    protected function getCategoryData(): array
+    protected function getCategoryData()
     {
+        // إذا كانت العلاقة محملة، أرجع المورد مباشرة
         if ($this->relationLoaded('category') && $this->category) {
+            return new MaterialResource($this->category);
+        }
+        
+        // إذا لم تكن محملة ولكن لدينا ID، أرجع البيانات الأساسية
+        if ($this->transferred_materials_id) {
             return [
-                'id' => $this->category->id,
-                'name' => $this->category->name ?? null,
+                'id' => $this->transferred_materials_id,
+                'name' => null, // سيتم تحميلها لاحقاً إذا لزم الأمر
             ];
         }
         
-        return [
-           new MaterialResource($this->category),
-        ];
+        return null;
     }
 
     protected function getProductImageSize(): ?string

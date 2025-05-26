@@ -511,4 +511,15 @@ return [
 'address_set_as_main' => 'Address has been set as the main address successfully.',
 'commercial_register_updated' => 'Commercial Register has been updated successfully',
 'wait_for_verification' => 'Your Commercial Register has been uploaded and your account is under review by administration',
+   // Weight validation messages
+   'shipment_weight_required' => 'Item weight is required',
+   'shipment_weight_invalid' => 'Item weight must be a valid number',
+   'shipment_weight_min' => 'Item weight must be greater than 0.01 kg',
+   'shipment_weight_max' => 'Item weight cannot exceed 99999.99 kg',
+   
+   // Volume validation messages
+   'shipment_volume_required' => 'Item volume is required',
+   'shipment_volume_invalid' => 'Item volume must be a valid number',
+   'shipment_volume_min' => 'Item volume must be greater than 0.01 cubic meters',
+   'shipment_volume_max' => 'Item volume cannot exceed 99999.99 cubic meters',
 ];

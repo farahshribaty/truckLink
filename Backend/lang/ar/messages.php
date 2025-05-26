@@ -531,4 +531,15 @@ return [
 
 'commercial_record_mimes' => 'يجب أن يكون السجل التجاري بصيغة jpg أو jpeg أو png أو pdf',
 'commercial_record_max' => 'يجب ألا يتجاوز حجم السجل التجاري 5 ميجابايت',
+    // Weight validation messages
+    'shipment_weight_required' => 'وزن المادة مطلوب',
+    'shipment_weight_invalid' => 'وزن المادة يجب أن يكون رقم صحيح',
+    'shipment_weight_min' => 'وزن المادة يجب أن يكون أكبر من 0.01 كيلوجرام',
+    'shipment_weight_max' => 'وزن المادة لا يمكن أن يزيد عن 99999.99 كيلوجرام',
+    
+    // Volume validation messages
+    'shipment_volume_required' => 'حجم المادة مطلوب',
+    'shipment_volume_invalid' => 'حجم المادة يجب أن يكون رقم صحيح',
+    'shipment_volume_min' => 'حجم المادة يجب أن يكون أكبر من 0.01 متر مكعب',
+    'shipment_volume_max' => 'حجم المادة لا يمكن أن يزيد عن 99999.99 متر مكعب',
 ];

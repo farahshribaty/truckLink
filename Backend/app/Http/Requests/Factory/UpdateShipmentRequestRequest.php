@@ -104,6 +104,7 @@ class UpdateShipmentRequestRequest extends FormRequest
             'receiver_latitude' => 'sometimes|numeric|between:-90,90',
             'receiver_longitude' => 'sometimes|numeric|between:-180,180',
             'receiver_address' => 'sometimes|string|max:500',
+            
             // Shipment items validation
             'shipments' => 'sometimes|array|min:1',
             'shipments.*.id' => 'sometimes|exists:shipment_request_items,id',
@@ -112,6 +113,8 @@ class UpdateShipmentRequestRequest extends FormRequest
             'shipments.*.description' => 'nullable|string|max:500',
             'shipments.*.image' => 'nullable|file|mimes:jpg,jpeg,png|max:5120', // 5MB
             'shipments.*.is_fragile' => 'required|boolean',
+            'shipments.*.weight' => 'required|numeric|min:0.01|max:99999.99',
+            'shipments.*.volume' => 'required|numeric|min:0.01|max:99999.99',
             'shipments.*.delete' => 'sometimes|boolean',
         ];
     }
@@ -146,89 +149,106 @@ class UpdateShipmentRequestRequest extends FormRequest
             'shipments.*.category_id.exists' => __('messages.shipment_category_invalid'),
             'shipments.*.is_fragile.required' => __('messages.shipment_fragile_status_required'),
             'shipments.*.is_fragile.boolean' => __('messages.shipment_fragile_status_invalid'),
+            'shipments.*.weight.required' => __('messages.shipment_weight_required'),
+            'shipments.*.weight.numeric' => __('messages.shipment_weight_invalid'),
+            'shipments.*.weight.min' => __('messages.shipment_weight_min'),
+            'shipments.*.weight.max' => __('messages.shipment_weight_max'),
+            'shipments.*.volume.required' => __('messages.shipment_volume_required'),
+            'shipments.*.volume.numeric' => __('messages.shipment_volume_invalid'),
+            'shipments.*.volume.min' => __('messages.shipment_volume_min'),
+            'shipments.*.volume.max' => __('messages.shipment_volume_max'),
         ];
     }
 
-/**
- * Prepare the data for validation - IMPROVED VERSION
- *
- * @return void
- */
-protected function prepareForValidation()
-{
-    // Convert string boolean to actual boolean if needed
-    if ($this->has('is_express')) {
-        $this->merge([
-            'is_express' => filter_var($this->is_express, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false,
-        ]);
-    }
-
-    // Ensure shipping_type is an integer
-    if ($this->has('shipping_type')) {
-        $this->merge([
-            'shipping_type' => (int) $this->shipping_type,
-        ]);
-    }
-
-    // Convert shipment is_fragile and delete to boolean, preserve IDs
-    if ($this->has('shipments') && is_array($this->shipments)) {
-        $shipments = $this->shipments;
-        
-        Log::info('PrepareForValidation - Original shipments data', [
-            'shipments' => $shipments
-        ]);
-        
-        foreach ($shipments as $key => $shipment) {
-            // Preserve existing ID if present and valid
-            if (isset($shipment['id'])) {
-                // تنظيف وتحويل الـ ID
-                $id = $shipment['id'];
-                
-                // إذا كان الـ ID string رقمي، حوله إلى integer
-                if (is_string($id) && is_numeric($id)) {
-                    $shipments[$key]['id'] = (int) $id;
-                }
-                // إذا كان الـ ID فارغ أو null أو غير صحيح، احذفه
-                elseif (empty($id) || !is_numeric($id)) {
-                    unset($shipments[$key]['id']);
-                    Log::info("Removed invalid ID for shipment {$key}", ['original_id' => $id]);
-                }
-                // إذا كان الـ ID رقم صحيح، اتركه كما هو
-                else {
-                    $shipments[$key]['id'] = (int) $id;
-                }
-                
-                Log::info("Processed ID for shipment {$key}", [
-                    'original_id' => $shipment['id'],
-                    'processed_id' => $shipments[$key]['id'] ?? 'removed'
-                ]);
-            } else {
-                Log::info("No ID found for shipment {$key}");
-            }
-            
-            // Convert boolean fields
-            if (isset($shipment['is_fragile'])) {
-                $shipments[$key]['is_fragile'] = filter_var($shipment['is_fragile'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
-            }
-            
-            if (isset($shipment['delete'])) {
-                $shipments[$key]['delete'] = filter_var($shipment['delete'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
-            }
-            
-            // Convert category_id to integer if present
-            if (isset($shipment['category_id'])) {
-                $shipments[$key]['category_id'] = (int) $shipment['category_id'];
-            }
-            
-            // Handle file uploads - DON'T override with file object here
-            // The controller will handle this separately
+    /**
+     * Prepare the data for validation - IMPROVED VERSION
+     *
+     * @return void
+     */
+    protected function prepareForValidation()
+    {
+        // Convert string boolean to actual boolean if needed
+        if ($this->has('is_express')) {
+            $this->merge([
+                'is_express' => filter_var($this->is_express, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false,
+            ]);
         }
-        
-        Log::info('PrepareForValidation - Processed shipments data', [
-            'shipments' => $shipments
-        ]);
-        
-        $this->merge(['shipments' => $shipments]);
+
+        // Ensure shipping_type is an integer
+        if ($this->has('shipping_type')) {
+            $this->merge([
+                'shipping_type' => (int) $this->shipping_type,
+            ]);
+        }
+
+        // Convert shipment is_fragile and delete to boolean, preserve IDs, convert weight and volume
+        if ($this->has('shipments') && is_array($this->shipments)) {
+            $shipments = $this->shipments;
+            
+            Log::info('PrepareForValidation - Original shipments data', [
+                'shipments' => $shipments
+            ]);
+            
+            foreach ($shipments as $key => $shipment) {
+                // Preserve existing ID if present and valid
+                if (isset($shipment['id'])) {
+                    // تنظيف وتحويل الـ ID
+                    $id = $shipment['id'];
+                    
+                    // إذا كان الـ ID string رقمي، حوله إلى integer
+                    if (is_string($id) && is_numeric($id)) {
+                        $shipments[$key]['id'] = (int) $id;
+                    }
+                    // إذا كان الـ ID فارغ أو null أو غير صحيح، احذفه
+                    elseif (empty($id) || !is_numeric($id)) {
+                        unset($shipments[$key]['id']);
+                        Log::info("Removed invalid ID for shipment {$key}", ['original_id' => $id]);
+                    }
+                    // إذا كان الـ ID رقم صحيح، اتركه كما هو
+                    else {
+                        $shipments[$key]['id'] = (int) $id;
+                    }
+                    
+                    Log::info("Processed ID for shipment {$key}", [
+                        'original_id' => $shipment['id'],
+                        'processed_id' => $shipments[$key]['id'] ?? 'removed'
+                    ]);
+                } else {
+                    Log::info("No ID found for shipment {$key}");
+                }
+                
+                // Convert boolean fields
+                if (isset($shipment['is_fragile'])) {
+                    $shipments[$key]['is_fragile'] = filter_var($shipment['is_fragile'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
+                }
+                
+                if (isset($shipment['delete'])) {
+                    $shipments[$key]['delete'] = filter_var($shipment['delete'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
+                }
+                
+                // Convert category_id to integer if present
+                if (isset($shipment['category_id'])) {
+                    $shipments[$key]['category_id'] = (int) $shipment['category_id'];
+                }
+                
+                // Convert weight and volume to proper numeric values
+                if (isset($shipment['weight'])) {
+                    $shipments[$key]['weight'] = is_numeric($shipment['weight']) ? (float) $shipment['weight'] : null;
+                }
+                
+                if (isset($shipment['volume'])) {
+                    $shipments[$key]['volume'] = is_numeric($shipment['volume']) ? (float) $shipment['volume'] : null;
+                }
+                
+                // Handle file uploads - DON'T override with file object here
+                // The controller will handle this separately
+            }
+            
+            Log::info('PrepareForValidation - Processed shipments data', [
+                'shipments' => $shipments
+            ]);
+            
+            $this->merge(['shipments' => $shipments]);
+        }
     }
-}
 }

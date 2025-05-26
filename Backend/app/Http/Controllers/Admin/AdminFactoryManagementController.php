@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\Admin\FactoriesManagementService;
-use App\Services\Admin\FactoryVerificationService;
+use App\Filters\FactoryFilter;
+use App\Filters\EmployeeFilter;
+use App\Filters\NotificationFilter;
+use App\Filters\PendingVerificationFilter;
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\Admin\VerifyFactoryRequest;
 use App\Http\Requests\Admin\BlockUserRequest;
@@ -13,17 +16,15 @@ use App\Http\Requests\Admin\SendEmployeeNotificationRequest;
 use App\Http\Requests\Admin\UpdateFactoryStatusRequest;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-
+use App\Http\Resources\Admin\StatisticsResource;
 class AdminFactoryManagementController extends Controller
 {
     /**
      * Create a new controller instance.
      */
     public function __construct(
-        private FactoriesManagementService $factoriesManagementService,
-        private FactoryVerificationService $factoryVerificationService
-    ) {
-    }
+        private FactoriesManagementService $factoriesManagementService
+    ) {}
     
     /**
      * Get all factories pending verification.
@@ -33,12 +34,18 @@ class AdminFactoryManagementController extends Controller
      */
     public function getPendingVerifications(Request $request): JsonResponse
     {
-        $options = [
-            'per_page' => $request->input('per_page', 10),
-            'page' => $request->input('page', 1),
-        ];
-        
-        return $this->factoryVerificationService->getPendingVerifications($options);
+        try {
+            $filter = new PendingVerificationFilter($request);
+            $factories = $this->factoriesManagementService->getPendingVerifications($filter);
+            
+            return ResponseHelper::success('messages.pending_verifications_fetched', $factories);
+        } catch (\Exception $e) {
+            return ResponseHelper::error(
+                'messages.pending_verifications_fetch_failed',
+                null,
+                ['error_type' => 'pending_verifications_fetch_failed', 'error' => $e->getMessage()]
+            );
+        }
     }
     
     /**
@@ -50,11 +57,21 @@ class AdminFactoryManagementController extends Controller
      */
     public function verifyFactory(int $factoryId, VerifyFactoryRequest $request): JsonResponse
     {
-        return $this->factoryVerificationService->processVerification(
+        $result = $this->factoriesManagementService->verifyFactory(
             $factoryId,
             $request->validated('approved'),
             $request->validated('notes')
         );
+
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type'] ?? 'verification_failed']
+            );
+        }
+
+        return ResponseHelper::success($result['message'], $result['data']);
     }
     
     /**
@@ -66,10 +83,20 @@ class AdminFactoryManagementController extends Controller
      */
     public function blockUser(int $userId, BlockUserRequest $request): JsonResponse
     {
-        return $this->factoriesManagementService->blockFactoryUser(
+        $result = $this->factoriesManagementService->blockFactoryUser(
             $userId,
             $request->validated('reason')
         );
+
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type']]
+            );
+        }
+
+        return ResponseHelper::success($result['message'], $result['data']);
     }
     
     /**
@@ -80,7 +107,17 @@ class AdminFactoryManagementController extends Controller
      */
     public function unblockUser(int $userId): JsonResponse
     {
-        return $this->factoriesManagementService->unblockFactoryUser($userId);
+        $result = $this->factoriesManagementService->unblockFactoryUser($userId);
+
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type']]
+            );
+        }
+
+        return ResponseHelper::success($result['message'], $result['data']);
     }
     
     /**
@@ -91,17 +128,18 @@ class AdminFactoryManagementController extends Controller
      */
     public function getAllFactories(Request $request): JsonResponse
     {
-        $filters = [
-            'active_status' => $request->input('active_status'),
-            'search' => $request->input('search'),
-            'city_id' => $request->input('city_id'),
-            'is_verified' => $request->input('is_verified'),
-            'sort_by' => $request->input('sort_by', 'created_at'),
-            'sort_dir' => $request->input('sort_dir', 'desc'),
-            'per_page' => $request->input('per_page', 10),
-        ];
-        
-        return $this->factoriesManagementService->getAllFactories($filters);
+        try {
+            $filter = new FactoryFilter($request);
+            $factories = $this->factoriesManagementService->getAllFactories($filter);
+            
+            return ResponseHelper::success('messages.factories_fetched_successfully', $factories);
+        } catch (\Exception $e) {
+            return ResponseHelper::error(
+                'messages.factories_fetch_failed',
+                null,
+                ['error_type' => 'factories_fetch_failed', 'error' => $e->getMessage()]
+            );
+        }
     }
     
     /**
@@ -112,7 +150,17 @@ class AdminFactoryManagementController extends Controller
      */
     public function getFactoryDetails(int $factoryId): JsonResponse
     {
-        return $this->factoriesManagementService->getFactoryDetails($factoryId);
+        $result = $this->factoriesManagementService->getFactoryDetails($factoryId);
+        
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type']]
+            );
+        }
+        
+        return ResponseHelper::success($result['message'], $result['data']);
     }
     
     /**
@@ -123,7 +171,17 @@ class AdminFactoryManagementController extends Controller
      */
     public function getRejectionHistory(int $factoryId): JsonResponse
     {
-        return $this->factoryVerificationService->getFactoryRejectionHistory($factoryId);
+        $result = $this->factoriesManagementService->getFactoryRejectionHistory($factoryId);
+
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type']]
+            );
+        }
+
+        return ResponseHelper::success($result['message'], $result['data']);
     }
     
     /**
@@ -134,23 +192,27 @@ class AdminFactoryManagementController extends Controller
      */
     public function exportFactoriesData(Request $request)
     {
-        $filters = [
-            'active_status' => $request->input('active_status'),
-            'is_verified' => $request->input('is_verified'),
-            'city_id' => $request->input('city_id'),
-            'search' => $request->input('search'),
-        ];
-        
-        // Export will convert 'is_verified' to account_status in the service
-        $result = $this->factoriesManagementService->exportFactoriesData($filters);
-        $data = json_decode($result->getContent(), true);
-        
-        if (!($data['success'] ?? false)) {
-            return $result; // Return the error as JsonResponse
+        try {
+            $filter = new FactoryFilter($request);
+            $result = $this->factoriesManagementService->exportFactoriesData($filter);
+            
+            if (!$result['success']) {
+                return ResponseHelper::error(
+                    $result['message'],
+                    null,
+                    ['error_type' => $result['error_type']]
+                );
+            }
+            
+            return response()->download($result['data']['file_path'], $result['data']['file_name'])
+                ->deleteFileAfterSend(true);
+        } catch (\Exception $e) {
+            return ResponseHelper::error(
+                'messages.factories_export_failed',
+                null,
+                ['error_type' => 'factories_export_failed', 'error' => $e->getMessage()]
+            );
         }
-        
-        return response()->download($data['data']['file_path'] ?? '', $data['data']['file_name'] ?? '')
-            ->deleteFileAfterSend(true);
     }
     
     /**
@@ -162,7 +224,21 @@ class AdminFactoryManagementController extends Controller
     public function getFactoryStatistics(Request $request): JsonResponse
     {
         $period = $request->input('period', 'month'); // day, week, month, year
-        return $this->factoriesManagementService->getFactoryStatistics($period);
+        $result = $this->factoriesManagementService->getFactoryStatistics($period);
+    
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type']]
+            );
+        }
+    
+        // استخدم الـ Resource هنا
+        return ResponseHelper::success(
+            $result['message'],
+            new StatisticsResource($result['data']['statistics'])
+        );
     }
     
     /**
@@ -173,7 +249,17 @@ class AdminFactoryManagementController extends Controller
      */
     public function getFactoryCommercialRecords(int $factoryId): JsonResponse
     {
-        return $this->factoriesManagementService->getFactoryCommercialRecords($factoryId);
+        $result = $this->factoriesManagementService->getFactoryCommercialRecords($factoryId);
+
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type']]
+            );
+        }
+
+        return ResponseHelper::success($result['message'], $result['data']);
     }
     
     /**
@@ -240,9 +326,20 @@ class AdminFactoryManagementController extends Controller
      * @param int $factoryId
      * @return JsonResponse
      */
-    public function getFactoryNotifications(int $factoryId): JsonResponse
+    public function getFactoryNotifications(int $factoryId, Request $request): JsonResponse
     {
-        return $this->factoriesManagementService->getFactoryNotifications($factoryId);
+        try {
+            $filter = new NotificationFilter($request);
+            $result = $this->factoriesManagementService->getFactoryNotifications($factoryId, $filter);
+            
+            return ResponseHelper::success('messages.notifications_fetched_successfully', $result);
+        } catch (\Exception $e) {
+            return ResponseHelper::error(
+                'messages.notifications_fetch_failed',
+                null,
+                ['error_type' => 'notifications_fetch_failed', 'error' => $e->getMessage()]
+            );
+        }
     }
     
     /**
@@ -254,12 +351,22 @@ class AdminFactoryManagementController extends Controller
      */
     public function sendFactoryNotification(int $factoryId, SendFactoryNotificationRequest $request): JsonResponse
     {
-        return $this->factoriesManagementService->sendFactoryNotification(
+        $result = $this->factoriesManagementService->sendFactoryNotification(
             $factoryId,
             $request->validated('title'),
             $request->validated('message'),
             $request->validated('type', 'admin_message')
         );
+
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type']]
+            );
+        }
+
+        return ResponseHelper::success($result['message'], $result['data']);
     }
     
     /**
@@ -271,18 +378,18 @@ class AdminFactoryManagementController extends Controller
      */
     public function getFactoryEmployees(int $factoryId, Request $request): JsonResponse
     {
-        // Convert traditional is_active and is_blocked filters to account_status compatible format
-        // This is handled in the service layer, but keeping the same parameter names for compatibility
-        $filters = [
-            'is_active' => $request->input('is_active'),
-            'is_blocked' => $request->input('is_blocked'),
-            'search' => $request->input('search'),
-            'sort_by' => $request->input('sort_by', 'created_at'),
-            'sort_dir' => $request->input('sort_dir', 'desc'),
-            'per_page' => $request->input('per_page', 10),
-        ];
-        
-        return $this->factoriesManagementService->getFactoryEmployees($factoryId, $filters);
+        try {
+            $filter = new EmployeeFilter($request);
+            $result = $this->factoriesManagementService->getFactoryEmployees($factoryId, $filter);
+            
+            return ResponseHelper::success('messages.factory_employees_fetched_successfully', $result);
+        } catch (\Exception $e) {
+            return ResponseHelper::error(
+                'messages.factory_employees_fetch_failed',
+                null,
+                ['error_type' => 'factory_employees_fetch_failed', 'error' => $e->getMessage()]
+            );
+        }
     }
     
     /**
@@ -294,12 +401,22 @@ class AdminFactoryManagementController extends Controller
      */
     public function sendEmployeeNotification(int $userId, SendEmployeeNotificationRequest $request): JsonResponse
     {
-        return $this->factoriesManagementService->sendEmployeeNotification(
+        $result = $this->factoriesManagementService->sendEmployeeNotification(
             $userId,
             $request->validated('title'),
             $request->validated('message'),
             $request->validated('type', 'admin_message')
         );
+
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type']]
+            );
+        }
+
+        return ResponseHelper::success($result['message'], $result['data']);
     }
     
     /**
@@ -310,7 +427,17 @@ class AdminFactoryManagementController extends Controller
      */
     public function getFactoryAddresses(int $factoryId): JsonResponse
     {
-        return $this->factoriesManagementService->getFactoryAddresses($factoryId);
+        $result = $this->factoriesManagementService->getFactoryAddresses($factoryId);
+
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type']]
+            );
+        }
+
+        return ResponseHelper::success($result['message'], $result['data']);
     }
     
     /**
@@ -322,11 +449,21 @@ class AdminFactoryManagementController extends Controller
      */
     public function updateFactoryStatus(int $factoryId, UpdateFactoryStatusRequest $request): JsonResponse
     {
-        return $this->factoriesManagementService->updateFactoryStatus(
+        $result = $this->factoriesManagementService->updateFactoryStatus(
             $factoryId,
             $request->validated('active_status'),
             $request->validated('notes')
         );
+
+        if (!$result['success']) {
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type']]
+            );
+        }
+
+        return ResponseHelper::success($result['message'], $result['data']);
     }
 
     /**
@@ -337,11 +474,17 @@ class AdminFactoryManagementController extends Controller
      */
     public function getPendingCommercialRecordUpdates(Request $request): JsonResponse
     {
-        $options = [
-            'per_page' => $request->input('per_page', 10),
-            'page' => $request->input('page', 1),
-        ];
-        
-        return $this->factoryVerificationService->getPendingCommercialRecordUpdates($options);
+        try {
+            $filter = new PendingVerificationFilter($request);
+            $result = $this->factoriesManagementService->getPendingCommercialRecordUpdates($filter);
+            
+            return ResponseHelper::success('messages.pending_commercial_record_updates_fetched', $result);
+        } catch (\Exception $e) {
+            return ResponseHelper::error(
+                'messages.pending_commercial_record_updates_fetch_failed',
+                null,
+                ['error_type' => 'pending_commercial_record_updates_fetch_failed', 'error' => $e->getMessage()]
+            );
+        }
     }
 }

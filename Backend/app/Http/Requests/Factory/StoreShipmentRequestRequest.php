@@ -66,6 +66,7 @@ class StoreShipmentRequestRequest extends FormRequest
             'receiver_latitude' => 'required|numeric|between:-90,90',
             'receiver_longitude' => 'required|numeric|between:-180,180',
             'receiver_address' => 'required|string|max:500',
+            
             // Shipment items validation
             'shipments' => 'required|array|min:1',
             'shipments.*.product_name' => 'required|string|max:100',
@@ -73,6 +74,8 @@ class StoreShipmentRequestRequest extends FormRequest
             'shipments.*.description' => 'nullable|string|max:500',
             'shipments.*.image' => 'nullable|file|mimes:jpg,jpeg,png|max:5120', // 5MB
             'shipments.*.is_fragile' => 'required|boolean',
+            'shipments.*.weight' => 'required|numeric|min:0.01|max:99999.99',
+            'shipments.*.volume' => 'required|numeric|min:0.01|max:99999.99',
         ];
     }
 
@@ -106,6 +109,7 @@ class StoreShipmentRequestRequest extends FormRequest
             'receiver_address.required' => __('messages.receiver_address_required'),
             'receiver_address.string' => __('messages.receiver_address_invalid'),
             'receiver_address.max' => __('messages.receiver_address_too_long'),
+            
             'shipments.required' => __('messages.shipments_required'),
             'shipments.array' => __('messages.shipments_must_be_array'),
             'shipments.min' => __('messages.shipments_at_least_one'),
@@ -114,6 +118,14 @@ class StoreShipmentRequestRequest extends FormRequest
             'shipments.*.category_id.exists' => __('messages.shipment_category_invalid'),
             'shipments.*.is_fragile.required' => __('messages.shipment_fragile_status_required'),
             'shipments.*.is_fragile.boolean' => __('messages.shipment_fragile_status_invalid'),
+            'shipments.*.weight.required' => __('messages.shipment_weight_required'),
+            'shipments.*.weight.numeric' => __('messages.shipment_weight_invalid'),
+            'shipments.*.weight.min' => __('messages.shipment_weight_min'),
+            'shipments.*.weight.max' => __('messages.shipment_weight_max'),
+            'shipments.*.volume.required' => __('messages.shipment_volume_required'),
+            'shipments.*.volume.numeric' => __('messages.shipment_volume_invalid'),
+            'shipments.*.volume.min' => __('messages.shipment_volume_min'),
+            'shipments.*.volume.max' => __('messages.shipment_volume_max'),
             'shipments.*.image.file' => __('messages.shipment_image_must_be_file'),
             'shipments.*.image.mimes' => __('messages.shipment_image_format_invalid'),
             'shipments.*.image.max' => __('messages.shipment_image_size_exceeded'),
@@ -146,6 +158,15 @@ class StoreShipmentRequestRequest extends FormRequest
             foreach ($shipments as $key => $shipment) {
                 if (isset($shipment['is_fragile'])) {
                     $shipments[$key]['is_fragile'] = filter_var($shipment['is_fragile'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
+                }
+                
+                // Convert weight and volume to proper numeric values
+                if (isset($shipment['weight'])) {
+                    $shipments[$key]['weight'] = is_numeric($shipment['weight']) ? (float) $shipment['weight'] : null;
+                }
+                
+                if (isset($shipment['volume'])) {
+                    $shipments[$key]['volume'] = is_numeric($shipment['volume']) ? (float) $shipment['volume'] : null;
                 }
                 
                 $imageKey = "shipments.{$key}.image";
