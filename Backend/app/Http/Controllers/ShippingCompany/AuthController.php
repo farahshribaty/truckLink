@@ -109,7 +109,7 @@ class AuthController extends Controller
             Validator ::make(['status' => $status],['status' => 'required|in:0,1'])->validate();
             
             $statusLabel = $this->authService->availibleStatus($company , $status);
-            return ResponseHelper::success('messages.account_status_'. strtoupper($statusLabel));
+            return ResponseHelper::success('messages.account_status_to_'. strtoupper($statusLabel));
         } catch (\Exception $th) {
             return ResponseHelper::error('employee_status_update_failed', errors: $th->getMessage());
         }
