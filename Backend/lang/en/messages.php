@@ -387,7 +387,7 @@ return [
   'partial' => 'Partial',
   'status_pending' => 'Pending',
   'status_accepted' => 'Accepted',
-  'status_cancelled' => 'Cancelled',
+  'status_canceled' => 'Canceled',
   'status_in_progress' => 'In Progress',
   'status_completed' => 'Completed',
   'status_answered' => 'Answered',
@@ -526,4 +526,9 @@ return [
    'shipment_volume_invalid' => 'Item volume must be a valid number',
    'shipment_volume_min' => 'Item volume must be greater than 0.01 cubic meters',
    'shipment_volume_max' => 'Item volume cannot exceed 99999.99 cubic meters',
+   'shipment_request_cancelled_successfully' => 'Shipment request cancelled successfully',
+   'shipment_request_cancellation_failed' => 'Failed to cancel shipment request',
+   'shipment_request_cannot_be_cancelled' => 'Cannot cancel shipment request. Request is either accepted or has accepted offers',
+   'shipment_request_already_cancelled' => 'Shipment request is already cancelled',
+   'shipment_request_already_accepted' => 'Shipment request is already accepted and cannot be cancelled',
 ];

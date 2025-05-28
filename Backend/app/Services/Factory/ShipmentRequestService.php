@@ -662,7 +662,130 @@ class ShipmentRequestService
         
         return $createdItem;
     }
+/**
+     * Cancel an existing shipment request.
+     */
+    public function cancel(FactoryUser $user, int $id): array
+    {
+        // Check if user has a factory
+        if (!$user->factory) {
+            Log::warning('Cancel shipment request failed: No factory associated', [
+                'user_id' => $user->id
+            ]);
+            
+            return [
+                'success' => false,
+                'message' => 'messages.no_factory_associated',
+                'error_type' => 'no_factory_associated'
+            ];
+        }
 
+        DB::beginTransaction();
+        try {
+            $shipmentRequest = ShipmentRequest::where('id', $id)
+                ->where('factory_id', $user->factory->id)
+                ->with(['items.category', 'factoryAddress.city', 'receiverCity', 'customsDocument'])
+                ->first();
+                
+            if (!$shipmentRequest) {
+                DB::rollBack();
+                Log::warning('Cancel shipment request failed: Request not found', [
+                    'shipment_request_id' => $id,
+                    'factory_id' => $user->factory->id
+                ]);
+                
+                return [
+                    'success' => false,
+                    'message' => 'messages.shipment_request_not_found',
+                    'error_type' => 'shipment_request_not_found'
+                ];
+            }
+            
+            // Check if the request can be cancelled
+            if (!$this->canBeCancelled($shipmentRequest)) {
+                DB::rollBack();
+                Log::warning('Cancel shipment request failed: Cannot be cancelled', [
+                    'shipment_request_id' => $id,
+                    'current_status' => $shipmentRequest->status,
+                    'offers_count' => $shipmentRequest->offers_count,
+                    'accepted_offer_id' => $shipmentRequest->accepted_offer_id
+                ]);
+                
+                return [
+                    'success' => false,
+                    'message' => 'messages.shipment_request_cannot_be_cancelled',
+                    'error_type' => 'shipment_request_cannot_be_cancelled'
+                ];
+            }
+            
+            // Update status to Canceled
+            $shipmentRequest->update([
+                'status' => ShipmentRequestEnum::Canceled->value
+            ]);
+            
+            DB::commit();
+            
+            Log::info('Shipment request cancelled successfully', [
+                'shipment_request_id' => $id,
+                'factory_id' => $user->factory->id
+            ]);
+            
+            return [
+                'success' => true,
+                'message' => 'messages.shipment_request_cancelled_successfully',
+                'data' => $shipmentRequest->fresh([
+                    'items.category', 
+                    'factoryAddress.city', 
+                    'receiverCity',
+                    'customsDocument'
+                ])
+            ];
+        } catch (Exception $e) {
+            DB::rollBack();
+            Log::error('Error cancelling shipment request: ' . $e->getMessage(), [
+                'shipment_request_id' => $id,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return [
+                'success' => false,
+                'message' => 'messages.shipment_request_cancellation_failed',
+                'error_type' => 'shipment_request_cancellation_failed',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+    
+    /**
+     * Check if the shipment request can be cancelled.
+     * A request can be cancelled only if:
+     * 1. Status is Pending
+     * 2. No offers have been accepted (accepted_offer_id is null)
+     * 3. Optionally: No offers exist at all (offers_count is 0) - uncomment if needed
+     */
+    private function canBeCancelled(ShipmentRequest $shipmentRequest): bool
+    {
+        // Must be in Pending status
+        if ($shipmentRequest->status !== ShipmentRequestEnum::Pending->value) {
+            Log::info('Cannot cancel: Status is not Pending', [
+                'current_status' => $shipmentRequest->status,
+                'pending_status' => ShipmentRequestEnum::Pending->value
+            ]);
+            return false;
+        }
+        
+        // Must not have an accepted offer
+        if ($shipmentRequest->accepted_offer_id !== null) {
+            Log::info('Cannot cancel: Has accepted offer', [
+                'accepted_offer_id' => $shipmentRequest->accepted_offer_id
+            ]);
+            return false;
+        }
+        
+   
+        
+        return true;
+    }
     /**
      * Upload product image with comprehensive error handling.
      */

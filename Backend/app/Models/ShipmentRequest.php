@@ -270,7 +270,34 @@ class ShipmentRequest extends Model
     {
         return $this->status === ShipmentRequestEnum::Pending->value;
     }
+    public function canBeCancelled(): bool
+    {
+        // Must be in Pending status
+        if ($this->status !== ShipmentRequestEnum::Pending->value) {
+            return false;
+        }
+        
+        // Must not have an accepted offer
+        if ($this->accepted_offer_id !== null) {
+            return false;
+        }
+        
+        // Optionally: Check if there are any offers at all
+        // You can customize this logic based on your business requirements
+        // Currently allowing cancellation even if there are offers, as long as none are accepted
+        
+        return true;
+    }
 
+    /**
+     * Check if the shipment request is cancelled.
+     *
+     * @return bool
+     */
+    public function isCancelled(): bool
+    {
+        return $this->status === ShipmentRequestEnum::Canceled->value;
+    }
     /**
      * Check if the shipment request is accepted.
      * 

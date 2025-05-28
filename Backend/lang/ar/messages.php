@@ -330,7 +330,7 @@ return [
     'partial' => 'جزئي',
     'status_pending' => 'قيد الانتظار',
     'status_accepted' => 'مقبول',
-    'status_cancelled' => 'ملغي',
+    'status_canceled' => 'ملغي',
     'status_in_progress' => 'قيد التنفيذ',
     'status_completed' => 'مكتمل',
     'status_answered' => 'تمت الإجابة',
@@ -547,4 +547,9 @@ return [
     'shipment_volume_invalid' => 'حجم المادة يجب أن يكون رقم صحيح',
     'shipment_volume_min' => 'حجم المادة يجب أن يكون أكبر من 0.01 متر مكعب',
     'shipment_volume_max' => 'حجم المادة لا يمكن أن يزيد عن 99999.99 متر مكعب',
+    'shipment_request_cancelled_successfully' => 'تم إلغاء طلب الشحن بنجاح',
+    'shipment_request_cancellation_failed' => 'فشل إلغاء طلب الشحن',
+    'shipment_request_cannot_be_cancelled' => 'لا يمكن إلغاء طلب الشحن. الطلب إما تم قبوله أو له عروض مقبولة',
+    'shipment_request_already_cancelled' => 'طلب الشحن ملغي بالفعل',
+    'shipment_request_already_accepted' => 'طلب الشحن تم قبوله بالفعل ولا يمكن إلغاؤه',
 ];

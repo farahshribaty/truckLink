@@ -125,6 +125,44 @@ class ShipmentRequestController extends Controller
             new ShipmentRequestResource($result['data'])
         );
     }
+   /**
+     * Cancel an existing shipment request.
+     *
+     * @param int $id
+     * @return JsonResponse
+     */
+    public function cancel($id): JsonResponse
+    {
+        Log::info('Cancel shipment request initiated', [
+            'shipment_request_id' => $id,
+            'user_id' => auth('factory')->id()
+        ]);
+
+        $result = $this->shipmentRequestService->cancel(auth('factory')->user(), $id);
+
+        if (!$result['success']) {
+            Log::warning('Cancel shipment request failed', [
+                'shipment_request_id' => $id,
+                'error_type' => $result['error_type'],
+                'message' => $result['message']
+            ]);
+
+            return ResponseHelper::error(
+                $result['message'],
+                null,
+                ['error_type' => $result['error_type']]
+            );
+        }
+
+        Log::info('Cancel shipment request successful', [
+            'shipment_request_id' => $id
+        ]);
+
+        return ResponseHelper::success(
+            $result['message'],
+            new ShipmentRequestResource($result['data'])
+        );
+    }
 
     /**
      * Remove the specified shipment request.

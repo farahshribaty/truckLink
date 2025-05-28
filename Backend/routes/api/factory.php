@@ -83,6 +83,7 @@ Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
         Route::get('/{id}', [ShipmentRequestController::class, 'show'])->name('shipment-requests.show');
         Route::post('/{id}', [ShipmentRequestController::class, 'update'])->name('shipment-requests.update');
         Route::delete('/{id}', [ShipmentRequestController::class, 'destroy'])->name('shipment-requests.destroy');
+        Route::patch('/{id}/cancel', [ShipmentRequestController::class, 'cancel']);
     });
 
     Route::prefix('clarification-replies')->group(function () {

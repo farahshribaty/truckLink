@@ -32,6 +32,9 @@ class ShipmentRequestResource extends JsonResource
             'created_at' => $this->created_at->diffForHumans(),
             'updated_at' => $this->updated_at->diffForHumans(),
             'customs_document_id' => $this->customs_document_id,
+            'offers_count' => $this->offers_count ?? 0,
+            'accepted_offer_id' => $this->accepted_offer_id,
+            'has_accepted_offer' => $this->accepted_offer_id !== null,
         ];
         
         // Add customs document
