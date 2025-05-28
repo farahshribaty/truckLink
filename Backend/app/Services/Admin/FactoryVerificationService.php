@@ -5,418 +5,256 @@ namespace App\Services\Admin;
 use App\Models\Factory;
 use App\Models\FactoryUser;
 use App\Models\FactoryFile;
-use App\Models\VerificationRequest;
-use App\Enums\AccountStatus;
-use App\Enums\RequestStatus;
-use App\Enums\FileType;
-use App\Helpers\ResponseHelper;
+use App\Services\Factory\FactoryAuthService;
+use App\Filters\PendingVerificationFilter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Http\JsonResponse;
-use Exception;
 use Carbon\Carbon;
+use Exception;
+use App\Enums\AccountStatus;
+use App\Enums\FileType;
 
 class FactoryVerificationService
 {
- /**
- * Process a factory verification request.
- *
- * @param int $factoryId
- * @param bool $approved
- * @param string|null $notes
- * @return JsonResponse
- */
-public function processVerification(int $factoryId, bool $approved, ?string $notes = null): JsonResponse
-{
-    try {
-        DB::beginTransaction();
-        
-        // Find factory with eager loaded relationships
-        $factory = Factory::with(['user', 'pendingVerificationRequest'])->findOrFail($factoryId);
-        
-        // Get the pending verification request
-        $verificationRequest = $factory->pendingVerificationRequest;
-        
-        if (!$verificationRequest) {
-            DB::rollBack();
-            return ResponseHelper::error(
-                'messages.verification_request_not_found',
-                null,
-                ['error_type' => 'verification_request_not_found']
-            );
-        }
-        
-        $isUpdate = $verificationRequest->is_update;
-        
-        if ($approved) {
-            // Process approval - WITHOUT notifications
-            $this->approveFactoryWithoutNotifications($factory, $verificationRequest, $isUpdate);
-        } else {
-            // Process rejection - WITHOUT notifications
-            $this->rejectFactoryWithoutNotifications($factory, $verificationRequest, $notes, $isUpdate);
-        }
-        
-        // Update verification request
-        $verificationRequest->status = $approved ? RequestStatus::Accepted->value : RequestStatus::Rejected->value;
-        $verificationRequest->processed_at = now();
-        $verificationRequest->admin_notes = $notes;
-        $verificationRequest->save();
-        
-        DB::commit();
-        
-        return ResponseHelper::success(
-            $approved ? 'messages.factory_verified' : 'messages.factory_verification_rejected',
-            [
-                'factory' => $factory->refresh()->load(['user']),
-                'verification_request' => $verificationRequest
-            ]
-        );
-    } catch (Exception $e) {
-        DB::rollBack();
-        Log::error("Error processing factory verification: " . $e->getMessage(), [
-            'factory_id' => $factoryId,
-            'approved' => $approved,
-            'trace' => $e->getTraceAsString()
-        ]);
-        
-        return ResponseHelper::error(
-            'messages.verification_process_failed',
-            null,
-            ['error_type' => 'verification_process_failed', 'error' => $e->getMessage()]
-        );
-    }
-}
-
-/**
- * Approve a factory without notifications.
- *
- * @param Factory $factory
- * @param VerificationRequest $verificationRequest
- * @param bool $isUpdate
- * @return void
- */
-private function approveFactoryWithoutNotifications(Factory $factory, VerificationRequest $verificationRequest, bool $isUpdate): void
-{
-    $admin = $factory->user;
-    
-    // Mark account as verified
-    $admin->account_status = AccountStatus::VERIFIED->value;
-    $admin->save();
-    
-    // Update employees' status if this is an initial verification
-    if (!$isUpdate) {
-        FactoryUser::where('factory_id', $factory->id)
-            ->update(['account_status' => AccountStatus::VERIFIED->value]);
-    }
-    
-    // Log the action instead of creating a notification
-    Log::info("Factory " . ($isUpdate ? "update " : "") . "verified for factory ID: {$factory->id}, User ID: {$admin->id}");
-}
-
-/**
- * Reject a factory verification request without notifications.
- *
- * @param Factory $factory
- * @param VerificationRequest $verificationRequest
- * @param string|null $notes
- * @param bool $isUpdate
- * @return void
- */
-private function rejectFactoryWithoutNotifications(Factory $factory, VerificationRequest $verificationRequest, ?string $notes, bool $isUpdate): void
-{
-    $admin = $factory->user;
-    
-    // Store rejection record
-    DB::table('factory_rejections')->insert([
-        'factory_id' => $factory->id,
-        'verification_request_id' => $verificationRequest->id,
-        'notes' => $notes,
-        'rejected_at' => now(),
-        'is_update' => $isUpdate
-    ]);
-    
-    // Set account status to active (not verified) if this is an initial verification
-    if (!$isUpdate) {
-        $admin->account_status = AccountStatus::ACTIVE->value;
-        $admin->save();
-    }
-    
-    // Log the action instead of creating a notification
-    Log::info("Factory " . ($isUpdate ? "update " : "") . "rejected for factory ID: {$factory->id}, User ID: {$admin->id}, Reason: {$notes}");
-}
-    
-    /**
-     * Approve a factory.
-     *
-     * @param Factory $factory
-     * @param VerificationRequest $verificationRequest
-     * @param bool $isUpdate
-     * @return void
-     */
-    private function approveFactory(Factory $factory, VerificationRequest $verificationRequest, bool $isUpdate): void
+    public function __construct(private FactoryAuthService $factoryAuthService)
     {
-        $admin = $factory->user;
-        
-        // Mark account as verified
-        $admin->account_status = AccountStatus::VERIFIED->value;
-        $admin->save();
-        
-        // Update employees' status if this is an initial verification
-        if (!$isUpdate) {
-            FactoryUser::where('factory_id', $factory->id)
-                ->update(['account_status' => AccountStatus::VERIFIED->value]);
-        }
-        
-        // Send notification
-        $notificationType = $isUpdate ? 'commercial_record_update_approved' : 'factory_verified';
-        $notificationTitle = $isUpdate ? 
-            __('messages.commercial_record_update_approved_title') : 
-            __('messages.factory_verified_title');
-        $notificationBody = $isUpdate ? 
-            __('messages.commercial_record_update_approved_body') : 
-            __('messages.factory_verified_body');
-            
-        $this->createNotification($admin->id, $notificationType, $notificationTitle, $notificationBody, [
-            'factory_id' => $factory->id,
-            'verification_request_id' => $verificationRequest->id
-        ]);
     }
-    
+
     /**
-     * Reject a factory verification request.
+     * Verify or reject a factory.
      *
-     * @param Factory $factory
-     * @param VerificationRequest $verificationRequest
+     * @param int $factoryId
+     * @param bool $approved
      * @param string|null $notes
-     * @param bool $isUpdate
-     * @return void
+     * @return array
      */
-    private function rejectFactory(Factory $factory, VerificationRequest $verificationRequest, ?string $notes, bool $isUpdate): void
-    {
-        $admin = $factory->user;
-        
-        // Store rejection record
-        DB::table('factory_rejections')->insert([
-            'factory_id' => $factory->id,
-            'verification_request_id' => $verificationRequest->id,
-            'notes' => $notes,
-            'rejected_at' => now(),
-            'is_update' => $isUpdate
-        ]);
-        
-        // Set account status to active (not verified) if this is an initial verification
-        if (!$isUpdate) {
-            $admin->account_status = AccountStatus::ACTIVE->value;
-            $admin->save();
-        }
-        
-        // Send rejection notification
-        $notificationType = $isUpdate ? 'commercial_record_update_rejected' : 'factory_verification_rejected';
-        $notificationTitle = $isUpdate ? 
-            __('messages.commercial_record_update_rejected_title') : 
-            __('messages.factory_rejected_title');
-        $notificationBody = $notes ?? ($isUpdate ? 
-            __('messages.commercial_record_update_rejected_body') : 
-            __('messages.factory_rejected_body'));
-            
-        $this->createNotification($admin->id, $notificationType, $notificationTitle, $notificationBody, [
-            'factory_id' => $factory->id,
-            'verification_request_id' => $verificationRequest->id,
-            'notes' => $notes
-        ]);
-    }
-    
-    /**
-     * Create a new notification.
-     *
-     * @param int $userId
-     * @param string $type
-     * @param string $title
-     * @param string $body
-     * @param array $data
-     * @return void
-     */
-    private function createNotification(int $userId, string $type, string $title, string $body, array $data = []): void
-    {
-        DB::table('notifications')->insert([
-            'user_id' => $userId,
-            'type' => $type,
-            'title' => $title,
-            'body' => $body,
-            'data' => json_encode($data),
-            'read' => false,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-    }
-    
-/**
- * Get factories with pending verifications.
- *
- * @param array $options
- * @return JsonResponse
- */
-public function getPendingVerifications(array $options = []): JsonResponse
-{
-    try {
-        $perPage = $options['per_page'] ?? 10;
-        
-        // Get pending verification requests
-        $pendingRequests = VerificationRequest::with(['factory', 'factory.user'])
-            ->where('status', RequestStatus::Pending->value) // Use the value, not the enum
-            ->where('is_update', false)
-            ->orderBy('submitted_at', 'desc')
-            ->paginate($perPage);
-        
-        // Format verification requests to avoid recursion and fix the enum issue
-        $formattedRequests = $pendingRequests->map(function ($request) {
-            // For an already cast enum, don't use tryFrom() again
-            $requestStatus = $request->status;
-            
-            // If status is somehow not an enum (database inconsistency), try to convert it
-            if (!($requestStatus instanceof RequestStatus)) {
-                $requestStatus = RequestStatus::tryFrom($request->status);
-            }
-            
-            // Get label safely
-            $statusLabel = $requestStatus instanceof RequestStatus ? $requestStatus->label() : 'Unknown';
-            
-            return [
-                'id' => $request->id,
-                'factory_id' => $request->factory_id,
-                'status' => $request->status instanceof RequestStatus ? $request->status->value : $request->status,
-                'status_label' => $statusLabel,
-                'submitted_at' => $request->submitted_at,
-                'is_update' => $request->is_update,
-                'factory' => $request->factory ? [
-                    'id' => $request->factory->id,
-                    'factory_name' => $request->factory->factory_name,
-                    'active_status' => $request->factory->active_status,
-                    'user' => $request->factory->user ? [
-                        'id' => $request->factory->user->id,
-                        'name' => $request->factory->user->first_name . ' ' . $request->factory->user->last_name,
-                        'email' => $request->factory->user->email,
-                        'phone' => $request->factory->user->phone,
-                        'account_status' => $request->factory->user->account_status,
-                    ] : null,
-                ] : null,
-            ];
-        });
-        
-        return ResponseHelper::success('messages.pending_verifications_fetched', [
-            'factories' => $formattedRequests,
-            'pagination' => [
-                'total' => $pendingRequests->total(),
-                'per_page' => $pendingRequests->perPage(),
-                'current_page' => $pendingRequests->currentPage(),
-                'last_page' => $pendingRequests->lastPage()
-            ]
-        ]);
-    } catch (Exception $e) {
-        Log::error('Error fetching pending verifications: ' . $e->getMessage(), [
-            'trace' => $e->getTraceAsString()
-        ]);
-        
-        return ResponseHelper::error(
-            'messages.pending_verifications_fetch_failed', 
-            null,
-            ['error_type' => 'pending_verifications_fetch_failed', 'error' => $e->getMessage()]
-        );
-    }
-}
-    
-    /**
-     * Get factories with pending commercial record updates.
-     *
-     * @param array $options
-     * @return JsonResponse
-     */
-    public function getPendingCommercialRecordUpdates(array $options = []): JsonResponse
+    public function verifyFactory(int $factoryId, bool $approved, ?string $notes = null): array
     {
         try {
-            $perPage = $options['per_page'] ?? 10;
+            DB::beginTransaction();
             
-            // Get pending verification requests that are updates
-            $query = VerificationRequest::with(['factory', 'factory.user'])
-                ->where('status', RequestStatus::Pending->value)
-                ->where('is_update', true)
-                ->orderBy('submitted_at', 'desc');
+            $factory = Factory::find($factoryId);
             
-            $pendingRequests = $query->paginate($perPage);
+            if (!$factory) {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'messages.factory_not_found',
+                    'error_type' => 'factory_not_found'
+                ];
+            }
             
-            // Collection to store processed factory data
-            $factories = collect();
+            $admin = $factory->user;
             
-            foreach ($pendingRequests as $request) {
-                if ($request->factory && $request->factory->user) {
-                    $factory = $request->factory;
-                    
-                    // Load commercial records
+            if (!$admin) {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'messages.factory_admin_not_found',
+                    'error_type' => 'factory_admin_not_found'
+                ];
+            }
+            
+            $verificationRequest = DB::table('verification_requests')
+                ->where('factory_id', $factoryId)
+                ->orderBy('created_at', 'desc')
+                ->first();
+                
+            if (!$verificationRequest) {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'messages.verification_request_not_found',
+                    'error_type' => 'verification_request_not_found'
+                ];
+            }
+            
+            $isUpdate = $verificationRequest->is_update ?? false;
+            
+            if ($approved) {
+                $admin->account_status = AccountStatus::VERIFIED->value;
+                $admin->save();
+                
+                FactoryUser::where('factory_id', $factoryId)->update([
+                    'account_status' => AccountStatus::VERIFIED->value
+                ]);
+                
+                $this->sendVerificationNotification($admin, $isUpdate);
+            } else {
+                $rejectionData = [
+                    'factory_id' => $factoryId,
+                    'notes' => $notes,
+                    'rejected_at' => now(),
+                    'is_update' => $isUpdate
+                ];
+                
+                DB::table('factory_rejections')->insert($rejectionData);
+                $this->sendRejectionNotification($admin, $notes, $isUpdate);
+                
+                $admin->account_status = AccountStatus::ACTIVE->value;
+                $admin->save();
+            }
+            
+            DB::table('verification_requests')
+                ->where('id', $verificationRequest->id)
+                ->update([
+                    'status' => $approved ? 1 : 2,
+                    'processed_at' => now(),
+                    'admin_notes' => $notes,
+                    'updated_at' => now()
+                ]);
+            
+            DB::commit();
+            
+            return [
+                'success' => true,
+                'message' => $approved ? 'messages.factory_verified' : 'messages.factory_verification_rejected',
+                'data' => [
+                    'factory' => $factory,
+                    'admin' => $admin,
+                    'verification_request' => DB::table('verification_requests')
+                        ->where('id', $verificationRequest->id)
+                        ->first()
+                ]
+            ];
+        } catch (Exception $e) {
+            DB::rollBack();
+            Log::error("Error verifying factory: " . $e->getMessage(), [
+                'factory_id' => $factoryId,
+                'approved' => $approved,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return [
+                'success' => false,
+                'message' => 'messages.verification_process_failed',
+                'error_type' => 'verification_process_failed',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Get all factories pending verification.
+     *
+     * @param PendingVerificationFilter $filter
+     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
+     * @throws Exception
+     */
+    public function getPendingVerifications(PendingVerificationFilter $filter)
+    {
+        try {
+            $query = Factory::with(['user'])
+                ->whereHas('user', function($query) {
+                    $query->where('account_status', AccountStatus::PENDING->value);
+                });
+                
+            $factories = $filter->apply($query)->paginate($filter->perPage());
+            
+            foreach ($factories as $factory) {
+                if ($factory->user) {
                     $commercialRecords = FactoryFile::where('factory_user_id', $factory->user->id)
                         ->where('file_type', FileType::Commercial_Register->value)
                         ->orderBy('created_at', 'desc')
                         ->get();
-                    
-                    // Add data to factory object
+                        
                     $factory->commercial_records = $commercialRecords;
-                    $factory->verification_request = $request;
                     
-                    // Add to collection
-                    $factories->push($factory);
+                    $factory->verification_request = DB::table('verification_requests')
+                        ->where('factory_id', $factory->id)
+                        ->orderBy('created_at', 'desc')
+                        ->first();
                 }
             }
             
-            return ResponseHelper::success('messages.pending_commercial_record_updates_fetched', [
+            return $factories;
+                
+        } catch (Exception $e) {
+            Log::error('Error fetching pending verifications: ' . $e->getMessage());
+            throw new Exception('messages.pending_verifications_fetch_failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Get pending commercial record updates.
+     *
+     * @param PendingVerificationFilter $filter
+     * @return array
+     * @throws Exception
+     */
+    public function getPendingCommercialRecordUpdates(PendingVerificationFilter $filter)
+    {
+        try {
+            $verificationRequests = DB::table('verification_requests')
+                ->where('status', 'pending')
+                ->where('is_update', true)
+                ->orderBy('submitted_at', 'desc')
+                ->paginate($filter->perPage());
+            
+            $factoryIds = $verificationRequests->pluck('factory_id')->toArray();
+            
+            $factories = Factory::with(['user'])
+                ->whereIn('id', $factoryIds)
+                ->get();
+            
+            foreach ($factories as $factory) {
+                if ($factory->user) {
+                    $commercialRecords = FactoryFile::where('factory_user_id', $factory->user->id)
+                        ->where('file_type', FileType::Commercial_Register->value)
+                        ->orderBy('created_at', 'desc')
+                        ->get();
+                        
+                    $factory->commercial_records = $commercialRecords;
+                    $factory->verification_request = $verificationRequests->firstWhere('factory_id', $factory->id);
+                }
+            }
+            
+            return [
                 'factories' => $factories,
                 'pagination' => [
-                    'total' => $pendingRequests->total(),
-                    'per_page' => $pendingRequests->perPage(),
-                    'current_page' => $pendingRequests->currentPage(),
-                    'last_page' => $pendingRequests->lastPage()
+                    'total' => $verificationRequests->total(),
+                    'per_page' => $verificationRequests->perPage(),
+                    'current_page' => $verificationRequests->currentPage(),
+                    'last_page' => $verificationRequests->lastPage()
                 ]
-            ]);
+            ];
+                
         } catch (Exception $e) {
             Log::error('Error fetching pending commercial record updates: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString()
             ]);
             
-            return ResponseHelper::error(
-                'messages.pending_commercial_record_updates_fetch_failed', 
-                null,
-                ['error_type' => 'pending_commercial_record_updates_fetch_failed', 'error' => $e->getMessage()]
-            );
+            throw new Exception('messages.pending_commercial_record_updates_fetch_failed: ' . $e->getMessage());
         }
     }
-    
+
     /**
      * Get factory rejection history.
      *
      * @param int $factoryId
-     * @return JsonResponse
+     * @return array
      */
-    public function getFactoryRejectionHistory(int $factoryId): JsonResponse
+    public function getFactoryRejectionHistory(int $factoryId): array
     {
         try {
-            // Find factory with user
-            $factory = Factory::with(['user'])->findOrFail($factoryId);
+            $factory = Factory::with(['user'])->find($factoryId);
             
-            // Get rejection history from verification requests
-            $rejectedRequests = VerificationRequest::where('factory_id', $factoryId)
-                ->where('status', RequestStatus::Rejected->value)
-                ->orderBy('processed_at', 'desc')
-                ->get();
-                
-            // Get additional rejection data
-            $rejectionDetails = DB::table('factory_rejections')
+            if (!$factory) {
+                return [
+                    'success' => false,
+                    'message' => 'messages.factory_not_found',
+                    'error_type' => 'factory_not_found'
+                ];
+            }
+            
+            $rejections = DB::table('factory_rejections')
                 ->where('factory_id', $factoryId)
                 ->orderBy('rejected_at', 'desc')
                 ->get();
-                
-            // Prepare user status
-            $accountStatus = AccountStatus::tryFrom($factory->user->account_status);
+            
             $userStatus = [
                 'status' => $factory->user->account_status,
-                'status_label' => $accountStatus ? $accountStatus->label() : 'Unknown',
+                'status_label' => AccountStatus::tryFrom($factory->user->account_status)?->label() ?? 'Unknown',
                 'is_verified' => $factory->user->account_status === AccountStatus::VERIFIED->value,
                 'is_blocked' => $factory->user->account_status === AccountStatus::BLOCKED->value,
                 'is_active' => in_array($factory->user->account_status, [
@@ -424,24 +262,154 @@ public function getPendingVerifications(array $options = []): JsonResponse
                     AccountStatus::VERIFIED->value
                 ]),
             ];
-            
-            return ResponseHelper::success('messages.rejection_history_fetched_successfully', [
-                'factory' => $factory,
-                'rejected_requests' => $rejectedRequests,
-                'rejection_details' => $rejectionDetails,
-                'user_status' => $userStatus
-            ]);
+                
+            return [
+                'success' => true,
+                'message' => 'messages.rejection_history_fetched_successfully',
+                'data' => [
+                    'factory' => $factory,
+                    'rejections' => $rejections,
+                    'user_status' => $userStatus
+                ]
+            ];
         } catch (Exception $e) {
-            Log::error('Error fetching factory rejection history: ' . $e->getMessage(), [
-                'factory_id' => $factoryId,
-                'trace' => $e->getTraceAsString()
+            return [
+                'success' => false,
+                'message' => 'messages.rejection_history_fetch_failed',
+                'error_type' => 'rejection_history_fetch_failed',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Get factory commercial records.
+     *
+     * @param int $factoryId
+     * @return array
+     */
+    public function getFactoryCommercialRecords(int $factoryId): array
+    {
+        try {
+            $factory = Factory::with(['user'])->find($factoryId);
+            
+            if (!$factory) {
+                return [
+                    'success' => false,
+                    'message' => 'messages.factory_not_found',
+                    'error_type' => 'factory_not_found'
+                ];
+            }
+            
+            $commercialRecords = FactoryFile::where('factory_user_id', $factory->user->id)
+                ->where('file_type', FileType::Commercial_Register->value)
+                ->orderBy('created_at', 'desc')
+                ->get();
+            
+            $verificationStatus = [
+                'account_status' => $factory->user->account_status,
+                'account_status_label' => AccountStatus::tryFrom($factory->user->account_status)?->label() ?? 'Unknown',
+                'is_verified' => $factory->user->account_status === AccountStatus::VERIFIED->value,
+                'is_pending' => $factory->user->account_status === AccountStatus::PENDING->value,
+                'factory_active' => $factory->active_status,
+            ];
+                
+            return [
+                'success' => true,
+                'message' => 'messages.commercial_records_fetched_successfully',
+                'data' => [
+                    'factory' => $factory,
+                    'commercial_records' => $commercialRecords,
+                    'verification_status' => $verificationStatus
+                ]
+            ];
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'messages.commercial_records_fetch_failed',
+                'error_type' => 'commercial_records_fetch_failed',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Send verification approved notification.
+     *
+     * @param FactoryUser $admin
+     * @param bool $isUpdate
+     * @return void
+     */
+    private function sendVerificationNotification(FactoryUser $admin, bool $isUpdate = false): void
+    {
+        try {
+            $notification = [
+                'user_id' => $admin->id,
+                'title' => $isUpdate ? 
+                    __('messages.commercial_record_update_approved_title') : 
+                    __('messages.factory_verified_title'),
+                'body' => $isUpdate ? 
+                    __('messages.commercial_record_update_approved_body') : 
+                    __('messages.factory_verified_body'),
+                'type' => $isUpdate ? 'commercial_record_update_approved' : 'factory_verified',
+                'read' => false,
+                'created_at' => now(),
+            ];
+            
+            DB::table('notifications')->insert($notification);
+            
+            Log::info("Verification notification sent to user {$admin->id}");
+        } catch (Exception $e) {
+            Log::error("Failed to send verification notification: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * Send verification rejected notification.
+     *
+     * @param FactoryUser $admin
+     * @param string|null $notes
+     * @param bool $isUpdate
+     * @return void
+     */
+    private function sendRejectionNotification(FactoryUser $admin, ?string $notes = null, bool $isUpdate = false): void
+    {
+        try {
+            if (empty($admin->email)) {
+                Log::warning("Cannot send rejection notification - admin user ID {$admin->id} has no email");
+                return;
+            }
+            
+            $title = $isUpdate ? 
+                __('messages.commercial_record_update_rejected_title') : 
+                __('messages.factory_rejected_title');
+                
+            $body = $notes ?? ($isUpdate ? 
+                __('messages.commercial_record_update_rejected_body') : 
+                __('messages.factory_rejected_body'));
+            
+            DB::table('notifications')->insert([
+                'user_id' => $admin->id,
+                'type' => $isUpdate ? 'commercial_record_update_rejected' : 'factory_verification_rejected',
+                'title' => $title,
+                'body' => $body,
+                'data' => json_encode([
+                    'factory_id' => $admin->factory->id,
+                    'factory_name' => $admin->factory->factory_name,
+                    'rejected_at' => now()->toDateTimeString(),
+                    'notes' => $notes,
+                    'is_update' => $isUpdate,
+                    'account_status' => AccountStatus::ACTIVE->value,
+                    'account_status_label' => AccountStatus::ACTIVE->label()
+                ]),
+                'read' => false,
+                'created_at' => now(),
             ]);
             
-            return ResponseHelper::error(
-                'messages.rejection_history_fetch_failed',
-                null,
-                ['error_type' => 'rejection_history_fetch_failed', 'error' => $e->getMessage()]
-            );
+            $actionType = $isUpdate ? 'commercial record update' : 'verification';
+            Log::info("{$actionType} rejection notification sent to factory admin {$admin->id} for factory {$admin->factory->id}");
+        } catch (Exception $e) {
+            Log::error("Failed to send rejection notification to factory admin {$admin->id}: " . $e->getMessage());
         }
     }
 }

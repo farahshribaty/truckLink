@@ -3,11 +3,8 @@
 namespace App\Services\Factory;
 
 use App\Enums\AccountStatus;
-use App\Helpers\ResponseHelper;
-use App\Http\Resources\Factory\PublicFactoryResource;
 use App\Models\Factory;
 use App\Models\FactoryUser;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use Exception;
 
@@ -18,9 +15,9 @@ class FactoryProfileService
      *
      * @param FactoryUser $user
      * @param int $factoryId
-     * @return JsonResponse
+     * @return array
      */
-    public function getPublicFactoryDetails(FactoryUser $user, int $factoryId): JsonResponse
+    public function getPublicFactoryDetails(FactoryUser $user, int $factoryId): array
     {
         try {
             // Find factory
@@ -29,7 +26,15 @@ class FactoryProfileService
                 ->whereHas('user', function($query) {
                     $query->where('account_status', AccountStatus::VERIFIED->value);
                 })
-                ->findOrFail($factoryId);
+                ->find($factoryId);
+            
+            if (!$factory) {
+                return [
+                    'success' => false,
+                    'message' => 'messages.factory_not_found',
+                    'error_type' => 'factory_not_found'
+                ];
+            }
             
             // Get the main address
             $mainAddress = $factory->addresses->where('is_main', true)->first();
@@ -49,7 +54,11 @@ class FactoryProfileService
                 // Add any other public details you want to expose
             ];
             
-            return ResponseHelper::success('messages.factory_details_fetched_successfully', $factoryDetails);
+            return [
+                'success' => true,
+                'message' => 'messages.factory_details_fetched_successfully',
+                'data' => $factoryDetails
+            ];
         
         } catch (Exception $e) {
             Log::error("Error fetching public factory details: " . $e->getMessage(), [
@@ -58,7 +67,12 @@ class FactoryProfileService
                 'trace' => $e->getTraceAsString()
             ]);
             
-            return ResponseHelper::error('messages.factory_details_fetch_failed', errors: $e->getMessage());
+            return [
+                'success' => false,
+                'message' => 'messages.factory_details_fetch_failed',
+                'error_type' => 'factory_details_fetch_failed',
+                'error' => $e->getMessage()
+            ];
         }
     }
 
@@ -67,17 +81,17 @@ class FactoryProfileService
      *
      * @param FactoryUser $user
      * @param array $filters
-     * @return JsonResponse
+     * @return array
      */
-    public function getPublicFactoryList(FactoryUser $user, array $filters = []): JsonResponse
+    public function getPublicFactoryList(FactoryUser $user, array $filters = []): array
     {
         try {
             $query = Factory::query()
-            ->with(['addresses' => fn($q) => $q->where('is_main', true)->with('city')])
-            ->where('active_status', true)
-            ->whereHas('user', fn($q) =>
-                $q->where('account_status', AccountStatus::VERIFIED->value)
-            );
+                ->with(['addresses' => fn($q) => $q->where('is_main', true)->with('city')])
+                ->where('active_status', true)
+                ->whereHas('user', fn($q) =>
+                    $q->where('account_status', AccountStatus::VERIFIED->value)
+                );
             
             if (!empty($filters['search'])) {
                 $query->where('factory_name', 'LIKE', '%' . $filters['search'] . '%');
@@ -92,10 +106,25 @@ class FactoryProfileService
             $perPage = $filters['per_page'] ?? 15;
             $factories = $query->paginate($perPage);
         
-            return ResponseHelper::success('messages.factories_fetched_successfully', PublicFactoryResource::collection($factories)->resource);
+            return [
+                'success' => true,
+                'message' => 'messages.factories_fetched_successfully',
+                'data' => $factories
+            ];
         
         } catch (Exception $e) {
-            return ResponseHelper::error('messages.factories_fetch_failed', errors: $e->getMessage());
+            Log::error("Error fetching public factory list: " . $e->getMessage(), [
+                'user_id' => $user->id,
+                'filters' => $filters,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return [
+                'success' => false,
+                'message' => 'messages.factories_fetch_failed',
+                'error_type' => 'factories_fetch_failed',
+                'error' => $e->getMessage()
+            ];
         }
     }
 }

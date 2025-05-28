@@ -7,9 +7,7 @@ use App\Services\Admin\FactoriesManagementService;
 use App\Filters\FactoryFilter;
 use App\Filters\EmployeeFilter;
 use App\Filters\NotificationFilter;
-use App\Filters\PendingVerificationFilter;
 use App\Helpers\ResponseHelper;
-use App\Http\Requests\Admin\VerifyFactoryRequest;
 use App\Http\Requests\Admin\BlockUserRequest;
 use App\Http\Requests\Admin\SendFactoryNotificationRequest;
 use App\Http\Requests\Admin\SendEmployeeNotificationRequest;
@@ -17,6 +15,7 @@ use App\Http\Requests\Admin\UpdateFactoryStatusRequest;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use App\Http\Resources\Admin\StatisticsResource;
+
 class AdminFactoryManagementController extends Controller
 {
     /**
@@ -25,54 +24,6 @@ class AdminFactoryManagementController extends Controller
     public function __construct(
         private FactoriesManagementService $factoriesManagementService
     ) {}
-    
-    /**
-     * Get all factories pending verification.
-     *
-     * @param Request $request
-     * @return JsonResponse
-     */
-    public function getPendingVerifications(Request $request): JsonResponse
-    {
-        try {
-            $filter = new PendingVerificationFilter($request);
-            $factories = $this->factoriesManagementService->getPendingVerifications($filter);
-            
-            return ResponseHelper::success('messages.pending_verifications_fetched', $factories);
-        } catch (\Exception $e) {
-            return ResponseHelper::error(
-                'messages.pending_verifications_fetch_failed',
-                null,
-                ['error_type' => 'pending_verifications_fetch_failed', 'error' => $e->getMessage()]
-            );
-        }
-    }
-    
-    /**
-     * Verify a factory.
-     *
-     * @param int $factoryId
-     * @param VerifyFactoryRequest $request
-     * @return JsonResponse
-     */
-    public function verifyFactory(int $factoryId, VerifyFactoryRequest $request): JsonResponse
-    {
-        $result = $this->factoriesManagementService->verifyFactory(
-            $factoryId,
-            $request->validated('approved'),
-            $request->validated('notes')
-        );
-
-        if (!$result['success']) {
-            return ResponseHelper::error(
-                $result['message'],
-                null,
-                ['error_type' => $result['error_type'] ?? 'verification_failed']
-            );
-        }
-
-        return ResponseHelper::success($result['message'], $result['data']);
-    }
     
     /**
      * Block a factory user.
@@ -164,27 +115,6 @@ class AdminFactoryManagementController extends Controller
     }
     
     /**
-     * Get factory rejection history.
-     *
-     * @param int $factoryId
-     * @return JsonResponse
-     */
-    public function getRejectionHistory(int $factoryId): JsonResponse
-    {
-        $result = $this->factoriesManagementService->getFactoryRejectionHistory($factoryId);
-
-        if (!$result['success']) {
-            return ResponseHelper::error(
-                $result['message'],
-                null,
-                ['error_type' => $result['error_type']]
-            );
-        }
-
-        return ResponseHelper::success($result['message'], $result['data']);
-    }
-    
-    /**
      * Export factory data as CSV.
      *
      * @param Request $request
@@ -239,27 +169,6 @@ class AdminFactoryManagementController extends Controller
             $result['message'],
             new StatisticsResource($result['data']['statistics'])
         );
-    }
-    
-    /**
-     * Get factory commercial records.
-     *
-     * @param int $factoryId
-     * @return JsonResponse
-     */
-    public function getFactoryCommercialRecords(int $factoryId): JsonResponse
-    {
-        $result = $this->factoriesManagementService->getFactoryCommercialRecords($factoryId);
-
-        if (!$result['success']) {
-            return ResponseHelper::error(
-                $result['message'],
-                null,
-                ['error_type' => $result['error_type']]
-            );
-        }
-
-        return ResponseHelper::success($result['message'], $result['data']);
     }
     
     /**
@@ -464,27 +373,5 @@ class AdminFactoryManagementController extends Controller
         }
 
         return ResponseHelper::success($result['message'], $result['data']);
-    }
-
-    /**
-     * Get factories with pending commercial record updates.
-     *
-     * @param Request $request
-     * @return JsonResponse
-     */
-    public function getPendingCommercialRecordUpdates(Request $request): JsonResponse
-    {
-        try {
-            $filter = new PendingVerificationFilter($request);
-            $result = $this->factoriesManagementService->getPendingCommercialRecordUpdates($filter);
-            
-            return ResponseHelper::success('messages.pending_commercial_record_updates_fetched', $result);
-        } catch (\Exception $e) {
-            return ResponseHelper::error(
-                'messages.pending_commercial_record_updates_fetch_failed',
-                null,
-                ['error_type' => 'pending_commercial_record_updates_fetch_failed', 'error' => $e->getMessage()]
-            );
-        }
     }
 }

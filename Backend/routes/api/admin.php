@@ -3,6 +3,7 @@
 namespace api;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\AdminFactoryManagementController;
+use App\Http\Controllers\Admin\FactoryVerificationController;
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\TransferredMaterialController;
 
@@ -12,31 +13,31 @@ Route::prefix('admin/factories')->middleware(['auth:api'])->group(function () {
     Route::get('/', [AdminFactoryManagementController::class, 'getAllFactories']);
     
     // Get pending verification requests
-    Route::get('/pending-verification', [AdminFactoryManagementController::class, 'getPendingVerifications']);
+    Route::get('/pending-verification', [FactoryVerificationController::class, 'getPendingVerifications']);
     
     // Get factory details
     Route::get('/{factoryId}', [AdminFactoryManagementController::class, 'getFactoryDetails']);
     
     // Verify factory
-    Route::post('/{factoryId}/verify', [AdminFactoryManagementController::class, 'verifyFactory']);
+    Route::post('/{factoryId}/verify', [FactoryVerificationController::class, 'verifyFactory']);
     
     // Block/unblock users
     Route::post('/users/{userId}/block', [AdminFactoryManagementController::class, 'blockUser']);
     Route::post('/users/{userId}/unblock', [AdminFactoryManagementController::class, 'unblockUser']);
 
     Route::post('/{factoryId}/status', [AdminFactoryManagementController::class, 'updateFactoryStatus']);
-    Route::get('/{factoryId}/rejections', [AdminFactoryManagementController::class, 'getRejectionHistory']);
+    Route::get('/{factoryId}/rejections', [FactoryVerificationController::class, 'getRejectionHistory']);
     Route::get('/export/csv', [AdminFactoryManagementController::class, 'exportFactoriesData']);
     Route::get('{id}/statistics', [AdminFactoryManagementController::class, 'getFactoryStatistics']);
-    Route::get('/commercial-record/pending-updates', [AdminFactoryManagementController::class, 'getPendingCommercialRecordUpdates']);
+    Route::get('/commercial-record/pending-updates', [FactoryVerificationController::class, 'getPendingCommercialRecordUpdates']);
         // Factory documents
-    Route::get('/{factoryId}/commercial-records', [AdminFactoryManagementController::class, 'getFactoryCommercialRecords']);
+    Route::get('/{factoryId}/commercial-records', [FactoryVerificationController::class, 'getFactoryCommercialRecords']);
     Route::get('/documents/{fileId}/view', [AdminFactoryManagementController::class, 'viewFactoryDocument']);
     Route::get('/documents/{fileId}/download', [AdminFactoryManagementController::class, 'downloadFactoryDocument']);
     
     // Factory users
-    Route::get('/users', [AdminFactoryManagementController::class, 'getAllFactoryUsers']);
-    Route::get('/users/{userId}', [AdminFactoryManagementController::class, 'getFactoryUserDetails']);
+    // Route::get('/users', [AdminFactoryManagementController::class, 'getAllFactoryUsers']);
+    // Route::get('/users/{userId}', [AdminFactoryManagementController::class, 'getFactoryUserDetails']);
     
     // Factory employees
     Route::get('/{factoryId}/employees', [AdminFactoryManagementController::class, 'getFactoryEmployees']);
@@ -65,7 +66,7 @@ Route::prefix('admin/auth')->group(function () {
         
         // Super admin management (only for super admins) --//impotent maybe I will delete this section
         Route::middleware('super.admin')->group(function () {
-            Route::post('/create', [AdminAuthController::class, 'createSuperAdmin']);
+            Route::post('/create', [AdminAuthController::class, 'createAdmin']);
             Route::get('/admins', [AdminAuthController::class, 'getAllAdmins']);
             Route::post('/admins/{adminId}/status', [AdminAuthController::class, 'toggleAdminStatus']);
             Route::delete('/admins/{adminId}', [AdminAuthController::class, 'deleteAdmin']);
