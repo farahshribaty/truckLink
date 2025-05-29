@@ -40,7 +40,11 @@ class FactoryAuthController extends Controller
         $factoryData = $request->factoryData();
         $commercialRecord = $request->file('commercial_record');
     
-        return $this->factoryAuthService->register($userData, $factoryData, $commercialRecord);
+        $result = $this->factoryAuthService->register($userData, $factoryData, $commercialRecord);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], $result['data'] ?? null, ['error_type' => $result['error_type'] ?? null, 'errors' => $result['errors'] ?? null]);
     }
     
     /**
@@ -49,7 +53,11 @@ class FactoryAuthController extends Controller
     public function login(LoginRequest $request): JsonResponse
     {
         $credentials = $request->validated();
-        return $this->factoryAuthService->login($credentials['username'], $credentials['password']);
+        $result = $this->factoryAuthService->login($credentials['username'], $credentials['password']);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
     
     /**
@@ -58,7 +66,11 @@ class FactoryAuthController extends Controller
     public function logout(): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        return $this->factoryAuthService->logout($user);
+        $result = $this->factoryAuthService->logout($user);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
     
     /**
@@ -66,9 +78,13 @@ class FactoryAuthController extends Controller
      */
     public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
     {
-        return $this->factoryAuthService->forgotPassword([
+        $result = $this->factoryAuthService->forgotPassword([
             'email' => $request->email
         ]);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'] ?? null)
+            : ResponseHelper::error($result['message'], $result['data'] ?? null, ['error_type' => $result['error_type']]);
     }
     
     /**
@@ -76,11 +92,15 @@ class FactoryAuthController extends Controller
      */
     public function resetPassword(ResetPasswordRequest $request): JsonResponse
     {
-        return $this->factoryAuthService->resetPassword([
+        $result = $this->factoryAuthService->resetPassword([
             'token' => $request->token,
             'email' => $request->email,
             'password' => $request->password,
         ]);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type'] ?? null]);
     }
     
     /**
@@ -89,10 +109,14 @@ class FactoryAuthController extends Controller
     public function changePassword(ChangePasswordRequest $request): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        return $this->factoryAuthService->changePassword($user, [
+        $result = $this->factoryAuthService->changePassword($user, [
             'old_password' => $request->old_password,
             'new_password' => $request->new_password,
         ]);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
     
     /**
@@ -101,7 +125,11 @@ class FactoryAuthController extends Controller
     public function getProfile(): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        return $this->factoryAuthService->getFactoryProfile($user);
+        $result = $this->factoryAuthService->getFactoryProfile($user);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
     
     /**
@@ -110,7 +138,11 @@ class FactoryAuthController extends Controller
     public function getVerificationStatus(): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        return $this->factoryAuthService->getVerificationStatus($user);
+        $result = $this->factoryAuthService->getVerificationStatus($user);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
     
     /**
@@ -128,10 +160,14 @@ class FactoryAuthController extends Controller
             'commercial_record' => 'required|file|max:10240', // 10MB max
         ]);
         
-        return $this->factoryAuthService->uploadCommercialRecord(
+        $result = $this->factoryAuthService->uploadCommercialRecord(
             $user->id,
             $request->file('commercial_record')
         );
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], $result['data'] ?? null, ['error_type' => $result['error_type']]);
     }
     
     /**
@@ -142,7 +178,11 @@ class FactoryAuthController extends Controller
     public function submitVerificationRequest(): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        return $this->factoryAuthService->submitVerificationRequest($user);
+        $result = $this->factoryAuthService->submitVerificationRequest($user);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
     
     /**
@@ -165,7 +205,11 @@ class FactoryAuthController extends Controller
         $user = Auth::guard('factory')->user();
         $filter = new VerificationRequestFilter($request);
         
-        return $this->factoryAuthService->getVerificationHistory($user, $filter);
+        $result = $this->factoryAuthService->getVerificationHistory($user, $filter);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
     
     /**
@@ -174,7 +218,11 @@ class FactoryAuthController extends Controller
     public function updateProfile(UpdateProfileRequest $request): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        return $this->factoryAuthService->updateProfile($user, $request->validated());
+        $result = $this->factoryAuthService->updateProfile($user, $request->validated());
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type'], 'errors' => $result['errors'] ?? null]);
     }
     
     /**
@@ -183,10 +231,14 @@ class FactoryAuthController extends Controller
     public function deleteAccount(): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        return $this->factoryAuthService->deleteAccount($user);
+        $result = $this->factoryAuthService->deleteAccount($user);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
 
-    // ========================= ADDRESS MANAGEMENT =========================
+    // ==================== Factory Address Methods ====================
 
     /**
      * Add a new address for factory.
@@ -200,10 +252,14 @@ class FactoryAuthController extends Controller
             return ResponseHelper::error('messages.no_factory_associated', null, ['error_type' => 'no_factory_associated'], 403);
         }
         
-        return $this->factoryAuthService->addFactoryAddress(
+        $result = $this->factoryAuthService->addFactoryAddress(
             $user,
             $request->validated()
         );
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
     
     /**
@@ -212,7 +268,11 @@ class FactoryAuthController extends Controller
     public function updateAddress(int $addressId, AddressRequest $request): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        return $this->factoryAuthService->updateFactoryAddress($user, $addressId, $request->validated());
+        $result = $this->factoryAuthService->updateFactoryAddress($user, $addressId, $request->validated());
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
     
     /**
@@ -230,7 +290,11 @@ class FactoryAuthController extends Controller
             return ResponseHelper::error('messages.no_factory_associated', null, ['error_type' => 'no_factory_associated'], 403);
         }
         
-        return $this->factoryAuthService->setAsMainAddress($user, $addressId);
+        $result = $this->factoryAuthService->setAsMainAddress($user, $addressId);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
     
     /**
@@ -245,7 +309,11 @@ class FactoryAuthController extends Controller
             return ResponseHelper::error('messages.no_factory_associated', null, ['error_type' => 'no_factory_associated'], 403);
         }
         
-        return $this->factoryAuthService->deleteFactoryAddress($user, $addressId);
+        $result = $this->factoryAuthService->deleteFactoryAddress($user, $addressId);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'] ?? null)
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
     
     /**
@@ -265,7 +333,11 @@ class FactoryAuthController extends Controller
         $user = Auth::guard('factory')->user();
         $filter = new FactoryAddressFilter($request);
         
-        return $this->factoryAuthService->getAuthFactoryAddresses($user, $filter);
+        $result = $this->factoryAuthService->getAuthFactoryAddresses($user, $filter);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
     
     /**
@@ -277,7 +349,11 @@ class FactoryAuthController extends Controller
     public function show(int $id): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        return $this->factoryAuthService->getFactoryAddressById($user, $id);
+        $result = $this->factoryAuthService->getFactoryAddressById($user, $id);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
 
     // ========================= EMPLOYEE MANAGEMENT =========================
@@ -299,7 +375,11 @@ class FactoryAuthController extends Controller
             );
         }
         
-        return $this->factoryAuthService->registerEmployee($admin, $request);
+        $result = $this->factoryAuthService->registerEmployee($admin, $request);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
     
     /**
@@ -308,11 +388,15 @@ class FactoryAuthController extends Controller
     public function updateEmployee(int $employeeId, EmployeeRequest $request): JsonResponse
     {
         $admin = Auth::guard('factory')->user();
-        return $this->factoryAuthService->updateEmployee(
+        $result = $this->factoryAuthService->updateEmployee(
             $admin,
             $employeeId,
             $request->validated()
         );
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type'], 'errors' => $result['errors'] ?? null]);
     }
     
     /**
@@ -321,7 +405,11 @@ class FactoryAuthController extends Controller
     public function deleteEmployee(int $employeeId): JsonResponse
     {
         $admin = Auth::guard('factory')->user();
-        return $this->factoryAuthService->deleteEmployee($admin, $employeeId);
+        $result = $this->factoryAuthService->deleteEmployee($admin, $employeeId);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
     
     /**
@@ -341,7 +429,11 @@ class FactoryAuthController extends Controller
         $admin = Auth::guard('factory')->user();
         $filter = new EmployeeFilter($request);
         
-        return $this->factoryAuthService->getEmployees($admin, $filter);
+        $result = $this->factoryAuthService->getEmployees($admin, $filter);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
     
     /**
@@ -356,11 +448,15 @@ class FactoryAuthController extends Controller
             'active' => 'required|boolean',
         ]);
         
-        return $this->factoryAuthService->setEmployeeActiveStatus(
+        $result = $this->factoryAuthService->setEmployeeActiveStatus(
             $admin,
             $employeeId,
             $request->active
         );
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
 
     // ========================= FILE MANAGEMENT =========================
@@ -383,7 +479,11 @@ class FactoryAuthController extends Controller
         $user = Auth::guard('factory')->user();
         $filter = new FactoryFileFilter($request);
         
-        return $this->factoryAuthService->getFactoryFiles($user, $filter);
+        $result = $this->factoryAuthService->getFactoryFiles($user, $filter);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
 
     /**
@@ -398,7 +498,11 @@ class FactoryAuthController extends Controller
         $user = Auth::guard('factory')->user();
         $filter = new FactoryFileFilter($request);
         
-        return $this->factoryAuthService->getCommercialRecords($user, $filter);
+        $result = $this->factoryAuthService->getCommercialRecordsWithFilter($user, $filter);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
 
     /**
@@ -408,7 +512,11 @@ class FactoryAuthController extends Controller
      */
     public function deleteDocument(int $fileId): JsonResponse
     {
-        return $this->factoryAuthService->deleteDocument($fileId);
+        $result = $this->factoryAuthService->deleteDocument($fileId);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'] ?? null)
+            : ResponseHelper::error($result['message'], $result['data'] ?? null, ['error_type' => $result['error_type']]);
     }
 
     // ========================= STATISTICS =========================
@@ -419,6 +527,10 @@ class FactoryAuthController extends Controller
     public function getFactoryStatistics(): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        return $this->factoryAuthService->getFactoryStatistics($user);
+        $result = $this->factoryAuthService->getFactoryStatistics($user);
+        
+        return $result['success'] 
+            ? ResponseHelper::success($result['message'], $result['data'])
+            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
     }
 }
