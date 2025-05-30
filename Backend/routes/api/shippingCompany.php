@@ -75,7 +75,7 @@ Route::prefix('shipping-company')->group(function () {
         });
     });
 
-    Route::middleware('auth:api')->group(function () { 
+    Route::middleware('auth:api,shipping,factory')->group(function () { 
         Route::get('public-profile/{id}', [AuthController::class, 'publicProfile']);
         
         
