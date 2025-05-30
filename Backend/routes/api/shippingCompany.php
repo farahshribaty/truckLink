@@ -5,6 +5,7 @@ namespace api;
 use App\Http\Controllers\ShippingCompany\AuthController;
 use App\Http\Controllers\ShippingCompany\BranchesController;
 use App\Http\Controllers\ShippingCompany\ClarificationController;
+use App\Http\Controllers\ShippingCompany\DocumentController;
 use App\Http\Controllers\ShippingCompany\EmployeeController;
 use App\Http\Controllers\ShippingCompany\ShipmentController;
 use App\Http\Controllers\ShippingCompany\ShippingOfferController;
@@ -38,6 +39,15 @@ Route::prefix('shipping-company')->group(function () {
         Route::prefix('clarifications')->group(function () {
             Route::post('/', [ClarificationController::class, 'store']);
             Route::get('/shipment-request/{id}', [ClarificationController::class, 'showByShipmentRequest']);
+        });
+
+        Route::prefix('documents')->group(function () {
+            Route::get('/', [DocumentController::class, 'index']);
+            Route::get('/latest', [DocumentController::class, 'show']);
+            Route::post('/update-request', [DocumentController::class, 'updateRequest']);
+            Route::post('/delete-request', [DocumentController::class, 'deleteRequest']);
+            Route::get('/download/{file}', [DocumentController::class, 'download'])->name('shipping.documents.download');
+
         });
 
         Route::prefix('shipments')->group(function () {

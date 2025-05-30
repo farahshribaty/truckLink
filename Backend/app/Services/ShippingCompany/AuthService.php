@@ -90,11 +90,11 @@ class AuthService{
         $user->update($userData);
     
         if (isset($companyData['company_image'])) {
-            $companyData['company_image'] = $companyData['company_image']->store('company_images');
+            $companyData['company_image'] = $companyData['company_image']->store('company_images','public');
         }
     
         if (isset($companyData['cover_image'])) {
-            $companyData['cover_image'] = $companyData['cover_image']->store('company_images');
+            $companyData['cover_image'] = $companyData['cover_image']->store('company_images','public');
         }
     
         $company->update($companyData);
