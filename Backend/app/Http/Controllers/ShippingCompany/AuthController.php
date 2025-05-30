@@ -10,6 +10,7 @@ use App\Http\Requests\ShippingCompany\LoginRequest;
 use App\Http\Requests\ShippingCompany\RegisterRequest;
 use App\Http\Requests\ShippingCompany\ResetPasswordRequest;
 use App\Http\Requests\ShippingCompany\UpdateProfileRequest;
+use App\Http\Resources\ShippingCompany\CompanyInfoResource;
 use App\Http\Resources\ShippingCompany\PublicCompanyProfileResource;
 use App\Http\Resources\ShippingCompany\UserResource;
 use App\Services\ShippingCompany\AuthService;
@@ -58,9 +59,9 @@ class AuthController extends Controller
     {
         try{
             $company = $this->authService->publicProfile($id);
-            return ResponseHelper::success(data: new PublicCompanyProfileResource($company));
+            return ResponseHelper::success(data: new CompanyInfoResource($company));
         } catch (Exception $e){
-            return ResponseHelper::error('Company-not-found');
+            return ResponseHelper::error('messages.company_fetch_failed',errors:$e->getMessage());
         }
            
     }

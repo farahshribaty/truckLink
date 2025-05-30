@@ -15,6 +15,7 @@ class PublicCompanyProfileResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'user' => UserResource::make($this->whenLoaded('user')),
             'company_name' => $this->company_name,
             'company_image' => $this->company_image ? $this->company_image : null,
             'cover_image' => $this->cover_image ?  $this->cover_image : null,
@@ -29,6 +30,9 @@ class PublicCompanyProfileResource extends JsonResource
                 'start_hour' => $this->start_hour,
                 'end_hour' => $this->end_hour,
             ],
+            'is_available' => $this->resource['is_available'],
+            'shipping_type' => $this->resource['shipping_type'],
+            'branches' => BranchResource::collection($this->whenLoaded('branches')),
             'materials' => MaterialResource::collection($this->whenLoaded('materials'))
         ];
     }
