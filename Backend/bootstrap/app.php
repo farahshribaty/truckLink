@@ -15,7 +15,8 @@ return Application::configure()
         $middleware->append(\App\Http\Middleware\SetLanguage::class);
 
         $middleware->alias([
-            'super.admin' => \App\Http\Middleware\SuperAdmin::class,
+            // 'super.admin' => \App\Http\Middleware\SuperAdmin::class,
+            'role.guard' => \App\Http\Middleware\EnsureUserIsAuthorized::class
         ]);
     })
     ->withExceptions(

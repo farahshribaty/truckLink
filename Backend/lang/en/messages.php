@@ -360,10 +360,11 @@ return [
   'token_invalid' => 'This password reset token is invalid',
   'token_expired' => 'This password reset token has expired',
   'token_invalid_or_expired' => 'This password reset token is invalid or has expired',
-
-
-
   'deleted-successfully' => 'The record has been deleted successfully.',
+
+  //company managment
+  'not_processed' => 'Not processed yet',
+
 
   // Transferred Materials
   'materials_fetched' => 'Material categories fetched successfully.',
