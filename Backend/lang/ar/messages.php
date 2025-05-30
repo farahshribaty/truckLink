@@ -310,6 +310,10 @@ return [
 
     //company managment
     'not_processed' => 'لم تتم المعالجة بعد',
+    'company_not_found' => 'الشركة المحددة غير موجودة',
+    'companies_fetch_failed' => 'فشل في جلب الشركات',
+    'company_fetch_failed' => 'فشل في جلب تفاصيل الشركة',
+
 
     // Transferred Materials
     'materials_fetched' => 'تم جلب فئات المواد بنجاح',

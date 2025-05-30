@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\ShippingCompany;
 
+use App\Enums\RequestStatus;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -11,11 +12,12 @@ class ShippingOfferResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'shipping_company_id' => $this->shipping_company_id,
+            'shipping_company' => CompanyInfoResource::make($this->whenLoaded('shippingCompany')),
             'shipment_request_id' => $this->shipment_request_id,
             'estimated_cost' => $this->estimated_cost,
-            'estimated_time' => $this->estimated_time,
+            'estimated_time' => $this->estimated_time->diffForHumans(),
             'status' => $this->status,
+            'status_text' => __('messages.status_' . (RequestStatus::getLabel($this->status))),
             'valid_until' => $this->valid_until,
             'notes' => $this->notes,
             'receiver_branch_ids' => $this->receiver_branch_ids,

@@ -18,7 +18,7 @@ class ShippingOfferService
 {
     public function getOffersForCompany(int $companyId, ?string $status = null, ?string $sort = null)
     {
-        $query = ShippingOffer::where('shipping_company_id', $companyId);
+        $query = ShippingOffer::where('shipping_company_id', $companyId)->with('shippingCompany');
 
         if ($status && in_array($status, ['pending', 'accepted', 'rejected'])) {
             $query->where('status', $status);
