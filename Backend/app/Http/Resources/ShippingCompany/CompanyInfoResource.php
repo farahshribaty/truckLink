@@ -12,6 +12,7 @@ class CompanyInfoResource extends JsonResource
     {
         return [
             'user' => UserResource::make($this->whenLoaded('user')),
+            'id' => $this->resource['id'],
             'company_name' => $this->resource['company_name'],
             'company_email' => $this->resource['company_email'],
             'company_image' => $this->company_image ? $this->company_image : null,
