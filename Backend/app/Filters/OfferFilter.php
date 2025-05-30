@@ -41,15 +41,19 @@ class OfferFilter
 
     protected function applySortFilter(Builder $query): Builder
     {
-        $sort = $this->request->query('sort');
-
-        return match($sort) {
-            'cost_asc' => $query->orderBy('estimated_cost', 'asc'),
-            'cost_desc' => $query->orderBy('estimated_cost', 'desc'),
-            'date_asc' => $query->orderBy('created_at', 'asc'),
-            'date_desc' => $query->orderBy('created_at', 'desc'),
-            default => $query->latest(),
-        };
+        $sortBy = $this->request->query('sort');
+        $order = strtolower($this->request->query('order', 'desc'));
+    
+        $sortableFields = [
+            'estimated_cost' => 'estimated_cost',
+            'created_at' => 'created_at',
+        ];
+    
+        if (isset($sortableFields[$sortBy])) {
+            return $query->orderBy($sortableFields[$sortBy], in_array($order, ['asc', 'desc']) ? $order : 'desc');
+        }
+    
+        return $query->latest();
     }
 
     public function perPage(): int

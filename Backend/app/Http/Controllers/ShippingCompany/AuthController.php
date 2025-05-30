@@ -80,7 +80,7 @@ class AuthController extends Controller
             $result = $this->authService->handleVerificationRequest($request->file('Commercial_Register'),$request->file('License'),
                 $company,$user);
 
-            return ResponseHelper::success(data: $result);
+            return ResponseHelper::success();
 
         } catch (\DomainException $e) {
             return ResponseHelper::error($e->getMessage());
