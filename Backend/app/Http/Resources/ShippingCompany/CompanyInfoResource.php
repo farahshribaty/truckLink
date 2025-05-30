@@ -11,6 +11,7 @@ class CompanyInfoResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'user' => UserResource::make($this->whenLoaded('user')),
             'company_name' => $this->resource['company_name'],
             'company_email' => $this->resource['company_email'],
             'company_image' => $this->company_image ? $this->company_image : null,

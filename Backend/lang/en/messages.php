@@ -364,6 +364,9 @@ return [
 
   //company managment
   'not_processed' => 'Not processed yet',
+  'company_not_found' => 'The specified company was not found.',
+  'companies_fetch_failed' => 'Failed to fetch companies.',
+  'company_fetch_failed' => 'Failed to fetch company details.',
 
 
   // Transferred Materials
