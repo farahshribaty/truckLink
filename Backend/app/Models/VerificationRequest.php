@@ -18,6 +18,7 @@ class VerificationRequest extends Model
      */
     protected $fillable = [
         'factory_id',
+        'company_id',
         'status',
         'submitted_at',
         'is_update',
@@ -31,7 +32,6 @@ class VerificationRequest extends Model
      * @var array<string, string>
      */
     protected $casts = [
-        'status' => RequestStatus::class,
         'is_update' => 'boolean',
         'submitted_at' => 'datetime',
         'processed_at' => 'datetime',
@@ -43,6 +43,11 @@ class VerificationRequest extends Model
     public function factory(): BelongsTo
     {
         return $this->belongsTo(Factory::class);
+    }
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(ShippingCompany::class);
     }
 
     /**

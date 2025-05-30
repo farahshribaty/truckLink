@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\AdminFactoryManagementController;
 use App\Http\Controllers\Admin\FactoryVerificationController;
 use App\Http\Controllers\Admin\AdminAuthController;
+use App\Http\Controllers\Admin\CompanyManagementController;
 use App\Http\Controllers\TransferredMaterialController;
 
 
@@ -49,6 +50,10 @@ Route::prefix('admin/factories')->middleware(['auth:api'])->group(function () {
     
     // Factory addresses
     Route::get('/{factoryId}/addresses', [AdminFactoryManagementController::class, 'getFactoryAddresses']);
+});
+
+Route::prefix('admin')->middleware(['auth:api'])->group(function () {
+    Route::get('companies/pending-verification', [CompanyManagementController::class, 'verificationsRequests']);
 });
 
 
