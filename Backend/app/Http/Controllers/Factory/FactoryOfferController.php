@@ -34,7 +34,7 @@ class FactoryOfferController extends Controller
     public function getOffersForRequest(Request $request, int $requestId): JsonResponse
     {
         try {
-            $user = auth()->user();
+            $user = auth('factory')->user();
             
             $filters = new OfferFilter($request);
             $offers = $this->service->getOffersForRequest($requestId, $user->factory->id, $filters);

@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\ShippingCompany;
 
+use App\Enums\ShippingType;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -11,7 +12,6 @@ class CompanyInfoResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'user' => UserResource::make($this->whenLoaded('user')),
             'id' => $this->resource['id'],
             'company_name' => $this->resource['company_name'],
             'company_email' => $this->resource['company_email'],
@@ -29,8 +29,10 @@ class CompanyInfoResource extends JsonResource
             ],
             'is_available' => $this->resource['is_available'],
             'shipping_type' => $this->resource['shipping_type'],
+            'shipping_type_text' => ShippingType::getLabel((int)$this->resource['shipping_type']),
             'branches' => BranchResource::collection($this->whenLoaded('branches')),
             'materials' => MaterialResource::collection($this->whenLoaded('materials')),
+            'user' => UserResource::make($this->whenLoaded('user')),
         ];
     }
 

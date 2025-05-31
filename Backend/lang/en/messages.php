@@ -75,6 +75,7 @@ return [
   'offer_not_found'                 => 'Shipping offer not found.',
   'offer_creation_failed'           => 'Failed to create offer',
   'offer_status_toggle_failed'      => 'Failed to update offer status', 
+  'offer_update_failed'             => 'Failed to update offer', 
   'offer_deletion_failed'           => 'Failed to delete offer', 
   'offers_fetch_failed'             => 'Failed to fetch offers', 
   'unauthorized_offer_access'       => 'You are not authorized to access this shipping offer.',
