@@ -84,7 +84,6 @@ class ShipmentRequestService
                 'data' => $shipmentRequest
             ];
         } catch (Exception $e) {
-            dd($e);
             DB::rollBack();
             Log::error('Error creating shipment request: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString()

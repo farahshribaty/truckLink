@@ -41,7 +41,7 @@ class ShipmentService
     {
         $shipment = Shipment::where('id', $shipmentId)
             ->where('shipping_company_id', $companyId)
-            ->with(['shipmentRequest' , 'invoice'])
+            ->with(['shipmentRequest' , 'invoice' , 'acceptedOffer'])
             ->first();
 
         if (!$shipment) {
@@ -83,7 +83,7 @@ class ShipmentService
         return Shipment::where('shipping_company_id', $companyId)
             ->whereHas('shipmentRequest', function ($q) use ($factoryId) {
                 $q->where('factory_id', $factoryId);
-            })->with('shipmentRequest')
+            })->with('shipmentRequest','acceptedOffer')
             ->paginate($request->perPage ?? 5);
     }
 

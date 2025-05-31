@@ -3,6 +3,7 @@
 namespace App\Http\Resources\ShippingCompany;
 
 use App\Enums\ShipmentRequestEnum;
+use App\Enums\ShippingType;
 use Illuminate\Http\Request;
 use App\Http\Resources\Admin\CityResource;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -17,7 +18,7 @@ class ShipmentRequestResource extends JsonResource
             return [
                 'id' => $this->id,
                 'shipping_type' => $this->shipping_type,
-                'shipping_type_text' => $this->shipping_type_text,
+                'shipping_type_text' => ShippingType::getLabel($this->shipping_type),
                 'is_express' => $this->is_express,
                 'status' => $this->status,
                 'status_text' => ShipmentRequestEnum::getLabel($this->status),
