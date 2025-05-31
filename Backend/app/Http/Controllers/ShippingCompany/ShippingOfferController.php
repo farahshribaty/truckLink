@@ -34,7 +34,7 @@ class ShippingOfferController extends Controller
 
             return ResponseHelper::success('messages.success', ShippingOfferResource::collection($offers));
         } catch (\Exception $e) {
-            return ResponseHelper::error('messages.default_error');
+            return ResponseHelper::error('messages.default_error' , $e->getMessage());
         }
     }
 
@@ -65,22 +65,18 @@ class ShippingOfferController extends Controller
     
     }
 
-    public function update(ShippingOfferRequest $request, ShippingOffer $shippingOffer)
+    public function update(ShippingOfferRequest $request, $shippingOffer)
     {
         try {
-            if ($shippingOffer->status !== 0) {
-                return ResponseHelper::error('messages.offer_locked', null, [], 403);
-            }
-
             $companyId = auth()->user()->shippingCompany->id;
             $offer = $this->service->update($shippingOffer ,$companyId, $request->validated());
             
             return ResponseHelper::success('messages.offer_updated', new ShippingOfferResource($offer));
         } catch (\Exception $e) {
-            return ResponseHelper::error('messages.default_error' , errors: $e->getMessage());
+            return ResponseHelper::error('messages.offer_update_failed' , errors: $e->getMessage());
         }
     }
-
+    
     public function destroy(ShippingOffer $shippingOffer)
     {
         try {

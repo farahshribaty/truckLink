@@ -11,9 +11,9 @@ enum ShippingType: int
     public function label(): string
     {
         return match($this) {
-            self::Full => 'Full',
+            self::Full => 'Door to door',
             self::Partial => 'Partial',
-            self::Both => 'Full and Partial', 
+            self::Both => 'Door to door and Partial', 
         };
     }
 

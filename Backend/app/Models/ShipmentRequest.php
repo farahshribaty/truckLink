@@ -117,10 +117,7 @@ class ShipmentRequest extends Model
      *
      * @return string
      */
-    public function getShippingTypeTextAttribute()
-    {
-        return ShippingType::getLabel($this->shipping_type);
-    }
+    
 
     /**
      * Get status label.
@@ -129,7 +126,7 @@ class ShipmentRequest extends Model
      */
     public function getStatusTextAttribute()
     {
-        return ShipmentRequestEnum::getLabel($this->status);
+        return ShipmentRequestEnum::getLabel((int)$this->status);
     }
 
     /**

@@ -59,13 +59,20 @@ class ShippingOfferService
         }
     }
 
-    public function update(ShippingOffer $shippingOffer , $companyID , array $data): ShippingOffer
+    public function update($shippingOffer , $companyID , array $data): ShippingOffer
     {
+        $shippingOffer = ShippingOffer::where('id' , $shippingOffer)->first();
+        if(!$shippingOffer) {
+            throw new ModelNotFoundException(__('messages.offer_not_found'));
+        }
+        if ($shippingOffer->status !== 0) {
+            throw new Exception(__('messages.offer_locked'));
+        }
+        if ($shippingOffer->shipping_company_id !== $companyID) {
+            throw new AuthorizationException(__('messages.unauthorized_offer_access'));
+        }
         DB::beginTransaction();
         try {
-            if ($shippingOffer->shipping_company_id !== $companyID) {
-                throw new AuthorizationException(__('messages.unauthorized_offer_access'));
-            }
 
             $data['shipping_company_id'] = $companyID;
             $shippingOffer->update($data); 
