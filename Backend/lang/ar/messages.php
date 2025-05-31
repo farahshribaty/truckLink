@@ -52,6 +52,7 @@ return [
     'offer_not_found'           => 'لم يتم العثور على العرض.',
     'offer_creation_failed'     => 'فشل في إنشاء العرض',
     'offer_status_toggle_failed'=> 'فشل في تحديث حالة العرض',
+    'offer_update_failed'       => 'فشل في تحديث حالة العرض', 
     'offer_deletion_failed'     => 'فشل في حذف العرض',
     'offers_fetch_failed'       => 'فشل في جلب العروض',
     'unauthorized_offer_access' => 'غير مصرح لك بالوصول إلى هذا العرض.',

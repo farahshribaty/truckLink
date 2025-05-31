@@ -23,9 +23,11 @@ class FactoryOfferService
 
     public function getOffersForRequest(int $requestId, int $factoryId, OfferFilter $filter)
     {
-        $request = ShipmentRequest::where('id', $requestId)
-            ->where('factory_id', $factoryId)
-            ->firstOrFail();
+        $request = ShipmentRequest::where('id', $requestId)->where('factory_id', $factoryId)->first();
+
+        if(!$request) {
+            throw new ModelNotFoundException(__('messages.shipment_request_not_found'));
+        }
 
         $query = ShippingOffer::where('shipment_request_id', $requestId)
             ->with(['shippingCompany.branches']);
