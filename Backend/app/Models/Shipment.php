@@ -38,7 +38,7 @@ class Shipment extends Model
 
     public function invoice()
     {
-        return $this->hasOne(invoice::class , 'shipment_id');
+        return $this->hasOne(Invoice::class , 'shipment_id');
     }
 
     public function acceptedOffer()
