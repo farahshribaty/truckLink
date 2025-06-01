@@ -1382,7 +1382,7 @@ class FactoryAuthService
             'latest_commercial_record' => $commercialRecords->first(),
             'latest_verification_request' => $latestRequestData,
             'has_pending_request' => $pendingRequest !== null,
-            'verification_message' => $verificationMessage,
+            'verification_message' => __($verificationMessage),
         ];
     }
 
@@ -1780,7 +1780,7 @@ class FactoryAuthService
             'account_status' => $user->account_status,
             'account_status_label' => AccountStatus::tryFrom($user->account_status)?->label() ?? 'Unknown',
             'has_commercial_records' => !$commercialRecords->isEmpty(),
-            'verification_message' => $verificationMessage,
+            'verification_message' => __($verificationMessage),
         ];
     }
 
