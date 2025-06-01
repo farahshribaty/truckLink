@@ -22,7 +22,7 @@ class ShippingOfferResource extends JsonResource
             'estimated_cost' => $this->estimated_cost,
             'estimated_time' => $this->estimated_time->diffForHumans(),
             'status' => $this->status,
-            'status_text' => RequestStatus::getLabel($this->status),
+            'status_text' => RequestStatus::getLabel((int)$this->status),
             'valid_until' => $this->valid_until,
             'notes' => $this->notes,
             'receiver_branch_ids' => $this->receiver_branch_ids,
@@ -36,7 +36,7 @@ class ShippingOfferResource extends JsonResource
                 'company_name' => $this->shippingCompany->company_name,
                 'company_image' => $this->shippingCompany->company_image,
             ],
-            'Request_shipping_type' => ShippingType::getLabel($this->shipmentRequest->shipping_type),
+            'Request_shipping_type' => ShippingType::getLabel((int)$this->shipmentRequest->shipping_type),
             'invoice' => InvoiceResource::make($this->whenLoaded('invoice')),
         ];
     }
