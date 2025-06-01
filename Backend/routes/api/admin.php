@@ -62,7 +62,7 @@ Route::prefix('admin/auth')->group(function () {
     Route::post('/forgot-password', [AdminAuthController::class, 'forgotPassword']);
     Route::post('/reset-password', [AdminAuthController::class, 'resetPassword']);
     
-    Route::middleware('auth:api')->group(function () {
+    Route::middleware(['auth:api','smart.auth:api'])->group(function () {
         Route::get('/profile', [AdminAuthController::class, 'getProfile']);
         Route::post('/profile', [AdminAuthController::class, 'updateProfile']);
         Route::post('/change-password', [AdminAuthController::class, 'changePassword']);

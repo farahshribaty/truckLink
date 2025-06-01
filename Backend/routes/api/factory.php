@@ -34,7 +34,7 @@ Route::prefix('factory')->group(function () {
 });
 
 // Factory Auth Routes (Protected)
-Route::prefix('factory')->middleware(['auth:factory'])->group(function () {
+Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () {
     Route::post('/logout', [FactoryAuthController::class, 'logout']);
     
     // Profile management

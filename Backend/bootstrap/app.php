@@ -16,7 +16,9 @@ return Application::configure()
 
         $middleware->alias([
             // 'super.admin' => \App\Http\Middleware\SuperAdmin::class,
-            'role.guard' => \App\Http\Middleware\EnsureUserIsAuthorized::class
+            'role.guard' => \App\Http\Middleware\EnsureUserIsAuthorized::class,
+            'smart.auth' => \App\Http\Middleware\SmartAuth::class,
+
         ]);
     })
     ->withExceptions(

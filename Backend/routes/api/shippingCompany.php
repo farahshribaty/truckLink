@@ -20,7 +20,7 @@ Route::prefix('shipping-company')->group(function () {
     Route::post('forgot-password', [AuthController::class, 'forgetPassword']);
     Route::post('reset-password', [AuthController::class, 'resetPassword'])->name('password.reset');
 
-    Route::middleware('auth:shipping')->group(function () { 
+    Route::middleware(['auth:shipping','smart.auth:shipping'])->group(function () { 
         Route::post('logout', [AuthController::class, 'logout']);
         Route::get('profile', [AuthController::class, 'profile']);
         Route::post('change-availability/{status}', [AuthController::class, 'changeAvailability']);

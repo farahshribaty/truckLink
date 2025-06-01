@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Log;
 
 class FactoryAuthService
 {
@@ -34,111 +35,132 @@ class FactoryAuthService
     {
     }
 
-    /**
-     * Register a new factory account with its admin user.
-     */
-    public function register(array $userData, array $factoryData, ?UploadedFile $commercialRecord = null): array
-    {
-        try {
-            DB::beginTransaction();
-            
-            $this->validateUniqueUserData($userData);
-            
-            $userData = $this->prepareUserDataForRegistration($userData);
-            $user = FactoryUser::create($userData);
-            
-            $factoryData = $this->prepareFactoryData($factoryData, $user->id);
-            $factory = Factory::create($factoryData);
-            
-            if ($commercialRecord) {
-                $this->uploadCommercialRecord($user->id, $commercialRecord);
-            }
-            
-            $this->generateVerificationToken($user);
-            $token = $user->createToken('FactoryUserToken')->accessToken;
-            
-            DB::commit();
-            
-            return [
-                'success' => true,
-                'message' => 'messages.factory_registered_success',
-                'data' => [
-                    'user' => new FactoryUserResource($user),
-                    'factory' => new FactoryResource($factory),
-                    'accessToken' => $token
-                ]
-            ];
-        } catch (ValidationException $e) {
-            DB::rollBack();
+public function register(array $userData, array $factoryData, ?UploadedFile $commercialRecord = null): array
+{
+    try {
+        DB::beginTransaction();
+        
+        $this->validateUniqueUserData($userData);
+        
+        $userData = $this->prepareUserDataForRegistration($userData);
+        $user = FactoryUser::create($userData);
+        
+        $factoryData = $this->prepareFactoryData($factoryData, $user->id);
+        $factory = Factory::create($factoryData);
+        
+        if ($commercialRecord) {
+            $this->uploadCommercialRecord($user->id, $commercialRecord);
+        }
+        
+        $this->generateVerificationToken($user);
+        
+        // إنشاء token مع تسمية واضحة
+        $tokenResult = $user->createToken('FactoryUserToken');
+        $token = $tokenResult->accessToken;
+        
+        // debugging log
+        Log::info('Factory registration token created', [
+            'user_id' => $user->id,
+            'user_class' => get_class($user),
+            'token_name' => 'FactoryUserToken',
+            'token_id' => $tokenResult->token->id ?? 'unknown',
+            'token_length' => strlen($token),
+            'token_preview' => substr($token, 0, 30) . '...'
+        ]);
+        
+        DB::commit();
+        
+        return [
+            'success' => true,
+            'message' => 'messages.factory_registered_success',
+            'data' => [
+                'user' => new FactoryUserResource($user),
+                'factory' => new FactoryResource($factory),
+                'accessToken' => $token
+            ]
+        ];
+    } catch (ValidationException $e) {
+        DB::rollBack();
+        return [
+            'success' => false,
+            'message' => 'messages.validation_failed',
+            'error_type' => 'validation_failed',
+            'errors' => $e->errors()
+        ];
+    } catch (Exception $e) {
+        DB::rollBack();
+        return [
+            'success' => false,
+            'message' => 'messages.factory_registration_failed',
+            'error_type' => 'factory_registration_failed',
+            'error' => $e->getMessage()
+        ];
+    }
+}
+
+public function login(string $username, string $password): array
+{
+    try {
+        $user = $this->findUserByCredentials($username);
+        
+        if (!$user) {
             return [
                 'success' => false,
-                'message' => 'messages.validation_failed',
-                'error_type' => 'validation_failed',
-                'errors' => $e->errors()
-            ];
-        } catch (Exception $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'messages.factory_registration_failed',
-                'error_type' => 'factory_registration_failed',
-                'error' => $e->getMessage()
+                'message' => 'messages.invalid_credentials',
+                'error_type' => 'user_not_found'
             ];
         }
-    }
-    
-    /**
-     * Login a factory user.
-     */
-    public function login(string $username, string $password): array
-    {
-        try {
-            $user = $this->findUserByCredentials($username);
-            
-            if (!$user) {
-                return [
-                    'success' => false,
-                    'message' => 'messages.invalid_credentials',
-                    'error_type' => 'user_not_found'
-                ];
-            }
-            
-            if (!Hash::check($password, $user->password)) {
-                return [
-                    'success' => false,
-                    'message' => 'messages.invalid_credentials',
-                    'error_type' => 'invalid_password'
-                ];
-            }
-            
-            if ($user->account_status === AccountStatus::BLOCKED->value) {
-                $blockReason = $user->block_reason ?? 'messages.account_blocked';
-                return [
-                    'success' => false,
-                    'message' => $blockReason . ' ' . 'messages.contact_admin',
-                    'error_type' => 'account_blocked'
-                ];
-            }
-            
-            $user->tokens()->delete();
-            $token = $user->createToken('FactoryUserToken')->accessToken;
-            
-            $loginData = $this->prepareLoginData($user, $token);
-            
-            return [
-                'success' => true,
-                'message' => 'messages.login_success',
-                'data' => $loginData
-            ];
-        } catch (Exception $e) {
+        
+        if (!Hash::check($password, $user->password)) {
             return [
                 'success' => false,
-                'message' => 'messages.login_failed',
-                'error_type' => 'login_failed',
-                'error' => $e->getMessage()
+                'message' => 'messages.invalid_credentials',
+                'error_type' => 'invalid_password'
             ];
         }
+        
+        if ($user->account_status === AccountStatus::BLOCKED->value) {
+            $blockReason = $user->block_reason ?? 'messages.account_blocked';
+            return [
+                'success' => false,
+                'message' => $blockReason . ' ' . 'messages.contact_admin',
+                'error_type' => 'account_blocked'
+            ];
+        }
+        
+        $user->tokens()->delete();
+        
+        // إنشاء token مع تسمية واضحة
+        $tokenResult = $user->createToken('FactoryUserToken');
+        $token = $tokenResult->accessToken;
+        
+        // debugging log
+        Log::info('Factory login token created', [
+            'user_id' => $user->id,
+            'user_class' => get_class($user),
+            'username' => $username,
+            'token_name' => 'FactoryUserToken',
+            'token_id' => $tokenResult->token->id ?? 'unknown',
+            'token_length' => strlen($token),
+            'token_preview' => substr($token, 0, 30) . '...'
+        ]);
+        
+        $loginData = $this->prepareLoginData($user, $token);
+        
+        return [
+            'success' => true,
+            'message' => 'messages.login_success',
+            'data' => $loginData
+        ];
+    } catch (Exception $e) {
+        return [
+            'success' => false,
+            'message' => 'messages.login_failed',
+            'error_type' => 'login_failed',
+            'error' => $e->getMessage()
+        ];
     }
+}
     
     /**
      * Logout the current user.

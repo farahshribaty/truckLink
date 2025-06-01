@@ -23,5 +23,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrapFive();
         $this->app->alias(CustomPaginator::class, LengthAwarePaginator::class);
+
+        
     }
 }
