@@ -21,6 +21,9 @@ class DatabaseSeeder extends Seeder
             ShippingCompanySeeder::class,
             BranchSeeder::class,
             FactorySeeder::class,
+            ShipmentRequestSeeder::class,
+            ShipmentSeeder::class,
+            InvoiceSeeder::class
         ]);
     }
 }
