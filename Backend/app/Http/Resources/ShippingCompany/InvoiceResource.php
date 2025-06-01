@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\ShippingCompany;
 
+use App\Enums\InvoiceStatus;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -22,6 +23,8 @@ class InvoiceResource extends JsonResource
             'amount'          => $this->amount,
             'commission_type' => $this->commission_type,
             'commission_value'=> $this->commission_value,
+            'status'          => $this->status,
+            'status_text'     => InvoiceStatus::getLabel((int)$this->status),
             'issue_date'      => $this->issue_date,
             'due_date'        => $this->due_date,
         ];

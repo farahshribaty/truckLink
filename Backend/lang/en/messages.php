@@ -75,6 +75,7 @@ return [
   'offer_not_found'                 => 'Shipping offer not found.',
   'offer_creation_failed'           => 'Failed to create offer',
   'offer_status_toggle_failed'      => 'Failed to update offer status', 
+  'offer_update_failed'             => 'Failed to update offer', 
   'offer_deletion_failed'           => 'Failed to delete offer', 
   'offers_fetch_failed'             => 'Failed to fetch offers', 
   'unauthorized_offer_access'       => 'You are not authorized to access this shipping offer.',
@@ -360,10 +361,14 @@ return [
   'token_invalid' => 'This password reset token is invalid',
   'token_expired' => 'This password reset token has expired',
   'token_invalid_or_expired' => 'This password reset token is invalid or has expired',
-
-
-
   'deleted-successfully' => 'The record has been deleted successfully.',
+
+  //company managment
+  'not_processed' => 'Not processed yet',
+  'company_not_found' => 'The specified company was not found.',
+  'companies_fetch_failed' => 'Failed to fetch companies.',
+  'company_fetch_failed' => 'Failed to fetch company details.',
+
 
   // Transferred Materials
   'materials_fetched' => 'Material categories fetched successfully.',

@@ -45,7 +45,7 @@ class AuthService{
         
         $company = ShippingCompany::create($companyData);
         $company->materials()->sync($companyMaterial);
-        $accessToken = $user->createToken('accessToken')->accessToken;
+        $accessToken = $user->createToken('shipping')->accessToken;
 
         return [$user , $accessToken];
     }
@@ -65,9 +65,9 @@ class AuthService{
 
     public function publicProfile($id)
     {
-        $company = ShippingCompany::with('materials')->findOrFail($id);
+        $company = ShippingCompany::with('materials','user','branches')->find($id);
         if (!$company) {
-            throw new ModelNotFoundException();
+            throw new ModelNotFoundException(__('messages.company_not_found'));
         }
         return $company;
     }
@@ -90,11 +90,11 @@ class AuthService{
         $user->update($userData);
     
         if (isset($companyData['company_image'])) {
-            $companyData['company_image'] = $companyData['company_image']->store('company_images');
+            $companyData['company_image'] = $companyData['company_image']->store('company_images','public');
         }
     
         if (isset($companyData['cover_image'])) {
-            $companyData['cover_image'] = $companyData['cover_image']->store('company_images');
+            $companyData['cover_image'] = $companyData['cover_image']->store('company_images','public');
         }
     
         $company->update($companyData);

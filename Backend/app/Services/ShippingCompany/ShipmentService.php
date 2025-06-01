@@ -3,7 +3,7 @@
 namespace App\Services\ShippingCompany;
 
 use Exception;
-use App\Models\invoice;
+use App\Models\Invoice;
 use App\Models\Shipment;
 use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -23,7 +23,7 @@ class ShipmentService
         $invoice['shipment_id'] = $shipment->id;
         $invoice['factory_id'] = $shipment->shipmentRequest->factory_id;
         $invoice['amount'] = $acceptedOffer->estimated_cost;
-        $invoice = invoice::create($invoice);
+        $invoice = Invoice::create($invoice);
 
         return $shipment->load('invoice');
         
@@ -41,7 +41,7 @@ class ShipmentService
     {
         $shipment = Shipment::where('id', $shipmentId)
             ->where('shipping_company_id', $companyId)
-            ->with(['shipmentRequest' , 'invoice'])
+            ->with(['shipmentRequest' , 'invoice' , 'acceptedOffer'])
             ->first();
 
         if (!$shipment) {
@@ -83,7 +83,7 @@ class ShipmentService
         return Shipment::where('shipping_company_id', $companyId)
             ->whereHas('shipmentRequest', function ($q) use ($factoryId) {
                 $q->where('factory_id', $factoryId);
-            })->with('shipmentRequest')
+            })->with('shipmentRequest','acceptedOffer')
             ->paginate($request->perPage ?? 5);
     }
 

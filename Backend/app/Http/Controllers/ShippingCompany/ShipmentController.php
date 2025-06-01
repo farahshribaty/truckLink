@@ -19,7 +19,7 @@ class ShipmentController extends Controller
         try{
 
             $shipments = $this->service->getAllForShippingCompany(auth()->user()->shippingCompany->id , $request);
-            return ResponseHelper::success('messages.shipments_fetched_successfully', ShipmentResource::collection($shipments)->resource);
+            return ResponseHelper::success('messages.shipments_fetched', ShipmentResource::collection($shipments)->resource);
 
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.shipments_fetch_failed', errors: $e->getMessage());
@@ -30,7 +30,7 @@ class ShipmentController extends Controller
     {
         try{
             $shipment = $this->service->getOneForShippingCompany($id, auth()->user()->shippingCompany->id);
-            return ResponseHelper::success('messages.shipment_fetched_successfully',  ShipmentResource::make($shipment)->withDetails(true));
+            return ResponseHelper::success('messages.shipment_fetched',  ShipmentResource::make($shipment)->withDetails(true));
 
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.shipment_fetch_failed', errors: $e->getMessage());
@@ -41,7 +41,7 @@ class ShipmentController extends Controller
     {
         try{
             $shipment = $this->service->create($request->validated(), auth()->user()->shipping_company->id);
-            return ResponseHelper::success('messages.shipment_created_successfully', new ShipmentResource($shipment));
+            return ResponseHelper::success('messages.shipment_created', new ShipmentResource($shipment));
         
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.shipment_creation_failed', errors: $e->getMessage());
@@ -51,11 +51,10 @@ class ShipmentController extends Controller
     public function shipmentsToFactory(Request $request, int $factoryId): JsonResponse
     {
         try{
-            
             $companyId = auth()->user()->shippingCompany->id;
             $shipments = $this->service->getShipmentsToFactory($companyId, $factoryId, $request);
 
-            return ResponseHelper::success('messages.shipments_fetched_successfully', ShipmentResource::collection($shipments)->resource);
+            return ResponseHelper::success('messages.shipments_fetched', ShipmentResource::collection($shipments)->resource);
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.default_error', errors: $e->getMessage());
         }

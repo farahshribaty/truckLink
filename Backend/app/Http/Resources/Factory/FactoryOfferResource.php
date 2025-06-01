@@ -7,28 +7,38 @@ use App\Enums\RequestStatus;
 use Illuminate\Http\Resources\Json\JsonResource;
 use App\Http\Resources\ShippingCompany\CompanyInfoResource;
 use App\Http\Resources\ShippingCompany\InvoiceResource;
+use App\Models\Branch;
+use App\Models\ShipmentRequest;
 
 class FactoryOfferResource extends JsonResource
 {
 
     public function toArray(Request $request): array
     {
+        $receiverBranches = Branch::whereIn('id', $this->receiver_branch_ids)->get(); 
+        $deliveryBranch = Branch::find($this->delivery_branch_id);
         return [
             'id' => $this->id,
             'shipment_request_id' => $this->shipment_request_id,
             'shipping_company_id' => $this->shipping_company_id,
             'estimated_cost' => $this->estimated_cost,
-            'estimated_time' => $this->estimated_time,
+            'estimated_time' => $this->estimated_time->diffForHumans(),
             'status' => $this->status,
             'status_text' => RequestStatus::getLabel($this->status),
             'valid_until' => $this->valid_until,
             'notes' => $this->notes,
             'receiver_branch_ids' => $this->receiver_branch_ids,
+            'receiver_branches' => $receiverBranches->map(fn($branch) => $branch->location)->all(),
             'delivery_branch_id' => $this->delivery_branch_id,
+            'delivery_branch_name' => $deliveryBranch->location,
             'created_at' => $this->created_at->diffForHumans(),
             'updated_at' => $this->updated_at->diffForHumans(),
             'is_expired' => $this->valid_until ? now()->gt($this->valid_until) : false,
-            'shipping_company' => CompanyInfoResource::make($this->whenLoaded('shippingCompany')),
+            'shipping_company' => [
+                'company_name' => $this->shippingCompany->company_name,
+                'company_image' => $this->shippingCompany->company_image,
+            ],
+            // 'shipping_type' => ShipmentRequest::where('id' , $this->shipment_request_id)->select('shipping_type')->first(),
             'invoice' => InvoiceResource::make($this->whenLoaded('invoice')),
         ];
     }

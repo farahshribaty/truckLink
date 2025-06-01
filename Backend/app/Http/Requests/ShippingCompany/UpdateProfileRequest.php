@@ -20,7 +20,7 @@ class UpdateProfileRequest extends FormRequest
     public function rules()
     {
         $userId = auth()->id();
-        $companyId = auth()->user()->company->id ?? null;
+        $companyId = auth()->user()->ShippingCompany->id ?? null;
 
         return [
             'first_name' => 'sometimes|string|max:255',

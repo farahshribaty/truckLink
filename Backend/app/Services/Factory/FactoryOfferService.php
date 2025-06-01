@@ -23,9 +23,11 @@ class FactoryOfferService
 
     public function getOffersForRequest(int $requestId, int $factoryId, OfferFilter $filter)
     {
-        $request = ShipmentRequest::where('id', $requestId)
-            ->where('factory_id', $factoryId)
-            ->firstOrFail();
+        $request = ShipmentRequest::where('id', $requestId)->where('factory_id', $factoryId)->first();
+
+        if(!$request) {
+            throw new ModelNotFoundException(__('messages.shipment_request_not_found'));
+        }
 
         $query = ShippingOffer::where('shipment_request_id', $requestId)
             ->with(['shippingCompany.branches']);
@@ -39,6 +41,10 @@ class FactoryOfferService
 
         try {
             $offer = $this->getFactoryOffer($offerId, $factoryId);
+            
+            if (!$offer) {
+                throw new Exception(__('messages.offer_not_found'));
+            }
 
             if ($offer->status == RequestStatus::Rejected->value) {
                 throw new Exception(__('messages.offer_cannot_be_accepted_after_rejection'));
@@ -54,6 +60,8 @@ class FactoryOfferService
             ShippingOffer::where('shipment_request_id', $offer->shipment_request_id)
                 ->where('id', '!=', $offer->id)
                 ->update(['status' => RequestStatus::Rejected->value]);
+
+            ShipmentRequest::where('id' , $offer->shipment_request_id)->update(['status' => RequestStatus::Accepted->value]);
 
             // $offer->shippingCompany->user->notify(
             //     new OfferAcceptedNotification($offer, $shipment)

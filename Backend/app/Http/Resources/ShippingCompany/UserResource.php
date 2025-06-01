@@ -18,7 +18,8 @@ class UserResource extends JsonResource
             'phone' => $this->phone,
             'user_name' => $this->user_name,
             'account_status' => $this->account_status,
-            'company' => CompanyInfoResource::make($this->whenLoaded('shippingCompany')),
+            'account_status_text' => AccountStatus::getLabel((int)$this->account_status),
+            'shipping_company' => CompanyInfoResource::make($this->whenLoaded('shippingCompany')),
         ];
     }
 
