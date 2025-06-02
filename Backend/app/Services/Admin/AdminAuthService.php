@@ -52,8 +52,9 @@ class AdminAuthService
             // Revoke previous tokens
             $user->tokens()->delete();
             
-            // Create token
-            $token = $user->createToken('AdminToken')->accessToken;
+            // Create token with correct name
+            $tokenResult = $user->createToken('AdminToken');
+            $token = $tokenResult->accessToken;
             
             // Update last login time
             $user->updateLastLogin();

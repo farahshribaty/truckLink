@@ -65,7 +65,6 @@ public function register(array $userData, array $factoryData, ?UploadedFile $com
             'token_name' => 'FactoryUserToken',
             'token_id' => $tokenResult->token->id ?? 'unknown',
             'token_length' => strlen($token),
-            'token_preview' => substr($token, 0, 30) . '...'
         ]);
         
         DB::commit();
@@ -138,11 +137,9 @@ public function login(string $username, string $password): array
         Log::info('Factory login token created', [
             'user_id' => $user->id,
             'user_class' => get_class($user),
-            'username' => $username,
             'token_name' => 'FactoryUserToken',
             'token_id' => $tokenResult->token->id ?? 'unknown',
             'token_length' => strlen($token),
-            'token_preview' => substr($token, 0, 30) . '...'
         ]);
         
         $loginData = $this->prepareLoginData($user, $token);

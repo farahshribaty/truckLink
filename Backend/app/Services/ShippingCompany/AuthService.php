@@ -59,7 +59,14 @@ class AuthService{
         if ($user->account_status === AccountStatus::BLOCKED) {
             throw new Exception(__('messages.blocked_account'));
         }
-        $accessToken = $user->createToken('accessToken')->accessToken;
+
+        // Revoke any existing tokens
+        $user->tokens()->delete();
+        
+        // Create token with correct name
+        $tokenResult = $user->createToken('shipping');
+        $accessToken = $tokenResult->accessToken;
+        
         return $accessToken;
     }
 

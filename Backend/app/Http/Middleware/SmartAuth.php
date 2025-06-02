@@ -5,7 +5,9 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
+use Laravel\Passport\Token;
 
 class SmartAuth
 {
@@ -39,13 +41,25 @@ class SmartAuth
                     $expectedModel = config("auth.providers.{$expectedProviderKey}.model");
                     
                     if ($user instanceof $expectedModel) {
+                        // التحقق من أن التوكن تم إنشاؤه للـ guard الصحيح
+                        $currentToken = $user->token();
+                        $tokenGuard = $this->getTokenGuard($currentToken);
+                        if ($tokenGuard !== $expectedGuard) {
+                            return response()->json([
+                                'success' => false,
+                                'message' => "Access denied - Token was created for {$tokenGuard} guard but attempting to access {$expectedGuard} endpoint",
+                                'error_type' => 'wrong_token_guard',
+                                'token_guard' => $tokenGuard,
+                                'required_guard' => $expectedGuard
+                            ], 403);
+                        }
                         return $next($request);
                     }
                 }
             }
         } catch (\Exception $e) {
             // Log the exception for debugging
-            \Log::warning("Auth check failed for guard {$expectedGuard}: " . $e->getMessage());
+            Log::warning("Auth check failed for guard {$expectedGuard}: " . $e->getMessage());
         }
         
         // إذا فشل الـ guard المطلوب، تحقق من الـ guards الأخرى لإعطاء رسالة واضحة
@@ -81,7 +95,6 @@ class SmartAuth
                 'authenticated_as' => $userGuard,
                 'required_guard' => $expectedGuard,
                 'user_model' => get_class($authenticatedUser),
-                'token_preview' => substr($token, 0, 20) . '...'
             ], 403);
         }
         
@@ -90,7 +103,6 @@ class SmartAuth
             'success' => false,
             'message' => 'Unauthorized - Invalid or expired token',
             'error_type' => 'invalid_token',
-            'token_preview' => substr($token, 0, 20) . '...'
         ], 401);
     }
     
@@ -107,5 +119,34 @@ class SmartAuth
             'App\\Models\\ShippingCompanyUser' => 'shipping',
             default => 'unknown'
         };
+    }
+
+    /**
+     * Get the guard name that was used to create the token
+     */
+    private function getTokenGuard($token): string
+    {
+        if (!$token) {
+            return 'unknown';
+        }
+
+        // Check the token name or client to determine the intended guard
+        $tokenName = $token->name ?? '';
+        
+        if (str_contains($tokenName, 'AdminToken')) {
+            return 'api';
+        } elseif (str_contains($tokenName, 'FactoryUserToken')) {
+            return 'factory';
+        } elseif (str_contains($tokenName, 'shipping')) {
+            return 'shipping';
+        }
+
+        // Default to checking the model type if token name is not conclusive
+        $user = $token->user;
+        if ($user) {
+            return $this->getUserGuardByModel($user);
+        }
+
+        return 'unknown';
     }
 }

@@ -9,7 +9,7 @@ use App\Http\Controllers\Admin\CompanyManagementController;
 use App\Http\Controllers\TransferredMaterialController;
 
 
-Route::prefix('admin/factories')->middleware(['auth:api'])->group(function () {
+Route::prefix('admin/factories')->middleware(['smart.auth:api'])->group(function () {
     // Get all factories with filtering
     Route::get('/', [AdminFactoryManagementController::class, 'getAllFactories']);
     
@@ -52,7 +52,7 @@ Route::prefix('admin/factories')->middleware(['auth:api'])->group(function () {
     Route::get('/{factoryId}/addresses', [AdminFactoryManagementController::class, 'getFactoryAddresses']);
 });
 
-Route::prefix('admin')->middleware(['auth:api'])->group(function () {
+Route::prefix('admin')->middleware(['smart.auth:api'])->group(function () {
     Route::get('companies/pending-verification', [CompanyManagementController::class, 'verificationsRequests']);
 });
 
@@ -62,7 +62,7 @@ Route::prefix('admin/auth')->group(function () {
     Route::post('/forgot-password', [AdminAuthController::class, 'forgotPassword']);
     Route::post('/reset-password', [AdminAuthController::class, 'resetPassword']);
     
-    Route::middleware(['auth:api','smart.auth:api'])->group(function () {
+    Route::middleware(['smart.auth:api'])->group(function () {
         Route::get('/profile', [AdminAuthController::class, 'getProfile']);
         Route::post('/profile', [AdminAuthController::class, 'updateProfile']);
         Route::post('/change-password', [AdminAuthController::class, 'changePassword']);
@@ -79,7 +79,7 @@ Route::prefix('admin/auth')->group(function () {
     });
 });
 
-Route::prefix('/admin')->middleware(['auth:api'])->group(function () {
+Route::prefix('/admin')->middleware(['smart.auth:api'])->group(function () {
     Route::apiResource('materials', TransferredMaterialController::class);
     Route::post('/materials/{materialId}', [TransferredMaterialController::class, 'update']);
 
