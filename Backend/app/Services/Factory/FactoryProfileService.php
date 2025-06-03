@@ -21,7 +21,7 @@ class FactoryProfileService
     {
         try {
             // Find factory
-            $factory = Factory::with(['addresses.city'])
+            $factory = Factory::with(['addresses.city', 'user'])
                 ->where('active_status', true)
                 ->whereHas('user', function($query) {
                     $query->where('account_status', AccountStatus::VERIFIED->value);
@@ -51,7 +51,11 @@ class FactoryProfileService
                     ],
                     'address' => $mainAddress->address ?? null,
                 ] : null,
-                // Add any other public details you want to expose
+                'admin_user' => $factory->user && $factory->user->is_admin ? [
+                    'id' => $factory->user->id,
+                    'name' => $factory->user->name,
+                    'email' => $factory->user->email,
+                ] : null,
             ];
             
             return [
@@ -87,7 +91,10 @@ class FactoryProfileService
     {
         try {
             $query = Factory::query()
-                ->with(['addresses' => fn($q) => $q->where('is_main', true)->with('city')])
+                ->with([
+                    'addresses' => fn($q) => $q->where('is_main', true)->with('city'),
+                    'user'
+                ])
                 ->where('active_status', true)
                 ->whereHas('user', fn($q) =>
                     $q->where('account_status', AccountStatus::VERIFIED->value)
@@ -105,6 +112,16 @@ class FactoryProfileService
     
             $perPage = $filters['per_page'] ?? 15;
             $factories = $query->paginate($perPage);
+
+            // Transform the data to include admin user information
+            $factories->through(function ($factory) {
+                $factory->admin_user = $factory->user && $factory->user->is_admin ? [
+                    'id' => $factory->user->id,
+                    'name' => $factory->user->name,
+                    'email' => $factory->user->email,
+                ] : null;
+                return $factory;
+            });
         
             return [
                 'success' => true,
