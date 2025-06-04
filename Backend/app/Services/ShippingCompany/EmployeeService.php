@@ -51,10 +51,14 @@ class EmployeeService{
 
     public function changeAccountStatus(ShippingCompanyUser $manager, int $id, int $status)
     {
+        if (!in_array($status, [1,2,3,4])) {
+            throw new \InvalidArgumentException(__('messages.account_status_invalid'));
+        }
         $employee = $this->getOne($manager, $id);
+
         $employee['account_status'] = $status;
         $employee->save();
         
-        return AccountStatus::getLabel((int) $status);
+        return strtoupper(AccountStatus::getLabel((int) $status));
     }
 }

@@ -13,6 +13,7 @@ class ShippingOffer extends Model
         'estimated_time',
         'notes',
         'status',
+        'valid_until',
         'receiver_branch_ids',
         'delivery_branch_id',
     ];
