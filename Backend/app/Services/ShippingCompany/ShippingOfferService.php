@@ -3,6 +3,7 @@
 namespace App\Services\ShippingCompany;
 
 use App\Enums\RequestStatus;
+use App\Filters\OfferFilter;
 use App\Filters\ShipmentRequestFilter;
 use App\Helpers\ResponseHelper;
 use App\Models\Branch;
@@ -16,23 +17,12 @@ use Illuminate\Support\Facades\DB;
 
 class ShippingOfferService
 {
-    public function getOffersForCompany(int $companyId, ?string $status = null, ?string $sort = null)
+    public function getOffersForCompany(int $companyId, OfferFilter $filter)
     {
-        $query = ShippingOffer::where('shipping_company_id', $companyId)->with('shippingCompany');
+        $query = ShippingOffer::where('shipping_company_id', $companyId)
+        ->with(['shipmentRequest' , 'shippingCompany.branches']);
 
-        if ($status && in_array($status, ['pending', 'accepted', 'rejected'])) {
-            $query->where('status', $status);
-        }
-
-        if ($sort === 'price_asc') {
-            $query->orderBy('price', 'asc');
-        } elseif ($sort === 'price_desc') {
-            $query->orderBy('price', 'desc');
-        } else {
-            $query->latest();
-        }
-
-        return $query->paginate(10);
+        return $filter->apply($query)->paginate($filter->perPage());
     }
 
     public function create(array $data , $companyID): ShippingOffer

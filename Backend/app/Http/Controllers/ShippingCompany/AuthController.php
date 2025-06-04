@@ -33,8 +33,8 @@ class AuthController extends Controller
     public function login(LoginRequest $request)
     {
         try{
-            $accessToken = $this->authService->login($request->validated());
-            return ResponseHelper::success(data: ['accessToken' => $accessToken]);
+            $loginData = $this->authService->login($request->validated());
+            return ResponseHelper::success(data: $loginData);
         }catch(Exception $e){
             return ResponseHelper::error($e->getMessage());
         }
@@ -42,7 +42,7 @@ class AuthController extends Controller
 
     public function logout()
     {
-        $user = auth()->guard('shipping')->user();
+        $user = auth('shipping')->user();
         if ($user && $user->token()) {
             $user->token()->revoke();
         }
@@ -51,7 +51,7 @@ class AuthController extends Controller
 
     public function profile()
     {
-        $user = auth()->user()->load(['shippingCompany.branches' ,'shippingCompany.materials']);
+        $user = auth('shipping')->user()->load(['shippingCompany.branches' ,'shippingCompany.materials']);
         return ResponseHelper::success(data: new UserResource($user));
     }
 
@@ -74,20 +74,14 @@ class AuthController extends Controller
 
     public function makeVerifyRequest(FileRequest $request)
     {
-        $user = auth()->user();
+        $user = auth('shipping')->user();
         $company = $user->shippingCompany;
 
         try {
-            $result = $this->authService->handleVerificationRequest($request->file('Commercial_Register'),$request->file('License'),
-                $company,$user);
-
+            $this->authService->handleVerificationRequest($request->file('Commercial_Register'),$request->file('License'),$company,$user);
             return ResponseHelper::success();
-
-        } catch (\DomainException $e) {
-            return ResponseHelper::error($e->getMessage());
-
         } catch (\Exception $e) {
-            return ResponseHelper::error('messages.failed', 500);
+            return ResponseHelper::error('messages.failed',errors: $e->getMessage());
         }
     }   
 
@@ -110,7 +104,7 @@ class AuthController extends Controller
             Validator ::make(['status' => $status],['status' => 'required|in:0,1'])->validate();
             
             $statusLabel = $this->authService->availibleStatus($company , $status);
-            return ResponseHelper::success('messages.account_status_to_'. strtoupper($statusLabel));
+            return ResponseHelper::success('messages.account_status_to_'. $statusLabel);
         } catch (\Exception $th) {
             return ResponseHelper::error('employee_status_update_failed', errors: $th->getMessage());
         }

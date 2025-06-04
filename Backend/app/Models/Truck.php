@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Truck extends Model
+{
+    use HasFactory; 
+        
+    protected $fillable = [
+        'shipping_company_id',
+        'plate_number',
+        'capacity',
+        'truck_type',
+        'status'
+    ];
+
+    public function shippingCompany()
+    {
+        $this->belongsTo(ShippingCompany::class , 'shipping_company_id');
+    }
+}

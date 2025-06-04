@@ -23,7 +23,9 @@ class DatabaseSeeder extends Seeder
             FactorySeeder::class,
             ShipmentRequestSeeder::class,
             ShipmentSeeder::class,
-            InvoiceSeeder::class
+            InvoiceSeeder::class,
+            DriverSeeder::class,
+            TruckSeeder::class,
         ]);
     }
 }

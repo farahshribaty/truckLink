@@ -6,9 +6,11 @@ use App\Http\Controllers\ShippingCompany\AuthController;
 use App\Http\Controllers\ShippingCompany\BranchesController;
 use App\Http\Controllers\ShippingCompany\ClarificationController;
 use App\Http\Controllers\ShippingCompany\DocumentController;
+use App\Http\Controllers\ShippingCompany\DriverController;
 use App\Http\Controllers\ShippingCompany\EmployeeController;
 use App\Http\Controllers\ShippingCompany\ShipmentController;
 use App\Http\Controllers\ShippingCompany\ShippingOfferController;
+use App\Http\Controllers\ShippingCompany\TruckController;
 use App\Http\Controllers\TransferredMaterialController;
 use Illuminate\Support\Facades\Route;
 
@@ -72,6 +74,24 @@ Route::prefix('shipping-company')->group(function () {
             Route::post('/{employeeId}', [EmployeeController::class, 'update'])->name('employee.update');
             Route::delete('/{employeeId}', [EmployeeController::class, 'destroy']);
             Route::post('/{employeeId}/{status}', [EmployeeController::class, 'changeStatus']);
+        });
+
+        Route::prefix('driver')->group(function () {
+            Route::get('/', [DriverController::class, 'index']);
+            Route::get('/{id}', [DriverController::class, 'show']);
+            Route::post('/', [DriverController::class, 'store']);
+            Route::post('/{driverId}', [DriverController::class, 'update'])->name('driver.update');
+            Route::delete('/{driverId}', [DriverController::class, 'destroy']);
+            Route::post('/{driverId}/{status}', [DriverController::class, 'changeStatus']);
+        });
+
+        Route::prefix('truck')->group(function () {
+            Route::get('/', [TruckController::class, 'index']);
+            Route::get('/{id}', [TruckController::class, 'show']);
+            Route::post('/', [TruckController::class, 'store']);
+            Route::post('/{truckId}', [TruckController::class, 'update'])->name('truck.update');
+            Route::delete('/{truckId}', [TruckController::class, 'destroy']);
+            Route::post('/{truckId}/{status}', [TruckController::class, 'changeStatus']);
         });
     });
 
