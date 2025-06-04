@@ -4,6 +4,7 @@ namespace App\Http\Resources\Factory;
 
 use Illuminate\Http\Request;
 use App\Enums\RequestStatus;
+use App\Enums\ShippingType;
 use Illuminate\Http\Resources\Json\JsonResource;
 use App\Http\Resources\ShippingCompany\CompanyInfoResource;
 use App\Http\Resources\ShippingCompany\InvoiceResource;
@@ -38,7 +39,7 @@ class FactoryOfferResource extends JsonResource
                 'company_name' => $this->shippingCompany->company_name,
                 'company_image' => $this->shippingCompany->company_image,
             ],
-            // 'shipping_type' => ShipmentRequest::where('id' , $this->shipment_request_id)->select('shipping_type')->first(),
+            'Request_shipping_type' => ShippingType::getLabel((int)$this->shipmentRequest->shipping_type),
             'invoice' => InvoiceResource::make($this->whenLoaded('invoice')),
         ];
     }

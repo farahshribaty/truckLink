@@ -26,11 +26,11 @@ class OfferFilter
     {
         $status = $this->request->query('status');
 
-        if ($status && in_array($status, ['pending', 'accepted', 'rejected'])) {
+        if ($status && in_array($status, ['Pending', 'Accepted', 'Rejected'])) {
             $statusValue = match($status) {
-                'pending' => RequestStatus::Pending->value,
-                'accepted' => RequestStatus::Accepted->value,
-                'rejected' => RequestStatus::Rejected->value,
+                'Pending' => RequestStatus::Pending->value,
+                'Accepted' => RequestStatus::Accepted->value,
+                'Rejected' => RequestStatus::Rejected->value,
             };
 
             $query->where('status', $statusValue);

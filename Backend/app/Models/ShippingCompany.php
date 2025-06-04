@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 
 class ShippingCompany extends Model
@@ -78,6 +79,11 @@ class ShippingCompany extends Model
     {
         return $this->belongsToMany(TransferredMaterial::class, 'shipping_company_materials')
                     ->withTimestamps();
+    }
+
+    public function verificationRequest(): HasOne
+    {
+        return $this->hasOne(VerificationRequest::class, 'company_id');
     }
 
     /**
