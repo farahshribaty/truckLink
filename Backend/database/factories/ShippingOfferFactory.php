@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Enums\ShippingType;
+use App\Models\ShipmentRequest;
 use App\Models\ShippingOffer;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -18,13 +20,21 @@ class ShippingOfferFactory extends Factory
 
         $branchIds = $shippingCompany?->branches->pluck('id')->toArray() ?? [];
         
+        $shipmentRequest = ShipmentRequest::inRandomOrder()->first();
+        $isPartial = $shipmentRequest?->shipping_type === ShippingType::Partial->value;
+        if ($isPartial) {
+            logger("✅ Partial offer - will have valid_until");
+        } else {
+            logger("❌ Not partial - valid_until will be null");
+        }
         return [
-            'shipment_request_id' => null,
+            'shipment_request_id' => $shipmentRequest?->id,
             'shipping_company_id' => $shippingCompany?->id,
             'estimated_cost' => $this->faker->randomFloat(2, 50, 1000),
             'estimated_time' => $this->faker->numberBetween(1, 7) . ' days',
-            'notes' => $this->faker->optional()->sentence,
             'status' => $this->faker->numberBetween(0,2),
+            'valid_until' => $isPartial ? now()->addDays(rand(1, 5)) : null,
+            'notes' => $this->faker->optional()->sentence,
             'receiver_branch_ids' => $this->faker->randomElements($branchIds, rand(1, min(3, count($branchIds)))),
             'delivery_branch_id' => $this->faker->randomElement($branchIds),
         ];

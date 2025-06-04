@@ -23,4 +23,34 @@ class CompanyManagementController extends Controller
             return ResponseHelper::error('messages.default_error', errors: $e->getMessage());
         }
     }
+    
+    public function verificationsRequest($id)
+    {
+        try {
+            $requests = $this->service->getRequestForThisCompany($id);
+            return ResponseHelper::success('messages.success',VerificationRequestsResource::make($requests));
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.default_error', errors: $e->getMessage());
+        }
+    }
+
+    public function showVerificationDocuments($companyId)
+    {
+        try {
+            $documents = $this->service->getDecryptedDocuments($companyId);
+            return ResponseHelper::success('messages.verification_documents_fetched', $documents);
+        } catch (\Throwable $e) {
+            return ResponseHelper::error('messages.failed_to_fetch_documents', errors: $e->getMessage());
+        }
+    }
+
+    public function acceptVerificationRequest($requestId)
+    {
+        try {
+            $this->service->approveVerificationRequest($requestId);
+            return ResponseHelper::success('messages.verification_accepted');
+        } catch (\Throwable $e) {
+            return ResponseHelper::error('messages.verification_accept_failed', errors: $e->getMessage());
+        }
+    }
 }

@@ -52,8 +52,11 @@ Route::prefix('admin/factories')->middleware(['smart.auth:api'])->group(function
     Route::get('/{factoryId}/addresses', [AdminFactoryManagementController::class, 'getFactoryAddresses']);
 });
 
-Route::prefix('admin')->middleware(['smart.auth:api'])->group(function () {
-    Route::get('companies/pending-verification', [CompanyManagementController::class, 'verificationsRequests']);
+Route::prefix('admin/companies')->middleware(['smart.auth:api'])->group(function () {
+    Route::get('pending-verification', [CompanyManagementController::class, 'verificationsRequests']);
+    Route::get('pending-verification/{id}', [CompanyManagementController::class, 'verificationsRequest']);
+    Route::get('verification-documents/{companyId}', [CompanyManagementController::class, 'showVerificationDocuments']);
+    Route::post('verification-requests/{id}/accept', [CompanyManagementController::class, 'acceptVerificationRequest']);
 });
 
 
