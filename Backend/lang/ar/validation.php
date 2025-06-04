@@ -88,6 +88,11 @@ return [
         'receiver_branch_ids' => 'فروع الاستلام',
         'receiver_branch_ids.*' => 'فرع استلام',
         'delivery_branch_id' => 'فرع التسليم',
+
+        'plate_numaber' => 'رقم اللوحة',
+        'capacity' => 'السعة',
+        'truck_type' => 'نوع الشاحنة',
+        'status' => 'الحالة'
     ],
     'custom' => [
         'shipment_request_id' => [
@@ -255,6 +260,22 @@ return [
         'materials.*' => [
             'integer' => 'المواد المنقولة يجب أن تكون أرقامًا.',
             'exists' => 'أحد المواد المنقولة غير صالح.',
+        ],
+        'plate_number' => [
+            'required' => 'رقم اللوحة مطلوب',
+            'regex' => 'رقم اللوحة غير صالح.',
+            'unique' => 'رقم اللوحة مستخدم مسبقًا.',
+        ],
+        'capacity' => [
+            'required' => 'السعة مطلوبة',
+        ],
+        'truck_type' => [
+            'required' => 'نوع الشاحنة مطلوب.',
+            'in' => 'نوع الشحن المحدد غير صالح.',
+        ],
+        'status' => [
+            'required' => 'الحالة مطلوبة',
+            'in' => 'نوع الشحن المحدد غير صالح.',
         ],
     ],
     

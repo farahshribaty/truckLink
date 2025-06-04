@@ -32,7 +32,7 @@ class ShippingOfferController extends Controller
 
             $offers = $this->service->getOffersForCompany($companyId, $status, $sort);
 
-            return ResponseHelper::success('messages.success', ShippingOfferResource::collection($offers));
+            return ResponseHelper::success('messages.success', ShippingOfferResource::collection($offers)->resource);
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.default_error' , $e->getMessage());
         }

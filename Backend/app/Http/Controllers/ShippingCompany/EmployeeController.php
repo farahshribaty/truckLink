@@ -73,12 +73,10 @@ class EmployeeController extends Controller
     public function changeStatus($id, $status)
     {
         try {
-            $manager = auth('shipping')->user();
-            $validated = Validator ::make(
-                ['status' => $status],['status' => 'required|in:1,2,3,4'])->validate();
-                
+            $manager = auth('shipping')->user();                
             $statusLabel = $this->employeeService->changeAccountStatus($manager, $id ,$status);
-            return ResponseHelper::success('messages.account_status_'. strtoupper($statusLabel));
+            
+            return ResponseHelper::success('messages.account_status_'. $statusLabel);
         } catch (\Exception $th) {
             return ResponseHelper::error('employee_status_update_failed', errors: $th->getMessage());
         }

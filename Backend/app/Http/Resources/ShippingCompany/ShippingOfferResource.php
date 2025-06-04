@@ -23,7 +23,7 @@ class ShippingOfferResource extends JsonResource
             'estimated_time' => $this->estimated_time->diffForHumans(),
             'status' => $this->status,
             'status_text' => RequestStatus::getLabel((int)$this->status),
-            'valid_until' => $this->valid_until,
+            'valid_until' => $this->valid_until?->diffForHumans(),
             'notes' => $this->notes,
             'receiver_branch_ids' => $this->receiver_branch_ids,
             'receiver_branches' => $receiverBranches->map(fn($branch) => $branch->location)->all(),

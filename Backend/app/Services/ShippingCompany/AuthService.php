@@ -67,7 +67,11 @@ class AuthService{
         $tokenResult = $user->createToken('shipping');
         $accessToken = $tokenResult->accessToken;
         
-        return $accessToken;
+        return [
+            'accessToken' => $accessToken,
+            'user_name'    => $user->user_name,
+            'full_name'    => $user->first_name . ' ' . $user->last_name,
+        ];
     }
 
     public function publicProfile($id)
@@ -192,6 +196,6 @@ class AuthService{
 
         // this to return the true vlaue of the available in the enum
         $status = ($status == 0 ? $status = 7 : $status = 6); 
-        return AccountStatus::getLabel((int) $status);
+        return strtoupper(AccountStatus::getLabel((int) $status));
     }
 }
