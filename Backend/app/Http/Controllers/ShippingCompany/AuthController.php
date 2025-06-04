@@ -42,7 +42,7 @@ class AuthController extends Controller
 
     public function logout()
     {
-        $user = auth()->guard('shipping')->user();
+        $user = auth('shipping')->user();
         if ($user && $user->token()) {
             $user->token()->revoke();
         }
@@ -51,7 +51,7 @@ class AuthController extends Controller
 
     public function profile()
     {
-        $user = auth()->user()->load(['shippingCompany.branches' ,'shippingCompany.materials']);
+        $user = auth('shipping')->user()->load(['shippingCompany.branches' ,'shippingCompany.materials']);
         return ResponseHelper::success(data: new UserResource($user));
     }
 
@@ -74,20 +74,14 @@ class AuthController extends Controller
 
     public function makeVerifyRequest(FileRequest $request)
     {
-        $user = auth()->user();
+        $user = auth('shipping')->user();
         $company = $user->shippingCompany;
 
         try {
-            $result = $this->authService->handleVerificationRequest($request->file('Commercial_Register'),$request->file('License'),
-                $company,$user);
-
+            $this->authService->handleVerificationRequest($request->file('Commercial_Register'),$request->file('License'),$company,$user);
             return ResponseHelper::success();
-
-        } catch (\DomainException $e) {
-            return ResponseHelper::error($e->getMessage());
-
         } catch (\Exception $e) {
-            return ResponseHelper::error('messages.failed', 500);
+            return ResponseHelper::error('messages.failed',errors: $e->getMessage());
         }
     }   
 

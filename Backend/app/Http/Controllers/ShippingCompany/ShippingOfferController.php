@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\ShippingCompany;
 
+use App\Filters\OfferFilter;
 use Exception;
 use Illuminate\Http\Request;
 use App\Models\ShippingOffer;
@@ -26,11 +27,10 @@ class ShippingOfferController extends Controller
     public function index(Request $request)
     {
         try {
+            $filters = new OfferFilter($request);
             $companyId = auth()->user()->shippingCompany->id;
-            $status = $request->query('status');
-            $sort = $request->query('sort'); 
 
-            $offers = $this->service->getOffersForCompany($companyId, $status, $sort);
+            $offers = $this->service->getOffersForCompany($companyId, $filters);
 
             return ResponseHelper::success('messages.success', ShippingOfferResource::collection($offers)->resource);
         } catch (\Exception $e) {
