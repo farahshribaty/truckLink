@@ -132,10 +132,16 @@ return [
   'clarification_created'           => 'Clarification request was sent successfully.',
   'clarification_reply_sent'        => 'The clarification reply was sent successfully.',
   'clarifications_fetched'          => 'Clarification requests with replies fetched successfully.',
+  'clarifications_fetch_failed'     => 'Clarification requests with replies fetched failed.',
+  'clarification_creation_failed'   => 'Clarification creation failed.',
 #################################################Shipments#####################################################
   'shipment_created'                => 'Shipment created successfully.',
   'shipment_fetched'                => 'Shipment fetched successfully.',
   'shipments_fetched'               => 'Shipments fetched successfully.',
+  'shipment_creation_failed'        => 'Shipment creation failed.',
+  'shipments_fetch_failed'          => 'Shipments creation failed.',
+  'shipment_fetch_failed'           => 'Shipment creation failed.',
+
   // Admin Management
   'super_admin_created' => 'Super admin created successfully',
   'super_admin_creation_failed' => 'Failed to create super admin',
