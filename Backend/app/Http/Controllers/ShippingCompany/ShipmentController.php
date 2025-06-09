@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers\ShippingCompany;
 
-use App\Helpers\ResponseHelper;
-use App\Http\Controllers\Controller;
-use App\Http\Requests\ShippingCompany\StoreShipmentRequest;
-use App\Http\Resources\ShippingCompany\ShipmentResource;
-use App\Services\ShippingCompany\ShipmentService;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Helpers\ResponseHelper;
+use App\Filters\ShipmentsFilter;
+use Illuminate\Http\JsonResponse;
+use App\Http\Controllers\Controller;
+use App\Services\ShippingCompany\ShipmentService;
+use App\Http\Resources\ShippingCompany\ShipmentResource;
+use App\Http\Requests\ShippingCompany\StoreShipmentRequest;
 
 class ShipmentController extends Controller
 {
@@ -17,8 +18,8 @@ class ShipmentController extends Controller
     public function index(Request $request): JsonResponse
     {
         try{
-
-            $shipments = $this->service->getAllForShippingCompany(auth()->user()->shippingCompany->id , $request);
+            $filters = new ShipmentsFilter($request);
+            $shipments = $this->service->getAllForShippingCompany(auth()->user()->shippingCompany->id , $filters);
             return ResponseHelper::success('messages.shipments_fetched', ShipmentResource::collection($shipments)->resource);
 
         } catch (\Exception $e) {

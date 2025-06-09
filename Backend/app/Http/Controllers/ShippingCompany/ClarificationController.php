@@ -19,7 +19,7 @@ class ClarificationController extends Controller
             return ResponseHelper::success('messages.clarification_created', new ClarificationResource($clarification));
             
         } catch (\Exception $e) {
-            return ResponseHelper::error('messages.default_error', errors: $e->getMessage());
+            return ResponseHelper::error('messages.clarification_creation_failed', errors: $e->getMessage());
         }
     }
 
@@ -29,7 +29,7 @@ class ClarificationController extends Controller
             $clarifications = $this->service->getByShipmentRequest($shipmentRequestId);
             return ResponseHelper::success('messages.clarifications_fetched', $clarifications);
         } catch (\Exception $e) {
-            return ResponseHelper::error('messages.default_error', errors: $e->getMessage());
+            return ResponseHelper::error('messages.clarifications_fetch_failed', errors: $e->getMessage());
         }
     }
 }

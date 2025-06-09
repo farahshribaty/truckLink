@@ -29,19 +29,19 @@ class ShipmentService
         
     }
 
-    public function getAllForShippingCompany(int $companyId ,$request)
+    public function getAllForShippingCompany(int $companyId ,$filter)
     {
-        return Shipment::where('shipping_company_id', $companyId)
-                       ->with(['shipmentRequest'])
-                       ->latest()
-                       ->paginate($request->perPage ?? 5);
+        $shipments = Shipment::where('shipping_company_id', $companyId)
+                ->with(['shipmentRequest' , 'invoice'])
+                ->latest();
+        return $filter->apply($shipments)->paginate($filter->perPage());
     }
 
     public function getOneForShippingCompany(int $shipmentId, int $companyId): Shipment
     {
         $shipment = Shipment::where('id', $shipmentId)
             ->where('shipping_company_id', $companyId)
-            ->with(['shipmentRequest' , 'invoice' , 'acceptedOffer'])
+            ->with(['shipmentRequest.receiverCity' , 'shipmentRequest.items' ,'invoice' , 'acceptedOffer'])
             ->first();
 
         if (!$shipment) {
@@ -51,17 +51,12 @@ class ShipmentService
         return $shipment;
     }
     
-    public function getAllForFactory(int $factoryId, $request)
+    public function getAllForFactory(int $factoryId, $filter)
     {
-        $shipment = Shipment::whereHas('shipmentRequest', function($q) use ($factoryId) {
+        $shipments = Shipment::whereHas('shipmentRequest', function($q) use ($factoryId) {
             $q->where('factory_id', $factoryId);
-        })->with('shipmentRequest')
-        ->paginate($request->query('per_page', 10));
-
-        if (!$shipment) {
-            throw new ModelNotFoundException('Shipment not found.');
-        }
-        return $shipment;
+        })->with('shipmentRequest', 'invoice');
+        return $filter->apply($shipments)->paginate($filter->perPage());
     }
 
     public function getOneForFactory(int $shipmentId, int $factoryId)
@@ -69,7 +64,7 @@ class ShipmentService
         $shipment = Shipment::where('id', $shipmentId)
             ->whereHas('shipmentRequest', function($q) use ($factoryId) {
                 $q->where('factory_id', $factoryId);
-        })->with('shipmentRequest' , 'invoice')
+        })->with('shipmentRequest.receiverCity' ,'shipmentRequest.items', 'invoice' , 'acceptedOffer')
         ->firstOrFail();
 
         if (!$shipment) {
