@@ -14,8 +14,10 @@ class ShipmentRequestResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $data = [];
+
         if ($this->isDetailsRoute($request)) {
-            return [
+            $data = [
                 'id' => $this->id,
                 'shipping_type' => $this->shipping_type,
                 'shipping_type_text' => ShippingType::getLabel($this->shipping_type),
@@ -43,15 +45,17 @@ class ShipmentRequestResource extends JsonResource
                 'items' => ShipmentRequestItemResource::collection($this->whenLoaded('items')),
                 'created_at' => $this->created_at?->diffForHumans(),
     
-                'has_offer' => !is_null($this->currentCompanyOffer),
-                'offer' => $this->whenLoaded('currentCompanyOffer', function () {
+            ];
+            if(!is_null($this->currentCompanyOffer)){
+                $data['has_offer'] = !is_null($this->currentCompanyOffer);
+                $data['offer'] = $this->whenLoaded('currentCompanyOffer', function () {
                     return [
                         'id' => $this->currentCompanyOffer->id,
                         'status' => $this->currentCompanyOffer->status,
                     ];
-                }),
-    
-            ];
+                });
+            }
+            return $data;
         }
 
         return [

@@ -67,7 +67,13 @@ class ShipmentRequest extends Model
      */
     public function getCustomsDocumentUrlAttribute()
     {
-        return $this->customsDocument?->file_url;
+        $url = $this->customsDocument?->file_url;
+
+        if (!$url) {
+            return null;
+        }
+    
+        return preg_replace('#^/storage/#', '', $url);
     }
 
     /**

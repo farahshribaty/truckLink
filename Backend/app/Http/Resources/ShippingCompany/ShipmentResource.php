@@ -2,7 +2,8 @@
 
 namespace App\Http\Resources\ShippingCompany;
 
-use App\Models\ShippingOffer;
+use App\Enums\RequestStatus;
+use App\Enums\ShipmentStatus;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -27,12 +28,22 @@ class ShipmentResource extends JsonResource
             'total_volume' => $this->total_volume ?? 0,
             'payment_status' => $this->payment_status,
             'shipment_status' => $this->shipment_status,
-            'delivered_at' => $this->delivered_at,  
-            'created_at' => $this->created_at->diffForHumans(),
+            'shipment_status_text' => ShipmentStatus::getLabel((int)$this->shipment_status),
+            'delivered_at' => $this->delivered_at?->format('Y-m-d H:m:s'), 
+            'is_late' => $this->isLate(),
+            'created_at' => $this->created_at?->format('Y-m-d H:m:s'),
             'shipment_request' => ShipmentRequestResource::make($this->whenLoaded('shipmentRequest'))->additional(['withDetails' => $this->withDetails]),
-            'offer' => ShippingOfferResource::make($this->whenLoaded('acceptedOffer')),
-            'invoice' => InvoiceResource::make($this->whenLoaded('invoice')),
+            'offer' => ShippingOfferResource::make($this->whenLoaded('acceptedOffer'))->additional(['withDetails' => $this->withDetails]),
+            'invoice' => InvoiceResource::make($this->whenLoaded('invoice'))->additional(['withDetails' => $this->withDetails]),
 
         ];
     }
+    protected function isLate(): bool
+    {
+        $expectedDelivery = optional($this->acceptedOffer)->estimated_time;
+        if (!$expectedDelivery) return false;
+    
+        return is_null($this->delivered_at) && now()->timezone('UTC')->greaterThan($expectedDelivery->timezone('UTC'));
+    }
+
 }
