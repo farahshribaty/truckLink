@@ -45,7 +45,7 @@ class ShippingOfferController extends Controller
             if (!$shippingOffer) {
                 return ResponseHelper::error('messages.offer_not_found', errors: 'Shipping offer not found.');
             }
-            return ResponseHelper::success('messages.success', new ShippingOfferResource($shippingOffer));
+            return ResponseHelper::success('messages.success', ShippingOfferResource::make($shippingOffer)->withDetails(true));
             
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.default_error', errors: $e->getMessage());

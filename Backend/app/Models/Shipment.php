@@ -24,6 +24,7 @@ class Shipment extends Model
    
     protected $casts = [
         'shipment_status' => 'integer',
+        'delivered_at' => 'datetime',
     ];
 
     public function shipmentRequest()

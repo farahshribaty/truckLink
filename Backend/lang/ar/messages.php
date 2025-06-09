@@ -108,6 +108,8 @@ return [
     'clarification_created'            => 'تم إرسال طلب التوضيح بنجاح.',
     'clarification_reply_sent'         => 'تم إرسال رد التوضيح بنجاح.',
     'clarifications_fetched'           => 'تم جلب طلبات التوضيح مع الردود بنجاح',
+    'clarifications_fetch_failed'      => 'فشل في جلب التوضيح مع الردود',
+    'clarification_creation_failed'    => 'فشل في إنشاء التوضيح',
     ##################################################Shipments#####################################################
     'shipment_created'                 => 'تم إنشاء الشحنة بنجاح',
     'shipment_fetched'                 => 'تم جلب الشحنة بنجاح',

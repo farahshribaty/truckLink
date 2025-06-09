@@ -23,8 +23,8 @@ class ShipmentFactory extends Factory
             'total_weight' => $this->faker->randomFloat(2, 5, 100), // in KG
             'total_volume' => $this->faker->randomFloat(2, 0.5, 5), // in m³
             'payment_status' => $this->faker->boolean(),
-            'shipment_status' => $this->faker->numberBetween(0, 5),
-            'delivered_at' => $this->faker->optional()->dateTimeBetween('-1 month', 'now'),
+            'shipment_status' => $this->faker->numberBetween(0, 2),
+            'delivered_at' => $this->faker->optional(0.2)->dateTimeBetween('-1 month', 'now'),
         ];
     }
 }
