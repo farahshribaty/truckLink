@@ -15,18 +15,42 @@ class InvoiceResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        if ($this->isDetailsRoute($request)) {
+
+            return [
+                'id'                        => $this->id,
+                'invoice_number'            => $this->invoice_number,
+                'shipment_id'               => $this->shipment_id,
+                'factory_id'                => $this->factory_id,
+                'amount'                    => $this->amount,
+                'amount_after_commission'   => $this->getAmountAfterCommission(),
+                'status'                    => $this->status,
+                'status_text'               => InvoiceStatus::getLabel((int)$this->status),
+                'commission_type'           => $this->commission_type,
+                'commission_value'          => $this->commission_value,
+                'commission_status'         => $this->commission_status,
+                'commission_status_text'    => InvoiceStatus::getLabel((int)$this->commission_status),
+                'issue_date'                => $this->issue_date,
+                'due_date'                  => $this->due_date,
+            ];
+        }
         return [
-            'id'              => $this->id,
-            'invoice_number'  => $this->invoice_number,
-            'shipment_id'     => $this->shipment_id,
-            'factory_id'      => $this->factory_id,
-            'amount'          => $this->amount,
-            'commission_type' => $this->commission_type,
-            'commission_value'=> $this->commission_value,
-            'status'          => $this->status,
-            'status_text'     => InvoiceStatus::getLabel((int)$this->status),
-            'issue_date'      => $this->issue_date,
-            'due_date'        => $this->due_date,
+            'amount'                    => $this->amount,
+            'amount_after_commission'   => $this->getAmountAfterCommission(),
+            'status'                    => $this->status,
+            'status_text'               => InvoiceStatus::getLabel((int)$this->status),
+            'commission_value'          => $this->commission_value,
         ];
+    } 
+    protected function getAmountAfterCommission(): float
+    {
+        if ($this->commission_type === 'percentage') {
+            return $this->amount - ($this->amount * $this->commission_value / 100);
+        }
+        return (float) ($this->amount - $this->commission_value);
+    }
+    private function isDetailsRoute(): bool
+    {
+        return data_get($this->additional, 'withDetails', false);
     }
 }

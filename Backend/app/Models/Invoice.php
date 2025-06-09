@@ -19,6 +19,10 @@ class Invoice extends Model
         'due_date',
     ];
 
+    protected $casts = [
+        'amount' => 'float',
+    ];
+
     public function shipment()
     {
         return $this->belongsTo(Shipment::class , 'shipment_id');

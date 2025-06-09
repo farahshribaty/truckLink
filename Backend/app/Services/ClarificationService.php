@@ -6,6 +6,8 @@ use App\Models\Clarification;
 use App\Models\ClarificationReply;
 use App\Http\Resources\Factory\ClarificationReplyResource;
 use App\Http\Resources\ShippingCompany\ClarificationResource;
+use App\Models\ShipmentRequest;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class ClarificationService
 {
@@ -21,32 +23,43 @@ class ClarificationService
 
     public function getByShipmentRequest($shipmentRequestId)
     {
+        if (!ShipmentRequest::where('id', $shipmentRequestId)->exists()) {
+            throw new ModelNotFoundException(__('messages.shipment_request_not_found'));
+        }
+        
         $clarifications = Clarification::where('shipment_request_id', $shipmentRequestId)
         ->orderBy('created_at', 'asc')
         ->get()
         ->map(function ($clarification) {
-            return [
-                'type' => 'clarification',
-                'data' => new ClarificationResource($clarification),
-                'timestamp' => $clarification->created_at,
-            ];
+            return array_merge(
+                (new ClarificationResource($clarification))->toArray(request()),
+                [
+                    'type' => 'clarification',
+                    'timestamp' => $clarification->created_at->format('Y-m-d H:i:s'),
+                ]
+            );
         });
 
         $replies = ClarificationReply::where('shipment_request_id', $shipmentRequestId)
-        ->orderBy('created_at', 'asc')
-        ->get()
-        ->map(function ($reply) {
-            return [
-                'type' => 'reply',
-                'data' => new ClarificationReplyResource($reply),
-                'timestamp' => $reply->created_at,
-            ];
-        });
+            ->orderBy('created_at', 'asc')
+            ->get()
+            ->map(function ($reply) {
+                return array_merge(
+                    (new ClarificationReplyResource($reply))->toArray(request()),
+                    [
+                        'type' => 'reply',
+                        'timestamp' => $reply->created_at->format('Y-m-d H:i:s'),
+                    ]
+                );
+            });
 
-        $timeline = $clarifications->merge($replies)->sortBy('timestamp')->values();
-
-        return $timeline;
-    }
+            $clarifications = collect($clarifications);
+            $replies = collect($replies);
+        
+            $timeline = $clarifications->merge($replies)->sortBy('timestamp')->values();
+        
+            return $timeline;
+        }
 
     public function submit(array $data): ClarificationReply
     {
