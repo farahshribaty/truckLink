@@ -20,9 +20,9 @@ return new class extends Migration
             $table->tinyInteger('status')->default(0); //unpaid paid failed
             $table->enum('commission_type', ['percentage', 'fixed'])->default('percentage');
             $table->decimal('commission_value', 8, 2)->default(0);
+            $table->tinyInteger('commission_status')->default(0); //unpaid paid failed
             $table->date('issue_date')->nullable();
             $table->date('due_date')->nullable();
-            
             $table->timestamps();
         });
     }

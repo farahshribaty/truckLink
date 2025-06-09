@@ -11,6 +11,7 @@ class ClarificationReplyRequest extends FormRequest
         return [
             'shipment_request_id' => 'required|exists:shipment_requests,id',
             'reply' => 'required|string|max:5000',
+            'image' => 'nullable|image'
         ];
     }
 }
