@@ -18,6 +18,7 @@ return new class extends Migration
             $table->unsignedInteger('capacity'); 
             $table->unsignedTinyInteger('truck_type');
             $table->unsignedTinyInteger('status');
+            $table->boolean('is_available')->default(1);
             $table->timestamps();
         });
     }

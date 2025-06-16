@@ -14,7 +14,8 @@ class Truck extends Model
         'plate_number',
         'capacity',
         'truck_type',
-        'status'
+        'status',
+        'is_available'
     ];
 
     public function shippingCompany()

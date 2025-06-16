@@ -19,8 +19,9 @@ class DriverFactory extends Factory
             'shipping_company_id' => \App\Models\ShippingCompany::inRandomOrder()->value('id'),
             'first_name' => $this->faker->firstName,
             'last_name' => $this->faker->lastName,
-            'phone' => $this->faker->unique()->phoneNumber,
+            'phone' => '+963' . $this->faker->numerify('9########'),
             'age' => $this->faker->numberBetween(20, 60),
+            'national_id' => $this->faker->unique()->numerify('############'),
             'account_status' => $this->faker->randomElement([0, 1]),
             'is_available' => $this->faker->boolean(80), // 80% متاح
         ];

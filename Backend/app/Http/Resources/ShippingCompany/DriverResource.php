@@ -15,6 +15,8 @@ class DriverResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $account_status_text = $this->account_status === 0 ? AccountStatus::UNACTIVE->value : AccountStatus::ACTIVE->value;
+        
         return [
             'id'                    => $this->id,
             'shipping_company_id'   => $this->shipping_company_id,
@@ -22,11 +24,13 @@ class DriverResource extends JsonResource
             'last_name'             => $this->last_name,
             'phone'                 => $this->phone,
             'age'                   => $this->age,
+            'national_id'           => $this->national_id,
             'account_status'        => $this->account_status,
-            'account_status_text'   => __('messages.account_status_' . strtoupper(AccountStatus::getLabel((int)$this->account_status))),
+            'account_status_text'   => __('messages.account_status_' . strtoupper(AccountStatus::getLabel((int)$account_status_text))),
             'is_available'          => $this->is_available,
             'created_at'            => $this->created_at?->diffForHumans(),
             'updated_at'            => $this->updated_at?->diffForHumans(),
         ];
     }
+
 }
