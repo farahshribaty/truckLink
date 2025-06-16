@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\ShippingCompany;
 
+use App\Filters\TruckFilter;
 use Illuminate\Http\Request;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
@@ -16,8 +17,9 @@ class TruckController extends Controller
     public function index(Request $request)
     {
         try {
+            $filters = new TruckFilter($request);
             $company = auth('shipping')->user();
-            $trucks = $this->truckService->getAll($company, $request);
+            $trucks = $this->truckService->getAll($company, $filters);
             return ResponseHelper::success('messages.trucks_fetched', TruckResource::collection($trucks)->resource);
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.trucks_fetch_failed', errors: $e->getMessage());

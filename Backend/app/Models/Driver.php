@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AccountStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +17,7 @@ class Driver extends Model
         'last_name',
         'phone',
         'age',
+        'national_id',
         'account_status',
         'is_available',
     ];
@@ -28,5 +30,17 @@ class Driver extends Model
     public function shippingCompany() : BelongsTo
     {
         return $this->BelongsTo(ShippingCompany::class , 'shipping_company_id');
+    }
+
+    protected static function booted()
+    {
+        static::saving(function ($driver) {
+            if ($driver->isDirty('account_status') && $driver->account_status != AccountStatus::ACTIVE->value) {
+                $driver->is_available = false;
+            }
+            if ($driver->isDirty('account_status') && $driver->account_status == AccountStatus::ACTIVE->value) {
+                $driver->is_available = true;
+            }
+        });
     }
 }
