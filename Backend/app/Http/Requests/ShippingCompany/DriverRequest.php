@@ -16,8 +16,9 @@ class DriverRequest extends FormRequest
                 'first_name'            => 'sometimes|string|max:255',
                 'last_name'             => 'sometimes|string|max:255',
                 'phone'                 => ['sometimes','string','regex:/^(09|\+?963)[0-9]{8}$/',Rule::unique('drivers', 'phone')->ignore($userId)],
-                'age'                   => 'required|integer',
-                'account_status'        => 'required|integer',
+                'age'                   => 'sometimes|integer',
+                'account_status'        => 'sometimes|integer|in:0,1',
+                'national_id'           => ['sometimes','integer','max:11',Rule::unique('drivers', 'national_id')->ignore($userId)],
 
             ];
         }
@@ -26,6 +27,8 @@ class DriverRequest extends FormRequest
             'last_name'      => 'required|string|max:255',
             'phone'          => ['required', 'string', 'regex:/^(09|\+?963)[0-9]{8}$/', 'unique:drivers,phone'],
             'age'            => 'required|integer',
+            'national_id'    => 'required|integer|max:11|unique:drivers,national_id',
+
         ];
     }
     private function isUpdateRoute(): bool

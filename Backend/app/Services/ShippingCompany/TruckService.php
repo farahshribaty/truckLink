@@ -2,16 +2,18 @@
 
 namespace App\Services\ShippingCompany;
 
-use App\Enums\TruckStatus;
 use App\Models\Truck;
+use App\Enums\TruckStatus;
+use App\Filters\TruckFilter;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Http\Request;
 
 class TruckService
 {
-    public function getAll($company, Request $request)
+    public function getAll($company, TruckFilter $filter)
     {
-        return Truck::where('shipping_company_id', $company->id)->paginate($request->perPage ?? 5);
+        $trucks = Truck::where('shipping_company_id', $company->id);
+        return $filter->apply($trucks)->paginate($filter->perPage());
+
     }
 
     public function getOne($company, $id)
@@ -27,6 +29,7 @@ class TruckService
     public function create($company, array $data)
     {
         $data['shipping_company_id'] = $company->id;
+        $data['status'] = TruckStatus::ACTIVE->value;
         return Truck::create($data);
     }
 

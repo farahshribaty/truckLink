@@ -19,7 +19,7 @@ class TruckResource extends JsonResource
         return [
             'id' => $this->id,
             'plate_number' => $this->plate_number,
-            'capacity' => $this->capacity . ' tons',
+            'capacity' => $this->capacity,
             'truck_type' => $this->truck_type,
             'truck_type_text' => TruckType::getLabel((int)$this->truck_type),
             'status' => $this->status,

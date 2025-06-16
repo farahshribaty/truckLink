@@ -17,8 +17,8 @@ return new class extends Migration
             $table->foreignId('driver_id')->constrained()->cascadeOnDelete();
             $table->foreignId('shipping_company_id')->constrained()->cascadeOnDelete();
             
-            $table->foreignId('start_branch_id')->constrained('branches')->cascadeOnDelete();
-            $table->foreignId('end_branch_id')->constrained('branches')->cascadeOnDelete();
+            $table->foreignId('start_city_id')->constrained('cities')->cascadeOnDelete();
+            $table->foreignId('end_city_id')->constrained('cities')->cascadeOnDelete();
         
             $table->dateTime('start_time');
             $table->dateTime('end_time')->nullable();
