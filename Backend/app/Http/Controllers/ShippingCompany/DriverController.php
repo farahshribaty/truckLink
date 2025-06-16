@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers\ShippingCompany;
 
-use Illuminate\Http\Request;
+use App\Filters\DriverFilter;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
 use App\Services\ShippingCompany\DriverService;
 use App\Http\Requests\ShippingCompany\DriverRequest;
 use App\Http\Resources\ShippingCompany\DriverResource;
+use Illuminate\Http\Request;
 
 class DriverController extends Controller
 {
@@ -16,8 +17,9 @@ class DriverController extends Controller
     public function index(Request $request)
     {
         try {
+            $filters = new DriverFilter($request);
             $company = auth('shipping')->user()->shippingCompany;
-            $drivers   = $this->driverService->getAll($company, $request);
+            $drivers   = $this->driverService->getAll($company, $filters);
             return ResponseHelper::success('messages.drivers_fetched', DriverResource::collection($drivers)->resource);
 
         } catch (\Exception $th) {

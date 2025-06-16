@@ -5,14 +5,16 @@ namespace App\Services\ShippingCompany;
 use App\Models\Driver;
 use Illuminate\Http\Request;
 use App\Enums\AccountStatus;
+use App\Filters\DriverFilter;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class DriverService
 {
-    public function getAll($company, Request $request)
+    public function getAll($company, DriverFilter $filter)
     {
-        return Driver::where('shipping_company_id', $company->id)
-            ->paginate($request->perPage ?? 5);
+        $drivers = Driver::where('shipping_company_id', $company->id);
+        return $filter->apply($drivers)->paginate($filter->perPage());
+
     }
 
     public function getOne($company, int $id): Driver
@@ -29,8 +31,8 @@ class DriverService
     public function create($company, array $data): Driver
     {
         $data['shipping_company_id'] = $company->id;
-        $data['account_status'] = $data['account_status'] ?? AccountStatus::ACTIVE->value;
-        $data['is_available'] = $data['is_available'] ?? true;
+        $data['account_status'] = AccountStatus::ACTIVE->value;
+        $data['is_available'] = true;
         return Driver::create($data);
     }
 
