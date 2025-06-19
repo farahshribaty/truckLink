@@ -13,16 +13,15 @@ return new class extends Migration
     {
         Schema::create('trips', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('truck_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('driver_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('shipping_company_id')->constrained()->cascadeOnDelete();
-            
-            $table->foreignId('start_city_id')->constrained('cities')->cascadeOnDelete();
-            $table->foreignId('end_city_id')->constrained('cities')->cascadeOnDelete();
-        
+            $table->foreignId('truck_id')->constrained();
+            $table->foreignId('driver_id')->constrained();
+            $table->foreignId('shipping_company_id')->constrained();
+            $table->foreignId('start_city_id')->constrained('cities');
+            $table->foreignId('end_city_id')->constrained('cities');
             $table->dateTime('start_time');
             $table->dateTime('end_time')->nullable();
-        
+            $table->tinyInteger('type');
+            $table->tinyInteger('status')->default(0);
             $table->string('total_distance')->nullable(); 
             $table->string('estimated_time')->nullable();
             $table->timestamps();

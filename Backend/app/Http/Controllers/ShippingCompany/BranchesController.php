@@ -18,10 +18,10 @@ class BranchesController extends Controller
     {
         try{
             $company = auth()->user()->shippingCompany;
-            $cityId = request('city_id'); // filter by city if exists
+            $cityId = request('city_id');
             $branches = $this->branchService->getAll($company, $cityId);
 
-            return ResponseHelper::success(data: BranchResource::collection($branches));
+            return ResponseHelper::success('messages.branches_fetched' , data: BranchResource::collection($branches));
         }catch(Exception $e){
             return ResponseHelper::error('messages.branches_fetch_failed', errors: ['error' => $e->getMessage()]);
         }
@@ -32,7 +32,7 @@ class BranchesController extends Controller
         $company = auth()->user()->shippingCompany;
         $branchesData = $request->validated()['branches'];
         $this->branchService->createMany($branchesData , $company);
-        return ResponseHelper::success('branch_created');
+        return ResponseHelper::success('messages.branch_created');
     }
 
     public function show($id)
@@ -62,6 +62,17 @@ class BranchesController extends Controller
             return ResponseHelper::success('messages.deleted-successfully');
         }catch(Exception $e){
             return ResponseHelper::error('messages.branch_deletion_failed', errors: ['error' => $e->getMessage()]);
+        }
+    }
+
+    public function getMainBranchesWithCities()
+    {
+        try{
+            $companyId = auth('shipping')->user()->shippingCompany->id;
+            $branches = $this->branchService->allMainWithCities($companyId);
+            return ResponseHelper::success('messages.branches_fetched' , BranchResource::collection($branches));
+        }catch(Exception $e){
+            return ResponseHelper::error('messages.branches_fetch_failed', errors: ['error' => $e->getMessage()]);
         }
     }
 }

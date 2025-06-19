@@ -22,4 +22,8 @@ class Truck extends Model
     {
         $this->belongsTo(ShippingCompany::class , 'shipping_company_id');
     }
+    public function trip()
+    {
+        $this->belongsTo(Trip::class , 'truck_id');
+    }
 }

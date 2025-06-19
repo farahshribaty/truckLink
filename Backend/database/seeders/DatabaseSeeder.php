@@ -26,6 +26,7 @@ class DatabaseSeeder extends Seeder
             InvoiceSeeder::class,
             DriverSeeder::class,
             TruckSeeder::class,
+            TripSeeder::class,
         ]);
     }
 }
