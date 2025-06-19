@@ -10,6 +10,7 @@ use App\Http\Controllers\ShippingCompany\DriverController;
 use App\Http\Controllers\ShippingCompany\EmployeeController;
 use App\Http\Controllers\ShippingCompany\ShipmentController;
 use App\Http\Controllers\ShippingCompany\ShippingOfferController;
+use App\Http\Controllers\ShippingCompany\TripController;
 use App\Http\Controllers\ShippingCompany\TruckController;
 use App\Http\Controllers\TransferredMaterialController;
 use Illuminate\Support\Facades\Route;
@@ -60,6 +61,7 @@ Route::prefix('shipping-company')->group(function () {
         });
 
         Route::prefix('branches')->group(function () {
+            Route::get('with-cities', [BranchesController::class , 'getMainBranchesWithCities']);
             Route::get('', [BranchesController::class , 'index']);
             Route::get('{id}', [BranchesController::class , 'show']);
             Route::post('store', [BranchesController::class , 'store']);
@@ -92,6 +94,14 @@ Route::prefix('shipping-company')->group(function () {
             Route::post('/{truckId}', [TruckController::class, 'update'])->name('truck.update');
             Route::delete('/{truckId}', [TruckController::class, 'destroy']);
             Route::post('/{truckId}/{status}', [TruckController::class, 'changeStatus']);
+        });
+
+        Route::prefix('trips')->group(function () {
+            Route::get('/', [TripController::class, 'index']);
+            Route::get('/{id}', [TripController::class, 'show']);
+            Route::post('/', [TripController::class, 'store']);
+            Route::post('/{tripId}', [TripController::class, 'update'])->name('trip.update');
+            Route::post('/{tripId}/{status}', [TripController::class, 'changeStatus']);
         });
     });
 

@@ -30,6 +30,7 @@ class ShippingOfferResource extends JsonResource
                 'receiver_branches_phones' => $receiverBranches->map(fn($branch) => $branch->phone)->all(),
                 'delivery_branch_id' => $this->delivery_branch_id,
                 'delivery_branch_name' => $deliveryBranch->location,
+                'delivery_branch_phone' => $deliveryBranch->phone,
                 'created_at' => $this->created_at->diffForHumans(),
                 'updated_at' => $this->updated_at->diffForHumans(),
                 'is_expired' => $this->valid_until ? now()->gt($this->valid_until) : false,

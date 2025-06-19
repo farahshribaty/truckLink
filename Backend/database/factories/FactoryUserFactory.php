@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\FactoryUser;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 /**
@@ -14,6 +15,8 @@ class FactoryUserFactory extends Factory
      *
      * @return array<string, mixed>
      */
+    protected $model = FactoryUser::class;
+    
     public function definition(): array
     {
         return [
