@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Http\Resources\ShippingCompany;
+
+use App\Http\Resources\Admin\CityResource;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use App\Models\Branch;
+
+class CheckpointsResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        $trip = $this->whenLoaded('trip');
+        $type = $trip?->type;
+
+        $city = $this->whenLoaded('city');
+        if ($type === 0) {
+            $shipment = $trip->shipments->first();
+            $request = $shipment?->shipmentRequest;
+
+            if ($city?->id === $request?->factoryAddress?->city_id) {
+                return [
+                    'lat' => $request->factoryAddress->latitude,
+                    'long' => $request->factoryAddress->longitude,
+                    'city' => new CityResource($this->whenLoaded('city')),
+                    'address' => $request->factoryAddress->address,
+                    'phone' => $request->factoryAddress->factory->user->phone,
+                ];
+            }
+
+            if ($city?->id === $request?->receiver_city_id) {
+                return [
+                    'lat' => $request->receiver_latitude,
+                    'long' => $request->receiver_longitude,
+                    'city' => new CityResource($this->whenLoaded('city')),
+                    'address' => $request->receiver_address, 
+                    'phone' => $request->receiver_phone,
+                ];
+            }
+        }
+
+        if ($type === 1 && $trip->shippingCompany) {
+
+            $branch = Branch::where([['city_id', $city->id ?? null],['shipping_company_id', $trip->shipping_company_id],])->where('is_main', true)->first();
+            if ($branch) {
+                $branchData = BranchResource::make($branch)->toArray($request);
+        
+                return array_merge($branchData, [
+                    'completed' => $this->completed,
+                ]);
+            }
+        
+            return [
+                'lat' => null,
+                'long' => null,
+                'address' => null,
+                'phone' => null,
+                'city' => new CityResource($this->whenLoaded('city')),
+                'completed' => $this->completed,
+            ];
+        }
+
+        return [];
+    }
+}

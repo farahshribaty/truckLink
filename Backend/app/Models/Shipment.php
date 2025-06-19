@@ -20,6 +20,7 @@ class Shipment extends Model
         'payment_status',
         'shipment_status',
         'delivered_at',
+        'trip_id'
     ];
    
     protected $casts = [
@@ -46,5 +47,9 @@ class Shipment extends Model
     {
         return $this->hasOne(ShippingOffer::class, 'shipment_request_id', 'shipment_request_id')
                 ->where('status', RequestStatus::Accepted->value);
+    }
+    public function trip()
+    {
+        return $this->belongsTo(Trip::class, 'trip_id');
     }
 }

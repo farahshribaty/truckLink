@@ -27,6 +27,32 @@ class ShipmentsFilter
             });
         }
 
+        if ($this->request->filled('is_express')) {
+            $query->whereHas('shipmentRequest', function ($q) {
+                $q->where('is_express', $this->request->get('is_express'));
+            });
+        }
+
+        if ($this->request->filled('factory_city_id')) {
+            $factoryCityId = $this->request->get('factory_city_id');
+            $query->whereHas('shipmentRequest.factoryAddress', function ($q) use ($factoryCityId) {
+                $q->where('city_id', $factoryCityId);
+            });
+        }
+
+        if ($this->request->filled('receiver_city_ids')) {
+            $receiverCityIdsRaw = $this->request->get('receiver_city_ids');
+            $receiverCityIds = is_string($receiverCityIdsRaw)
+                ? json_decode($receiverCityIdsRaw, true)
+                : (array) $receiverCityIdsRaw;
+
+            if (is_array($receiverCityIds) && count($receiverCityIds)) {
+                $query->whereHas('shipmentRequest.receiverCity', function ($q) use ($receiverCityIds) {
+                    $q->whereIn('id', $receiverCityIds);
+                });
+            }
+        }
+
         if ($this->request->filled('is_paid')) {
             $query->whereHas('invoice', function ($q) {
                 $q->where('status', $this->request->get('is_paid'));
