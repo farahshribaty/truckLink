@@ -79,6 +79,11 @@ class BranchService
     {
         $createdBranches = [];
         $createdBranches[] = $company->branches()->createMany($branchesData);
-    }   
+    }  
+    
+    public function allMainWithCities($id)
+    {
+        return Branch::where('shipping_company_id', $id)->where('is_main', true)->with('city')->get();
+    }
 
 }

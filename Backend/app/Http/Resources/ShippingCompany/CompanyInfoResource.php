@@ -20,8 +20,8 @@ class CompanyInfoResource extends JsonResource
             'description' => $this->resource['description'],
             'founding_date' => $this->resource['founding_date'],
             'operating_days' => [
-                'start' => $this->formatDay($this->resource['start_day']),
-                'end' => $this->formatDay($this->resource['end_day']),
+                'start' => $this->formatDay($this->resource['start_day'] ?? 1),
+                'end' => $this->formatDay($this->resource['end_day'] ?? 7),
             ],
             'working_hours' => [
                 'start' => $this->resource['start_hour'],
