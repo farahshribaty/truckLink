@@ -31,6 +31,7 @@ class ShipmentResource extends JsonResource
             'shipment_status_text' => ShipmentStatus::getLabel((int)$this->shipment_status),
             'delivered_at' => $this->delivered_at?->format('Y-m-d H:m:s'), 
             'is_late' => $this->isLate(),
+            'trip_id' => $this->trip_id,
             'created_at' => $this->created_at?->format('Y-m-d H:m:s'),
             'shipment_request' => ShipmentRequestResource::make($this->whenLoaded('shipmentRequest'))->additional(['withDetails' => $this->withDetails]),
             'offer' => ShippingOfferResource::make($this->whenLoaded('acceptedOffer'))->additional(['withDetails' => $this->withDetails]),

@@ -60,12 +60,18 @@ class ShipmentRequestResource extends JsonResource
 
         return [
             'id' => $this->id,
-            'shipping_type' => $this->shipping_type,    
+            'shipping_type' => $this->shipping_type, 
+            'shipping_type_text' => ShippingType::getLabel($this->shipping_type),
+            'is_express' => $this->is_express,
             'status' => $this->status,
             'status_text' => ShipmentRequestEnum::getLabel($this->status),
             'materials' => $this->items->pluck('category')->flatten()->pluck('name')->unique()->values(),
             'from' => (new CityResource($this->factoryAddress->city))->getLocalizedName(),
             'to' =>  (new CityResource($this->receiverCity))->getLocalizedName(),
+            'receiver_city_id' => $this->receiver_city_id,
+            'receiver_latitude' => $this->receiver_latitude,
+            'receiver_longitude' => $this->receiver_longitude,
+            'factory_address' => (new FactoryAddressResource($this->factoryAddress)),
             'offers_count' => $this->offers_count,
         ];
         
