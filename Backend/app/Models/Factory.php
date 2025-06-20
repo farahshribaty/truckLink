@@ -93,6 +93,11 @@ class Factory extends Model
         return $this->hasMany(ShipmentRequest::class, 'factory_id');
     }
 
+    public function shipments()
+    {
+        return $this->hasManyThrough(Shipment::class, ShipmentRequest::class);
+    }
+
     /**
      * Scope a query to include only active factories.
      */
