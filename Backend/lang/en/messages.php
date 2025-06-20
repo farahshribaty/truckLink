@@ -217,6 +217,7 @@ return [
   'verification_process_failed' => 'Verification process failed',
   'pending_verifications_fetched' => 'Pending verification requests fetched successfully',
   'fetch_verification_requests_failed' => 'Failed to fetch verification requests',
+  'factories_fetched_successfully' => 'Factories fetched successfully',
   
   // Users/Employees
   'user_blocked_success' => 'User blocked successfully',
@@ -236,6 +237,8 @@ return [
   'factory_statistics_fetch_failed' => 'Failed to fetch factory statistics',
   'commercial_records_fetched' => 'Commercial records fetched successfully',
   'commercial_records_fetch_failed' => 'Failed to fetch commercial records',
+  'factoy_not_found' => 'This factory is not found',
+
   
   // File/Document Management
   'file_not_found' => 'File not found',

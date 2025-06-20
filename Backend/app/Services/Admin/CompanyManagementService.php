@@ -5,6 +5,7 @@ namespace App\Services\Admin;
 use App\Enums\AccountStatus;
 use App\Enums\FileType;
 use App\Enums\RequestStatus;
+use App\Filters\CompanyFilter;
 use App\Filters\GeneralFilter;
 use App\Models\ShippingCompany;
 use App\Models\ShippingCompanyFile;
@@ -78,5 +79,21 @@ class CompanyManagementService
             DB::rollBack();
             throw $e;
         }
+    }
+
+    public function allCompanies(CompanyFilter $filter)
+    {
+        $companies = ShippingCompany::with('user','branches', 'materials')->withCount(['shipments', 'offers']);
+        return $filter->apply($companies)->paginate($filter->perPage());
+    }
+
+    public function companyDetails(int $companyId)
+    {
+        $company = ShippingCompany::where('id' , $companyId)->with('user','files','branches','materials','verificationRequest','shipments','offers')->first();
+        if(!$company)
+        {
+            throw new ModelNotFoundException(__('messages.factoy_not_found'));
+        }
+        return $company;
     }
 }
