@@ -16,12 +16,6 @@ class FactoryUserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        // For backwards compatibility, derive old boolean flags from account_status
-        $is_verified = $this->isVerified();
-        $is_active = $this->isActive();
-        $is_blocked = $this->isBlocked();
-        $is_pending = $this->isPendingVerification();
-        
         return [
             'id' => $this->id,
             'first_name' => $this->first_name,
@@ -32,24 +26,11 @@ class FactoryUserResource extends JsonResource
             'phone' => $this->phone,
             'is_admin' => (bool) $this->is_admin,
             'is_factory' => (bool) $this->is_factory,
-            
-            // Account status information
             'account_status' => $this->account_status,
             'account_status_label' => $this->account_status_label,
-            
-            // For backwards compatibility
-            'is_verified' => $is_verified,
-            'is_active' => $is_active,
-            'is_blocked' => $is_blocked,
-            'is_pending' => $is_pending,
-            
-            // Only include block_reason when user is blocked
-            'block_reason' => $this->when($is_blocked, $this->block_reason),
-            
-            // Relationships
-            'factory' => $this->whenLoaded('factory', function() {
-                return new FactoryResource($this->factory);
-            }),
+            'block_reason' => $this->when($this->account_status === AccountStatus::BLOCKED->value , $this->block_reason),
+            'factory' => new FactoryResource($this->whenLoaded('factory')),
+            'files' => FactoryFileResource::collection($this->whenLoaded('files')),
         ];
     }
 }
