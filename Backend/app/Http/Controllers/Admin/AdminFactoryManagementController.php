@@ -12,9 +12,11 @@ use App\Http\Requests\Admin\BlockUserRequest;
 use App\Http\Requests\Admin\SendFactoryNotificationRequest;
 use App\Http\Requests\Admin\SendEmployeeNotificationRequest;
 use App\Http\Requests\Admin\UpdateFactoryStatusRequest;
+use App\Http\Resources\Admin\FactoryResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use App\Http\Resources\Admin\StatisticsResource;
+use Exception;
 
 class AdminFactoryManagementController extends Controller
 {
@@ -83,13 +85,9 @@ class AdminFactoryManagementController extends Controller
             $filter = new FactoryFilter($request);
             $factories = $this->factoriesManagementService->getAllFactories($filter);
             
-            return ResponseHelper::success('messages.factories_fetched_successfully', $factories);
+            return ResponseHelper::success('messages.factories_fetched', FactoryResource::collection($factories)->resource);
         } catch (\Exception $e) {
-            return ResponseHelper::error(
-                'messages.factories_fetch_failed',
-                null,
-                ['error_type' => 'factories_fetch_failed', 'error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.factories_fetch_failed', errors: $e->getMessage());
         }
     }
     
@@ -101,17 +99,12 @@ class AdminFactoryManagementController extends Controller
      */
     public function getFactoryDetails(int $factoryId): JsonResponse
     {
-        $result = $this->factoriesManagementService->getFactoryDetails($factoryId);
-        
-        if (!$result['success']) {
-            return ResponseHelper::error(
-                $result['message'],
-                null,
-                ['error_type' => $result['error_type']]
-            );
+        try{
+            $factory = $this->factoriesManagementService->getFactoryDetails($factoryId);        
+            return ResponseHelper::success('messages.factory_details_fetched', FactoryResource::make($factory));
+        }catch(Exception $e){
+            return ResponseHelper::error('messages.factory_details_fetch_failed', $e->getMessage());
         }
-        
-        return ResponseHelper::success($result['message'], $result['data']);
     }
     
     /**

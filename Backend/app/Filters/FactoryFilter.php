@@ -2,7 +2,6 @@
 
 namespace App\Filters;
 
-use App\Enums\AccountStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -18,7 +17,7 @@ class FactoryFilter
     public function apply(Builder $query): Builder
     {
         return $this->applyActiveStatusFilter(
-            $this->applyVerificationFilter(
+            $this->applyAccountStatusFilter(
                 $this->applyCityFilter(
                     $this->applySearchFilter(
                         $this->applySortFilter($query)
@@ -39,20 +38,14 @@ class FactoryFilter
         return $query;
     }
 
-    protected function applyVerificationFilter(Builder $query): Builder
+    protected function applyAccountStatusFilter(Builder $query): Builder
     {
-        $isVerified = $this->request->query('is_verified');
-        
-        if ($isVerified !== null && $isVerified !== '') {
-            $query->whereHas('user', function($q) use ($isVerified) {
-                if (filter_var($isVerified, FILTER_VALIDATE_BOOLEAN)) {
-                    $q->where('account_status', AccountStatus::VERIFIED->value);
-                } else {
-                    $q->where('account_status', '!=', AccountStatus::VERIFIED->value);
-                }
+        $accountStatus = $this->request->query('account_status');
+        if ($accountStatus !== null && $accountStatus !== '') {
+            $query->whereHas('user', function($q) use($accountStatus){
+                $q->where('account_status', $accountStatus);
             });
         }
-
         return $query;
     }
 
@@ -76,7 +69,6 @@ class FactoryFilter
         if ($search) {
             $query->where(function($q) use ($search) {
                 $q->where('factory_name', 'LIKE', "%{$search}%")
-                  ->orWhere('description', 'LIKE', "%{$search}%")
                   ->orWhereHas('user', function($uq) use ($search) {
                       $uq->where('first_name', 'LIKE', "%{$search}%")
                         ->orWhere('last_name', 'LIKE', "%{$search}%")
@@ -92,19 +84,19 @@ class FactoryFilter
 
     protected function applySortFilter(Builder $query): Builder
     {
-        $sort = $this->request->query('sort');
-        
-        return match($sort) {
-            'name_asc' => $query->orderBy('factory_name', 'asc'),
-            'name_desc' => $query->orderBy('factory_name', 'desc'),
-            'date_asc' => $query->orderBy('registration_date', 'asc'),
-            'date_desc' => $query->orderBy('registration_date', 'desc'),
-            'created_asc' => $query->orderBy('created_at', 'asc'),
-            'created_desc' => $query->orderBy('created_at', 'desc'),
-            'status_asc' => $query->orderBy('active_status', 'asc'),
-            'status_desc' => $query->orderBy('active_status', 'desc'),
-            default => $query->orderBy('created_at', 'desc'),
-        };
+        $sortBy = $this->request->query('sort');
+        $order = strtolower($this->request->query('order', 'desc'));
+    
+        $sortableFields = [
+            'created_at' => 'created_at',
+            'registration_date' =>'registration_date'
+        ];
+    
+        if (isset($sortableFields[$sortBy])) {
+            return $query->orderBy($sortableFields[$sortBy], in_array($order, ['asc', 'desc']) ? $order : 'desc');
+        }
+    
+        return $query->latest();
     }
 
     public function perPage(): int

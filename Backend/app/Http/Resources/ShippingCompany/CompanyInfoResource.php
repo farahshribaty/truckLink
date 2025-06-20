@@ -3,6 +3,7 @@
 namespace App\Http\Resources\ShippingCompany;
 
 use App\Enums\ShippingType;
+use App\Http\Resources\Admin\VerificationRequestsResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -30,9 +31,15 @@ class CompanyInfoResource extends JsonResource
             'is_available' => $this->resource['is_available'],
             'shipping_type' => $this->resource['shipping_type'],
             'shipping_type_text' => ShippingType::getLabel((int)$this->resource['shipping_type']),
+            'orders_number' => $this->shipments_count,
+            'offers_number' => $this->offers_count,
             'branches' => BranchResource::collection($this->whenLoaded('branches')),
             'materials' => MaterialResource::collection($this->whenLoaded('materials')),
             'user' => UserResource::make($this->whenLoaded('user')),
+            'shipments' => ShipmentResource::collection($this->whenLoaded('shipments')),
+            'offers' => ShippingOfferResource::collection($this->whenLoaded('offers'))->additional(['withDetails' => true]),
+            'verificationRequest' => VerificationRequestsResource::make($this->whenLoaded('verificationRequest')),
+
         ];
     }
 
