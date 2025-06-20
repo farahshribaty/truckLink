@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\AdminRequest;
 use App\Services\Admin\AdminAuthService;
 use App\Http\Requests\Admin\LoginRequest;
 use App\Http\Requests\Admin\CreateSuperAdminRequest;
@@ -95,16 +96,11 @@ class AdminAuthController extends Controller
     /**
      * Create a new super admin.
      */
-    public function createAdmin(CreateSuperAdminRequest $request): JsonResponse
+    public function createAdmin(AdminRequest $request): JsonResponse
     {
         // Verify current user is super admin
         $currentUser = Auth::guard('api')->user();
-        if (!$currentUser->is_super_admin) {
-            return response()->json([
-                'success' => false,
-                'message' => __('messages.not_authorized')
-            ], 403);
-        }
+        if (!$currentUser->is_super_admin) {return response()->json(['success' => false,'message' => __('messages.not_authorized')], 403);}
         
         return $this->adminAuthService->createSuperAdmin($request->validated());
     }

@@ -147,4 +147,14 @@ class ShippingCompany extends Model
             ->whereIn('shipment_status', ['pending', 'in_progress', 'in_transit'])
             ->exists();
     }
+
+    public function shipments()
+    {
+        return $this->hasMany(Shipment::class , 'shipping_company_id');
+    }
+
+    public function offers()
+    {
+        return $this->hasMany(ShippingOffer::class , 'shipping_company_id');
+    }
 }

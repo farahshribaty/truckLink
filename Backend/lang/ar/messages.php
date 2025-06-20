@@ -212,6 +212,8 @@ return [
     'factory_admin_not_found' => 'مدير المصنع غير موجود',
     'factory_activated_successfully' => 'تم تفعيل المصنع بنجاح',
     'factory_deactivated_successfully' => 'تم تعطيل المصنع بنجاح',
+    'factories_fetched_successfully' => 'تم جلب المصانع بنجاح',
+
     
     // Users/Employees
     'user_blocked_success' => 'تم حظر المستخدم بنجاح',
@@ -249,6 +251,8 @@ return [
     'commercial_record_upload_failed' => 'فشل في رفع السجل التجاري',
     'document_access_denied' => 'ليس لديك صلاحية للوصول إلى هذا الملف',
     'document_delete_denied' => 'ليس لديك صلاحية لحذف هذا الملف',
+    'factoy_not_found' => 'هذا المصنع غير موجود',
+
     
     // Notifications
     'notifications_fetched' => 'تم جلب الإشعارات بنجاح',

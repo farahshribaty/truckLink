@@ -18,6 +18,7 @@ use Exception;
 use App\Enums\AccountStatus;
 use Illuminate\Support\Str;
 use App\Enums\FileType;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class FactoriesManagementService
 {
@@ -129,13 +130,8 @@ class FactoriesManagementService
      */
     public function getAllFactories(FactoryFilter $filter)
     {
-        try {
-            $query = Factory::with(['user', 'addresses']);
-            
-            return $filter->apply($query)->paginate($filter->perPage());
-        } catch (Exception $e) {
-            throw new Exception('messages.factories_fetch_failed: ' . $e->getMessage());
-        }
+        $factories = Factory::with(['user.files', 'addresses.city','verificationRequests'])->withCount(['shipments', 'shipmentRequests']);
+        return $filter->apply($factories)->paginate($filter->perPage());
     }
 
     /**
@@ -144,53 +140,17 @@ class FactoriesManagementService
      * @param int $factoryId
      * @return array
      */
-    public function getFactoryDetails(int $factoryId): array
+    public function getFactoryDetails(int $factoryId)
     {
-        try {
-            $factory = Factory::with([
-                'user', 
-                'addresses.city',
-                'employees' => function($query) {
-                    $query->where('is_admin', false);
-                }
+            $factory = Factory::with(['user.files', 'addresses.city' ,'shipmentRequests', 'shipments','employees' => function($query) {
+                    $query->where('is_admin', false);}
             ])->find($factoryId);
             
             if (!$factory) {
-                return [
-                    'success' => false,
-                    'message' => 'messages.factory_not_found',
-                    'error_type' => 'factory_not_found'
-                ];
+                throw new ModelNotFoundException(__('messages.factoy_not_found'));
             }
             
-            $commercialRecords = FactoryFile::where('factory_user_id', $factory->user->id)
-                ->where('file_type', 'commercial_record')
-                ->get();
-            
-            $isActivated = $factory->active_status;
-            $isVerified = $factory->user->account_status === AccountStatus::VERIFIED->value;
-            
-            return [
-                'success' => true,
-                'message' => 'messages.factory_details_fetched_successfully',
-                'data' => [
-                    'factory' => $factory,
-                    'commercial_records' => $commercialRecords,
-                    'verification_status' => [
-                        'is_activated' => $isActivated,
-                        'is_verified' => $isVerified,
-                        'has_commercial_records' => $commercialRecords->isNotEmpty(),
-                    ],
-                ]
-            ];
-        } catch (Exception $e) {
-            return [
-                'success' => false,
-                'message' => 'messages.factory_details_fetch_failed',
-                'error_type' => 'factory_details_fetch_failed',
-                'error' => $e->getMessage()
-            ];
-        }
+            return $factory;
     }
 
     /**

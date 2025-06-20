@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Filters\CompanyFilter;
 use App\Filters\GeneralFilter;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\VerificationRequestsResource;
+use App\Http\Resources\ShippingCompany\CompanyInfoResource;
 use App\Services\Admin\CompanyManagementService;
 use Illuminate\Http\Request;
 
@@ -51,6 +53,27 @@ class CompanyManagementController extends Controller
             return ResponseHelper::success('messages.verification_accepted');
         } catch (\Throwable $e) {
             return ResponseHelper::error('messages.verification_accept_failed', errors: $e->getMessage());
+        }
+    }
+
+    public function getAllCompanies(Request $request)
+    {
+        try {
+            $filters = new CompanyFilter($request);
+            $companies = $this->service->allCompanies($filters);
+            return ResponseHelper::success('messages.companies_fetched' , CompanyInfoResource::collection($companies)->resource);
+        } catch (\Throwable $e) {
+            return ResponseHelper::error('messages.companies_fetched', errors: $e->getMessage());
+        }
+    }
+
+    public function getCompanyDetails(int $companyId)
+    {
+        try {
+            $company = $this->service->companyDetails($companyId);
+            return ResponseHelper::success('messages.companies_fetched' , CompanyInfoResource::make($company));
+        } catch (\Throwable $e) {
+            return ResponseHelper::error('messages.companies_fetched', errors: $e->getMessage());
         }
     }
 }

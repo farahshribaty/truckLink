@@ -23,7 +23,7 @@ class FactoryFileResource extends JsonResource
             'file_path' => $this->file_path,
             'mime_type' => $this->mime_type ?? 'application/octet-stream',
             'file_size' => $this->file_size ?? 0,
-            'uploaded_at' => $this->uploaded_at,
+            'uploaded_at' => $this->uploaded_at->format('Y-m-d H:m:s'),
 
         ];
     }

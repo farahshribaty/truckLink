@@ -14,19 +14,17 @@ class AdminResource extends JsonResource
      * @param  Request  $request
      * @return array
      */
-    public function toArray(Request $request): array
+    public function toArray($request): array
     {
         return [
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
-            'phone' => $this->when(!is_null($this->phone), $this->phone),
-            'is_super_admin' => (bool) $this->is_super_admin,
-            'is_active' => (bool) $this->is_active,
-            'last_login_at' => $this->when(!is_null($this->last_login_at), function () {
-                return $this->last_login_at;
-            }),
-   
+            'phone' => $this->phone,
+            'is_active' => $this->is_active,
+            'is_super_admin' => $this->is_super_admin,
+            'last_login_at' => $this->last_login_at->format('Y-m-d H:m:s'),
+            'created_at' => $this->created_at->format('Y-m-d H:m:s'),
         ];
     }
 }
