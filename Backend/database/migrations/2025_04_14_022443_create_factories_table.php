@@ -14,13 +14,12 @@ return new class extends Migration
         Schema::create('factories', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('factory_users')->onDelete('cascade');
-            $table->string('factory_name', 255);
-            // $table->string('contact_person', 255);
+            $table->string('factory_name', 40);
+            $table->string('factory_image', 255)->nullable();
             $table->timestamp('registration_date')->useCurrent();
             $table->boolean('active_status')->default(false);
             $table->timestamps();
             
-            // Indexing for improved performance
             $table->index('factory_name');
             $table->index('active_status');
         });

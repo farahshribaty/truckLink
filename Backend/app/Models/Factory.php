@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Builder;
 use App\Enums\RequestStatus;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class Factory extends Model
 {
@@ -27,6 +28,7 @@ class Factory extends Model
     protected $fillable = [
         'user_id',
         'factory_name',
+        'factory_image',
         'address',
         'registration_date',
         'active_status',
@@ -56,6 +58,11 @@ class Factory extends Model
     public function addresses(): HasMany
     {
         return $this->hasMany(FactoryAddress::class, 'factory_id');
+    }
+
+    public function files(): HasManyThrough
+    {
+        return $this->hasManyThrough(FactoryFile::class, FactoryUser::class , 'id' , 'factory_user_id');
     }
 
     /**

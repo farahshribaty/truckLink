@@ -130,7 +130,7 @@ class FactoriesManagementService
      */
     public function getAllFactories(FactoryFilter $filter)
     {
-        $factories = Factory::with(['user.files', 'addresses.city','verificationRequests'])->withCount(['shipments', 'shipmentRequests']);
+        $factories = Factory::with(['user','files','mainAddress.city','verificationRequests'])->withCount(['shipments', 'shipmentRequests']);
         return $filter->apply($factories)->paginate($filter->perPage());
     }
 
@@ -142,7 +142,7 @@ class FactoriesManagementService
      */
     public function getFactoryDetails(int $factoryId)
     {
-            $factory = Factory::with(['user.files', 'addresses.city' ,'shipmentRequests', 'shipments','employees' => function($query) {
+            $factory = Factory::with(['user.files', 'mainAddress.city' ,'employees' => function($query) {
                     $query->where('is_admin', false);}
             ])->find($factoryId);
             
