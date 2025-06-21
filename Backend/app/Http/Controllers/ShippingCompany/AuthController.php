@@ -43,8 +43,9 @@ class AuthController extends Controller
     public function logout()
     {
         $user = auth('shipping')->user();
-        if ($user && $user->token()) {
-            $user->token()->revoke();
+        if ($user) {
+            // Revoke only shipping tokens, not all tokens
+            $user->tokens()->where('name', 'shipping')->delete();
         }
         return ResponseHelper::success('messages.logged_out');
     }

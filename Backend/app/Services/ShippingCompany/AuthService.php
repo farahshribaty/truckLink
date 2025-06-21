@@ -61,8 +61,8 @@ class AuthService{
             throw new Exception(__('messages.blocked_account'));
         }
 
-        // Revoke any existing tokens
-        $user->tokens()->delete();
+        // Revoke only shipping tokens, not all tokens
+        $user->tokens()->where('name', 'shipping')->delete();
         
         // Create token with correct name
         $tokenResult = $user->createToken('shipping');

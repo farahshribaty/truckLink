@@ -49,8 +49,8 @@ class AdminAuthService
         }
         
         try {
-            // Revoke previous tokens
-            $user->tokens()->delete();
+            // Revoke only admin tokens, not all tokens
+            $user->tokens()->where('name', 'AdminToken')->delete();
             
             // Create token with correct name
             $tokenResult = $user->createToken('AdminToken');
@@ -88,8 +88,8 @@ class AdminAuthService
     public function logout(User $user): JsonResponse
     {
         try {
-            // Revoke all tokens
-            $user->tokens()->delete();
+            // Revoke only admin tokens, not all tokens
+            $user->tokens()->where('name', 'AdminToken')->delete();
             
             return ResponseHelper::success(__('messages.logout_success'));
         } catch (Exception $e) {
@@ -414,9 +414,9 @@ class AdminAuthService
             $admin->is_active = $isActive;
             $admin->save();
             
-            // If deactivating, revoke all tokens
+            // If deactivating, revoke only admin tokens
             if (!$isActive) {
-                $admin->tokens()->delete();
+                $admin->tokens()->where('name', 'AdminToken')->delete();
             }
             
             return ResponseHelper::success(
@@ -460,8 +460,8 @@ class AdminAuthService
                 return ResponseHelper::error(__('messages.admin_not_found'));
             }
             
-            // Delete tokens first
-            $admin->tokens()->delete();
+            // Delete only admin tokens first
+            $admin->tokens()->where('name', 'AdminToken')->delete();
             
             // Delete admin
             $admin->delete();
