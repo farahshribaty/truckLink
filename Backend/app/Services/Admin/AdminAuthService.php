@@ -49,8 +49,6 @@ class AdminAuthService
         }
         
         try {
-            // Revoke only admin tokens, not all tokens
-            $user->tokens()->where('name', 'AdminToken')->delete();
             
             // Create token with correct name
             $tokenResult = $user->createToken('AdminToken');

@@ -127,10 +127,6 @@ public function login(string $username, string $password): array
             ];
         }
         
-        // Revoke only factory tokens, not all tokens
-        $user->tokens()->where('name', 'FactoryUserToken')->delete();
-        
-        // إنشاء token مع تسمية واضحة
         $tokenResult = $user->createToken('FactoryUserToken');
         $token = $tokenResult->accessToken;
         
