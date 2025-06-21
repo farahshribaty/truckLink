@@ -1297,6 +1297,9 @@ public function login(string $username, string $password): array
         $factoryData['user_id'] = $userId;
         $factoryData['registration_date'] = now();
         $factoryData['active_status'] = false;
+        if (isset($factoryData['factory_image'])) {
+            $factoryData['factory_image'] = $factoryData['factory_image']->store('factory_images', 'public');
+        }
         
         return $factoryData;
     }

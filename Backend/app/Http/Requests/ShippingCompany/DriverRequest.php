@@ -18,7 +18,7 @@ class DriverRequest extends FormRequest
                 'phone'                 => ['sometimes','string','regex:/^(09|\+?963)[0-9]{8}$/',Rule::unique('drivers', 'phone')->ignore($userId)],
                 'age'                   => 'sometimes|integer',
                 'account_status'        => 'sometimes|integer|in:0,1',
-                'national_id'           => ['sometimes','integer','max:11',Rule::unique('drivers', 'national_id')->ignore($userId)],
+                'national_id'           => ['sometimes','regex:/^[0-9]+$/','max:20',Rule::unique('drivers', 'national_id')->ignore($userId)],
 
             ];
         }
@@ -27,7 +27,7 @@ class DriverRequest extends FormRequest
             'last_name'      => 'required|string|max:255',
             'phone'          => ['required', 'string', 'regex:/^(09|\+?963)[0-9]{8}$/', 'unique:drivers,phone'],
             'age'            => 'required|integer',
-            'national_id'    => 'required|integer|max:11|unique:drivers,national_id',
+            'national_id'    => ['required', 'regex:/^[0-9]+$/', 'max:11', 'unique:drivers,national_id'],
 
         ];
     }
