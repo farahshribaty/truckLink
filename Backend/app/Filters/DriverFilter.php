@@ -33,7 +33,7 @@ class DriverFilter
             }
     
             $query->where('is_available', filter_var($available, FILTER_VALIDATE_BOOLEAN))
-                  ->where('account_status', 1);
+                  ->where('account_status', $available);
         }
 
         return $query;

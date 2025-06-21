@@ -24,6 +24,7 @@ class TruckResource extends JsonResource
             'truck_type_text' => TruckType::getLabel((int)$this->truck_type),
             'status' => $this->status,
             'status_text' => __('messages.truck_status_' . TruckStatus::from($this->status)->name),
+            'is_available' => $this->is_available,
             'created_at' => $this->created_at->diffForHumans(),
             'updated_at' => $this->updated_at->diffForHumans(),
         ];

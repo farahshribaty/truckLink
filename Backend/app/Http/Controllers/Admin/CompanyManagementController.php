@@ -4,16 +4,21 @@ namespace App\Http\Controllers\Admin;
 
 use App\Filters\CompanyFilter;
 use App\Filters\GeneralFilter;
+use App\Filters\OfferFilter;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\VerificationRequestsResource;
 use App\Http\Resources\ShippingCompany\CompanyInfoResource;
+use App\Http\Resources\ShippingCompany\PublicCompanyProfileResource;
+use App\Http\Resources\ShippingCompany\ShippingOfferResource;
 use App\Services\Admin\CompanyManagementService;
+use App\Services\ShippingCompany\ShippingOfferService;
+use Exception;
 use Illuminate\Http\Request;
 
 class CompanyManagementController extends Controller
 {
-    public function __construct(protected CompanyManagementService $service) {}
+    public function __construct(protected CompanyManagementService $service , protected ShippingOfferService $offerService) {}
 
     public function verificationsRequests(Request $request)
     {
@@ -71,9 +76,20 @@ class CompanyManagementController extends Controller
     {
         try {
             $company = $this->service->companyDetails($companyId);
-            return ResponseHelper::success('messages.companies_fetched' , CompanyInfoResource::make($company));
+            return ResponseHelper::success('messages.companies_fetched' , PublicCompanyProfileResource::make($company));
         } catch (\Throwable $e) {
             return ResponseHelper::error('messages.companies_fetched', errors: $e->getMessage());
+        }
+    }
+
+    public function getAllOffers(Request $request ,int $companyId)
+    {
+        try{
+            $filters = new OfferFilter($request);
+            $offers = $this->offerService->getOffersForCompany($companyId , $filters);
+            return ResponseHelper::success('messages.success', ShippingOfferResource::collection($offers)->resource);
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.default_error' , $e->getMessage());
         }
     }
 }
