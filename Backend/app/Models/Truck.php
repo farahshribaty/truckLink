@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\AccountStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Truck extends Model
 {
-    use HasFactory; 
+    use HasFactory, SoftDeletes;
         
     protected $fillable = [
         'shipping_company_id',
@@ -25,5 +27,17 @@ class Truck extends Model
     public function trip()
     {
         $this->belongsTo(Trip::class , 'truck_id');
+    }
+
+    protected static function booted()
+    {
+        static::saving(function ($truck) {
+            if ($truck->isDirty('status') && $truck->status != AccountStatus::ACTIVE->value) {
+                $truck->is_available = false;
+            }
+            if ($truck->isDirty('status') && $truck->status == AccountStatus::ACTIVE->value) {
+                $truck->is_available = true;
+            }
+        });
     }
 }

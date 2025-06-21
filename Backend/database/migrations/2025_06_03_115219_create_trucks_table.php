@@ -20,6 +20,7 @@ return new class extends Migration
             $table->unsignedTinyInteger('status');
             $table->boolean('is_available')->default(1);
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

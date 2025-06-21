@@ -47,8 +47,8 @@ class TripRequest extends FormRequest
             'driver_id' => 'required|exists:drivers,id',new AvailableDriver(),
             'start_time' => 'required|date',
             'end_time' => 'nullable|date|after_or_equal:start_time',
-            'total_distance' => 'nullable|string',
-            'estimated_time' => 'nullable|string',
+            'total_distance' => 'required|string',
+            'estimated_time' => 'required|string',
             'type' => 'required|in:0,1', //0 :door to door , 1:partial
             'checkpoints' => 'required_if:type,1|array',
             'checkpoints.*' => 'sometimes|exists:cities,id',new ValidCheckpointCity($companyId),
