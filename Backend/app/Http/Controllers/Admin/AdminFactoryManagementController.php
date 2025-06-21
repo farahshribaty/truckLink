@@ -12,10 +12,12 @@ use App\Http\Requests\Admin\BlockUserRequest;
 use App\Http\Requests\Admin\SendFactoryNotificationRequest;
 use App\Http\Requests\Admin\SendEmployeeNotificationRequest;
 use App\Http\Requests\Admin\UpdateFactoryStatusRequest;
+use App\Http\Resources\Admin\FactoryDetailsResource;
 use App\Http\Resources\Admin\FactoryResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use App\Http\Resources\Admin\StatisticsResource;
+use App\Http\Resources\Factory\PublicFactoryResource;
 use Exception;
 
 class AdminFactoryManagementController extends Controller
@@ -101,7 +103,7 @@ class AdminFactoryManagementController extends Controller
     {
         try{
             $factory = $this->factoriesManagementService->getFactoryDetails($factoryId);        
-            return ResponseHelper::success('messages.factory_details_fetched', FactoryResource::make($factory));
+            return ResponseHelper::success('messages.factory_details_fetched', FactoryDetailsResource::make($factory));
         }catch(Exception $e){
             return ResponseHelper::error('messages.factory_details_fetch_failed', $e->getMessage());
         }

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\UploadedFile;
 use Carbon\Carbon;
+use Illuminate\Support\Arr;
 
 class FactorySeeder extends Seeder
 {
@@ -25,7 +26,6 @@ class FactorySeeder extends Seeder
      */
     public function run(): void
     {
-        // Create factories with different statuses
         $this->createVerifiedFactory();
         $this->createPendingFactory();
         $this->createBlockedFactory();
@@ -52,6 +52,12 @@ class FactorySeeder extends Seeder
             $this->command->error('No cities found in the database. Please run CitySeeder first.');
             return;
         }
+        $imageFiles = [
+            'fac1.jpg',
+            'fac2.jpeg',
+            'fac3.jpeg',
+            'fac4.jpeg',
+        ];
         
         // Create factory user (owner)
         $user = FactoryUser::create([
@@ -65,11 +71,13 @@ class FactorySeeder extends Seeder
             'is_admin' => true,
             'is_factory' => true,
         ]);
+        $factoryImage = 'factory_images/' . Arr::random($imageFiles);
         
         // Create the factory
         $factory = Factory::create([
             'user_id' => $user->id,
             'factory_name' => 'Verified Manufacturing Ltd',
+            'factory_image' => $factoryImage,
             'registration_date' => Carbon::now()->subMonths(6),
             'active_status' => true,
         ]);
@@ -127,11 +135,20 @@ class FactorySeeder extends Seeder
             'is_admin' => true,
             'is_factory' => true,
         ]);
+        $imageFiles = [
+            'fac1.jpg',
+            'fac2.jpeg',
+            'fac3.jpeg',
+            'fac4.jpeg',
+        ];
+        $factoryImage = 'factory_images/' . Arr::random($imageFiles);
+
         
         // Create the factory
         $factory = Factory::create([
             'user_id' => $user->id,
             'factory_name' => 'Pending Manufacturing Ltd',
+            'factory_image' => $factoryImage,
             'registration_date' => Carbon::now()->subWeeks(2),
             'active_status' => true,
         ]);
@@ -190,11 +207,20 @@ class FactorySeeder extends Seeder
             'is_admin' => true,
             'is_factory' => true,
         ]);
+
+        $imageFiles = [
+            'fac1.jpg',
+            'fac2.jpeg',
+            'fac3.jpeg',
+            'fac4.jpeg',
+        ];
+        $factoryImage = 'factory_images/' . Arr::random($imageFiles);
         
         // Create the factory
         $factory = Factory::create([
             'user_id' => $user->id,
             'factory_name' => 'Blocked Manufacturing Ltd',
+            'factory_image' => $factoryImage,
             'registration_date' => Carbon::now()->subMonths(9),
             'active_status' => false,
         ]);
@@ -250,11 +276,20 @@ class FactorySeeder extends Seeder
             'is_admin' => true,
             'is_factory' => true,
         ]);
+
+        $imageFiles = [
+            'fac1.jpg',
+            'fac2.jpeg',
+            'fac3.jpeg',
+            'fac4.jpeg',
+        ];
+        $factoryImage = 'factory_images/' . Arr::random($imageFiles);
         
         // Create the factory
         $factory = Factory::create([
             'user_id' => $user->id,
             'factory_name' => 'Active Manufacturing Ltd',
+            'factory_image' => $factoryImage,
             'registration_date' => Carbon::now()->subMonths(3),
             'active_status' => true,
         ]);
