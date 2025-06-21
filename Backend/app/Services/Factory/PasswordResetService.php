@@ -108,9 +108,15 @@ use Illuminate\Support\Carbon;
                 // Delete the token
                 $this->deleteToken($data['email']);
                 
-                // Revoke any existing tokens if using Laravel Passport or Sanctum
+                // Revoke tokens based on model type
                 if (method_exists($user, 'tokens')) {
-                    $user->tokens()->delete();
+                    if ($model === 'user') {
+                        $user->tokens()->where('name', 'AdminToken')->delete();
+                    } elseif ($model === 'factory') {
+                        $user->tokens()->where('name', 'FactoryUserToken')->delete();
+                    } elseif ($model === 'shipping') {
+                        $user->tokens()->where('name', 'shipping')->delete();
+                    }
                 }
                 
                 return [

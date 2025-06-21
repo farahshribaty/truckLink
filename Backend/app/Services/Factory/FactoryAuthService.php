@@ -127,7 +127,8 @@ public function login(string $username, string $password): array
             ];
         }
         
-        $user->tokens()->delete();
+        // Revoke only factory tokens, not all tokens
+        $user->tokens()->where('name', 'FactoryUserToken')->delete();
         
         // إنشاء token مع تسمية واضحة
         $tokenResult = $user->createToken('FactoryUserToken');
@@ -165,7 +166,8 @@ public function login(string $username, string $password): array
     public function logout(FactoryUser $user): array
     {
         try {
-            $user->tokens()->delete();
+            // Revoke only factory tokens, not all tokens
+            $user->tokens()->where('name', 'FactoryUserToken')->delete();
             
             return [
                 'success' => true,
