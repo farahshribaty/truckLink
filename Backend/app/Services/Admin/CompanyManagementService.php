@@ -83,7 +83,7 @@ class CompanyManagementService
 
     public function allCompanies(CompanyFilter $filter)
     {
-        $companies = ShippingCompany::with('user','branches', 'materials')->withCount(['shipments', 'offers']);
+        $companies = ShippingCompany::with('user','branches','files')->withCount(['shipments as shipments_number', 'offers as offers_number']);
         return $filter->apply($companies)->paginate($filter->perPage());
     }
 

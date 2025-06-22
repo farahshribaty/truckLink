@@ -109,8 +109,8 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
     });
 
     Route::prefix('factories')->group(function () {
-        Route::get('/', [FactoryProfileController::class, 'getFactoryList']);
-        Route::get('/{factoryId}', [FactoryProfileController::class, 'getPublicFactoryDetails']);
+        Route::get('/', [FactoryProfileController::class, 'publicFactoryList']);
+        Route::get('/{factoryId}', [FactoryProfileController::class, 'publicProfile']);
     });
 });
     Route::get('/materials', [TransferredMaterialController::class, 'index']);
