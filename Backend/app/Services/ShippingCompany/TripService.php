@@ -223,6 +223,12 @@ class TripService
         }
     }
 
+    public function allShipments($company , int $tripId)
+    {
+        return Shipment::where('shipping_company_id' , $company->id)->where('trip_id' , $tripId)
+        ->with('acceptedOffer' , 'invoice')->get();
+    }
+
 
 
 }
