@@ -2,40 +2,29 @@
 
 namespace App\Http\Controllers\Admin;
 
+use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use App\Services\Admin\FactoriesManagementService;
 use App\Filters\FactoryFilter;
-use App\Filters\EmployeeFilter;
-use App\Filters\NotificationFilter;
 use App\Helpers\ResponseHelper;
+use App\Filters\EmployeeFilter;
+use Illuminate\Http\JsonResponse;
+use App\Filters\NotificationFilter;
 use App\Http\Requests\Admin\BlockUserRequest;
+use App\Http\Resources\Admin\StatisticsResource;
 use App\Http\Requests\Admin\SendFactoryNotificationRequest;
 use App\Http\Requests\Admin\SendEmployeeNotificationRequest;
 use App\Http\Requests\Admin\UpdateFactoryStatusRequest;
 use App\Http\Resources\Admin\FactoryDetailsResource;
+use App\Services\Admin\FactoriesManagementService;
 use App\Http\Resources\Admin\FactoryResource;
-use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
-use App\Http\Resources\Admin\StatisticsResource;
-use App\Http\Resources\Factory\PublicFactoryResource;
+use App\Http\Resources\ShippingCompany\ShipmentRequestResource;
+use App\Http\Resources\ShippingCompany\ShipmentResource;
 use Exception;
 
 class AdminFactoryManagementController extends Controller
 {
-    /**
-     * Create a new controller instance.
-     */
-    public function __construct(
-        private FactoriesManagementService $factoriesManagementService
-    ) {}
+    public function __construct(protected FactoriesManagementService $factoriesManagementService) {}
     
-    /**
-     * Block a factory user.
-     *
-     * @param int $userId
-     * @param BlockUserRequest $request
-     * @return JsonResponse
-     */
     public function blockUser(int $userId, BlockUserRequest $request): JsonResponse
     {
         $result = $this->factoriesManagementService->blockFactoryUser(
@@ -53,13 +42,7 @@ class AdminFactoryManagementController extends Controller
 
         return ResponseHelper::success($result['message'], $result['data']);
     }
-    
-    /**
-     * Unblock a factory user.
-     *
-     * @param int $userId
-     * @return JsonResponse
-     */
+
     public function unblockUser(int $userId): JsonResponse
     {
         $result = $this->factoriesManagementService->unblockFactoryUser($userId);
@@ -75,12 +58,6 @@ class AdminFactoryManagementController extends Controller
         return ResponseHelper::success($result['message'], $result['data']);
     }
     
-    /**
-     * Get all factories with filtering.
-     *
-     * @param Request $request
-     * @return JsonResponse
-     */
     public function getAllFactories(Request $request): JsonResponse
     {
         try {
@@ -93,12 +70,6 @@ class AdminFactoryManagementController extends Controller
         }
     }
     
-    /**
-     * Get factory details.
-     *
-     * @param int $factoryId
-     * @return JsonResponse
-     */
     public function getFactoryDetails(int $factoryId): JsonResponse
     {
         try{
@@ -108,13 +79,27 @@ class AdminFactoryManagementController extends Controller
             return ResponseHelper::error('messages.factory_details_fetch_failed', $e->getMessage());
         }
     }
+
+    public function getFactoryRequests(int $factoryId)
+    {
+        try{
+            $requests = $this->factoriesManagementService->allShipmentRequests($factoryId);        
+            return ResponseHelper::success('messages.shipment_requests_fetched_successfully', ShipmentRequestResource::collection($requests));
+        }catch(Exception $e){
+            return ResponseHelper::error('messages.shipment_requests_fetch_failed ', $e->getMessage());
+        }
+    }
+
+    public function getFactoryShipments(int $factoryId)
+    {
+        try{
+            $factory = $this->factoriesManagementService->allShipments($factoryId);        
+            return ResponseHelper::success('messages.shipments_fetched', ShipmentResource::collection($factory));
+        }catch(Exception $e){
+            return ResponseHelper::error('messages.shipments_fetch_failed', $e->getMessage());
+        }
+    }
     
-    /**
-     * Export factory data as CSV.
-     *
-     * @param Request $request
-     * @return mixed
-     */
     public function exportFactoriesData(Request $request)
     {
         try {
@@ -140,12 +125,6 @@ class AdminFactoryManagementController extends Controller
         }
     }
     
-    /**
-     * View factory statistics.
-     *
-     * @param Request $request
-     * @return JsonResponse
-     */
     public function getFactoryStatistics(Request $request): JsonResponse
     {
         $period = $request->input('period', 'month'); // day, week, month, year
@@ -166,12 +145,6 @@ class AdminFactoryManagementController extends Controller
         );
     }
     
-    /**
-     * View factory document.
-     *
-     * @param int $fileId
-     * @return mixed
-     */
     public function viewFactoryDocument(int $fileId)
     {
         try {
@@ -195,12 +168,6 @@ class AdminFactoryManagementController extends Controller
         }
     }
     
-    /**
-     * Download factory document.
-     *
-     * @param int $fileId
-     * @return mixed
-     */
     public function downloadFactoryDocument(int $fileId)
     {
         try {
@@ -224,12 +191,6 @@ class AdminFactoryManagementController extends Controller
         }
     }
     
-    /**
-     * Get factory notifications.
-     *
-     * @param int $factoryId
-     * @return JsonResponse
-     */
     public function getFactoryNotifications(int $factoryId, Request $request): JsonResponse
     {
         try {
@@ -246,13 +207,6 @@ class AdminFactoryManagementController extends Controller
         }
     }
     
-    /**
-     * Send notification to factory.
-     *
-     * @param int $factoryId
-     * @param SendFactoryNotificationRequest $request
-     * @return JsonResponse
-     */
     public function sendFactoryNotification(int $factoryId, SendFactoryNotificationRequest $request): JsonResponse
     {
         $result = $this->factoriesManagementService->sendFactoryNotification(
@@ -272,14 +226,7 @@ class AdminFactoryManagementController extends Controller
 
         return ResponseHelper::success($result['message'], $result['data']);
     }
-    
-    /**
-     * Get factory employees.
-     *
-     * @param int $factoryId
-     * @param Request $request
-     * @return JsonResponse
-     */
+
     public function getFactoryEmployees(int $factoryId, Request $request): JsonResponse
     {
         try {
@@ -296,13 +243,6 @@ class AdminFactoryManagementController extends Controller
         }
     }
     
-    /**
-     * Add notification to employee.
-     *
-     * @param int $userId
-     * @param SendEmployeeNotificationRequest $request
-     * @return JsonResponse
-     */
     public function sendEmployeeNotification(int $userId, SendEmployeeNotificationRequest $request): JsonResponse
     {
         $result = $this->factoriesManagementService->sendEmployeeNotification(
@@ -323,12 +263,6 @@ class AdminFactoryManagementController extends Controller
         return ResponseHelper::success($result['message'], $result['data']);
     }
     
-    /**
-     * Get factory addresses.
-     *
-     * @param int $factoryId
-     * @return JsonResponse
-     */
     public function getFactoryAddresses(int $factoryId): JsonResponse
     {
         $result = $this->factoriesManagementService->getFactoryAddresses($factoryId);
@@ -344,13 +278,6 @@ class AdminFactoryManagementController extends Controller
         return ResponseHelper::success($result['message'], $result['data']);
     }
     
-    /**
-     * Update factory status.
-     *
-     * @param int $factoryId
-     * @param UpdateFactoryStatusRequest $request
-     * @return JsonResponse
-     */
     public function updateFactoryStatus(int $factoryId, UpdateFactoryStatusRequest $request): JsonResponse
     {
         $result = $this->factoriesManagementService->updateFactoryStatus(

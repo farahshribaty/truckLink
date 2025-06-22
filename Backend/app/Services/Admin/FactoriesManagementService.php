@@ -18,6 +18,8 @@ use Exception;
 use App\Enums\AccountStatus;
 use Illuminate\Support\Str;
 use App\Enums\FileType;
+use App\Models\Shipment;
+use App\Models\ShipmentRequest;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class FactoriesManagementService
@@ -26,13 +28,6 @@ class FactoriesManagementService
     {
     }
 
-    /**
-     * Block a factory user.
-     *
-     * @param int $userId
-     * @param string|null $reason
-     * @return array
-     */
     public function blockFactoryUser(int $userId, ?string $reason = null): array
     {
         try {
@@ -75,12 +70,6 @@ class FactoriesManagementService
         }
     }
 
-    /**
-     * Unblock a factory user.
-     *
-     * @param int $userId
-     * @return array
-     */
     public function unblockFactoryUser(int $userId): array
     {
         try {
@@ -121,46 +110,44 @@ class FactoriesManagementService
         }
     }
 
-    /**
-     * Get all factories with filtering.
-     *
-     * @param FactoryFilter $filter
-     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
-     * @throws Exception
-     */
     public function getAllFactories(FactoryFilter $filter)
     {
-        $factories = Factory::with(['user','files','mainAddress.city','verificationRequests'])->withCount(['shipments', 'shipmentRequests']);
+        $factories = Factory::with(['files','mainAddress.city'])->withCount(['shipments', 'shipmentRequests']);
         return $filter->apply($factories)->paginate($filter->perPage());
     }
 
-    /**
-     * Get factory details.
-     *
-     * @param int $factoryId
-     * @return array
-     */
     public function getFactoryDetails(int $factoryId)
     {
-            $factory = Factory::with(['user.files', 'mainAddress.city' ,'employees' => function($query) {
-                    $query->where('is_admin', false);}
-            ])->find($factoryId);
-            
-            if (!$factory) {
-                throw new ModelNotFoundException(__('messages.factoy_not_found'));
-            }
-            
-            return $factory;
+        $factory = Factory::with([
+            'user' => fn($q) => $q->with([
+                'files' => fn($q) => $q->where('file_type', FileType::Commercial_Register->value),
+            ]),
+            'mainAddress.city',
+            'addresses.city',
+            'employees' => fn($q) => $q->where('is_admin', false),
+        ])
+        ->withCount(['shipments as orders_number', 'shipmentRequests as requests_number'])
+        ->find($factoryId);
+    
+        if (!$factory) {
+            throw new ModelNotFoundException(__('messages.factory_not_found'));
+        }
+        
+        return $factory;
     }
 
-    /**
-     * Get factory employees.
-     *
-     * @param int $factoryId
-     * @param EmployeeFilter $filter
-     * @return array
-     * @throws Exception
-     */
+    public function allShipmentRequests(int $factoryId)
+    {
+        return ShipmentRequest::where('factory_id', $factoryId)->get();
+    }
+    
+    public function allShipments(int $factoryId)
+    {
+        return Shipment::whereHas('shipmentRequest', function ($query) use ($factoryId) {
+            $query->where('factory_id', $factoryId);
+        })->get();
+    }
+    
     public function getFactoryEmployees(int $factoryId, EmployeeFilter $filter)
     {
         try {
