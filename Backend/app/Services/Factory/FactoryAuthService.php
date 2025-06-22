@@ -21,6 +21,7 @@ use App\Models\FactoryUser;
 use App\Models\VerificationRequest;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -1132,45 +1133,19 @@ public function login(string $username, string $password): array
 
     // ==================== Profile and Statistics Methods ====================
 
-    public function getFactoryProfile(FactoryUser $user): array
+    public function getFactoryProfile(FactoryUser $user)
     {
-        try {
-            if (!$user->factory) {
-                return [
-                    'success' => false,
-                    'message' => 'messages.no_factory_associated',
-                    'error_type' => 'no_factory_associated'
-                ];
-            }
-            
-            $factory = $user->factory;
-            $factory->load('addresses');
-            
-            $commercialRecords = $this->getUserCommercialRecords($user->id);
-            $employees = $user->is_admin ? $this->getFactoryEmployees($factory->id) : [];
-            $verificationStatus = $this->getVerificationStatusData($user);
-            
-            return [
-                'success' => true,
-                'message' => 'messages.profile_fetched',
-                'data' => [
-                    'user' => new FactoryUserResource($user),
-                    'factory' => new FactoryResource($factory),
-                    'addresses' => FactoryAddressResource::collection($factory->addresses),
-                    'main_address' => $this->getMainAddress($factory->addresses),
-                    'commercial_records' => FactoryFileResource::collection($commercialRecords),
-                    'employees' => !empty($employees) ? FactoryUserResource::collection($employees) : null,
-                    'verification_status' => $verificationStatus
-                ]
-            ];
-        } catch (Exception $e) {
-            return [
-                'success' => false,
-                'message' => 'messages.profile_fetch_failed',
-                'error_type' => 'profile_fetch_failed',
-                'error' => $e->getMessage()
-            ];
+        if (!$user->factory) {
+            throw new ModelNotFoundException(__('messages.no_factory_associated'));
         }
+        
+        $factory = $user->load(['factory' => fn($q) => $q->withCount([
+            'shipments as shipments_count', 
+            'shipmentRequests as shipment_requests_count'
+        ]),'employees' ,'addresses.city', 'commercialRecords']);
+    
+        return $factory;
+
     }
 
     public function getFactoryStatistics(FactoryUser $user): array
@@ -1795,11 +1770,6 @@ public function login(string $username, string $password): array
         }
         
         return [
-            'is_activated' => $isActivated,
-            'is_verified' => $isVerified,
-            'account_status' => $user->account_status,
-            'account_status_label' => AccountStatus::tryFrom($user->account_status)?->label() ?? 'Unknown',
-            'has_commercial_records' => !$commercialRecords->isEmpty(),
             'verification_message' => __($verificationMessage),
         ];
     }

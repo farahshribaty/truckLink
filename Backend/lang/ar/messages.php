@@ -389,6 +389,9 @@ return [
     'company_not_found' => 'الشركة المحددة غير موجودة',
     'companies_fetch_failed' => 'فشل في جلب الشركات',
     'company_fetch_failed' => 'فشل في جلب تفاصيل الشركة',
+    'company_account_verified' => 'تم تفعيل حسابك بنجاح',
+    'company_upload_commercial_record_required' => 'يرجى رفع السجل التجاري لتفعيل حسابك',
+    'company_commercial_record_under_review' => 'تم رفع السجل التجاري وحسابك قيد المراجعة من قبل الإدارة',
 
 
     // Transferred Materials

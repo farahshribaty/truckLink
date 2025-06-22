@@ -81,6 +81,17 @@ class FactoryUser extends Authenticatable
     {
         return $this->belongsTo(Factory::class, 'factory_id');
     }
+
+    public function employees()
+    {
+        return $this->hasMany(self::class, 'factory_id', 'id')
+                    ->where('is_admin', false);
+    }
+
+    public function addresses()
+    {
+        return $this->hasMany(FactoryAddress::class, 'factory_id', 'id');
+    }
     
     /**
      * Get the factory this user owns (if they're an admin)
