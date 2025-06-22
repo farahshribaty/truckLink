@@ -5,6 +5,7 @@ namespace App\Http\Controllers\ShippingCompany;
 use App\Filters\TripFilter;
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\ShippingCompany\TripRequest;
+use App\Http\Resources\ShippingCompany\ShipmentResource;
 use App\Http\Resources\ShippingCompany\TripResource;
 use App\Models\Trip;
 use App\Services\ShippingCompany\TripService;
@@ -76,6 +77,17 @@ class TripController
             return ResponseHelper::success($statusLabel);
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.trip_status_update_failed', errors: $e->getMessage());
+        }
+    }
+
+    public function tripShipments(int $tripId)
+    {
+        try {
+            $company = auth('shipping')->user()->shippingCompany;
+            $shipments = $this->tripService->allShipments($company , $tripId);
+            return ResponseHelper::success('messages.trips_fetched', ShipmentResource::collection($shipments)->resource);
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.trips_fetch_failed', errors: $e->getMessage());
         }
     }
 

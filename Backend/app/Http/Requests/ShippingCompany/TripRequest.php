@@ -33,7 +33,7 @@ class TripRequest extends FormRequest
                 'driver_id' => 'sometimes|exists:drivers,id',new AvailableDriver(),
                 'start_time' => 'sometimes|date',
                 'end_time' => 'sometimes|date|after_or_equal:start_time',
-                'total_distance' => 'sometimes|string',
+                'total_distance' => 'sometimes|decimal',
                 'estimated_time' => 'sometimes|string',
                 'checkpoints' => 'sometimes:type,1|array',
                 'checkpoints.*' => 'sometimes|exists:cities,id',new ValidCheckpointCity($companyId),
@@ -45,9 +45,9 @@ class TripRequest extends FormRequest
         return [
             'truck_id' => 'required|exists:trucks,id',new AvailableTruck(),
             'driver_id' => 'required|exists:drivers,id',new AvailableDriver(),
-            'start_time' => 'required|date',
+            'start_time' => 'nullable|date',
             'end_time' => 'nullable|date|after_or_equal:start_time',
-            'total_distance' => 'required|string',
+            'total_distance' => 'required|decimal',
             'estimated_time' => 'required|string',
             'type' => 'required|in:0,1', //0 :door to door , 1:partial
             'checkpoints' => 'required_if:type,1|array',
