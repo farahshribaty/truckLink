@@ -31,8 +31,11 @@ class ShippingOfferController extends Controller
             $companyId = auth()->user()->shippingCompany->id;
 
             $offers = $this->service->getOffersForCompany($companyId, $filters);
-
-            return ResponseHelper::success('messages.success', ShippingOfferResource::collection($offers)->resource);
+            $offers->getCollection()->transform(function ($item) {
+                return (new ShippingOfferResource($item))->additional(['withDetails' => true]);
+            });
+            
+            return ResponseHelper::success('messages.success', $offers);
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.default_error' , $e->getMessage());
         }
