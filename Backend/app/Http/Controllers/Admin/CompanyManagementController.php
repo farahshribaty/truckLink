@@ -7,6 +7,7 @@ use App\Filters\GeneralFilter;
 use App\Filters\OfferFilter;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Admin\CompanyResource;
 use App\Http\Resources\Admin\VerificationRequestsResource;
 use App\Http\Resources\ShippingCompany\CompanyInfoResource;
 use App\Http\Resources\ShippingCompany\PublicCompanyProfileResource;
@@ -66,7 +67,7 @@ class CompanyManagementController extends Controller
         try {
             $filters = new CompanyFilter($request);
             $companies = $this->service->allCompanies($filters);
-            return ResponseHelper::success('messages.companies_fetched' , CompanyInfoResource::collection($companies)->resource);
+            return ResponseHelper::success('messages.companies_fetched' , CompanyResource::collection($companies)->resource);
         } catch (\Throwable $e) {
             return ResponseHelper::error('messages.companies_fetched', errors: $e->getMessage());
         }

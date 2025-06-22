@@ -11,8 +11,11 @@ use App\Http\Controllers\TransferredMaterialController;
 
 Route::prefix('admin/factories')->middleware(['smart.auth:api'])->group(function () {
     // Get all factories with filtering
-    Route::get('/', [AdminFactoryManagementController::class, 'getAllFactories']);
-    
+    Route::get('/', [AdminFactoryManagementController::class, 'getAllFactories'])->name('admin.factories');
+    Route::get('all-shipment-request/{factoryId}', [AdminFactoryManagementController::class, 'getFactoryRequests']);
+    Route::get('all-shipments/{factoryId}', [AdminFactoryManagementController::class, 'getFactoryShipments']);
+
+
     // Get pending verification requests
     Route::get('/pending-verification', [FactoryVerificationController::class, 'getPendingVerifications']);
     
@@ -53,7 +56,7 @@ Route::prefix('admin/factories')->middleware(['smart.auth:api'])->group(function
 });
 
 Route::prefix('admin/companies')->middleware(['smart.auth:api'])->group(function () {
-    Route::get('/', [CompanyManagementController::class , 'getAllCompanies']);
+    Route::get('/', [CompanyManagementController::class , 'getAllCompanies'])->name('admin.companies');;
     Route::get('{companyId}', [CompanyManagementController::class , 'getCompanyDetails']);
     Route::get('pending-verification', [CompanyManagementController::class, 'verificationsRequests']);
     Route::get('pending-verification/{id}', [CompanyManagementController::class, 'verificationsRequest']);

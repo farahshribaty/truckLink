@@ -9,13 +9,37 @@ class PublicFactoryResource extends JsonResource
 {
     public function toArray($request): array
     {
-        $mainAddress = $this->addresses->where('is_main', true)->first();
+        $mainAddress = $this->addresses->first();
 
+        if ($this->isDetailsRoute($request)) {
+            return [
+                'id' => $this->id,
+                'factory_name' => $this->factory_name,
+                'registration_date' => optional($this->registration_date)->format('Y-m-d'),
+                'main_address' => $mainAddress ? [
+                    'city' => [
+                        'id' => $mainAddress->city->id ?? null,
+                        'name' => $mainAddress->city->name_en ?? null,
+                    ],
+                    'address' => $mainAddress->address ?? null,
+                ] : null,
+                'admin_user' => $this->user && $this->user->is_admin ? [
+                    'id' => $this->user->id,
+                    'name' => $this->user->user_name,
+                    'email' => $this->user->email,
+                ] : null,
+            ];
+        }
         return [
             'id' => $this->id,
             'factory_name' => $this->factory_name,
             'city' => $mainAddress?->city?->name_en,
-            'city_id' => $mainAddress?->city?->id,
+            'city_id' => $mainAddress?->city_id,
         ];
+    }
+
+    private function isDetailsRoute(): bool
+    {
+        return data_get($this->additional, 'withDetails', false);
     }
 }

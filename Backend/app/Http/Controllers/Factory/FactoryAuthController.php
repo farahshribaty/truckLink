@@ -18,6 +18,8 @@ use App\Filters\VerificationRequestFilter;
 use App\Filters\EmployeeFilter;
 use App\Filters\FactoryAddressFilter;
 use App\Filters\FactoryFileFilter;
+use App\Http\Resources\Factory\FactoryProfileResource;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\JsonResponse;
@@ -122,14 +124,15 @@ class FactoryAuthController extends Controller
     /**
      * Get authenticated user profile.
      */
-    public function getProfile(): JsonResponse
+    public function getProfile()
     {
-        $user = Auth::guard('factory')->user();
-        $result = $this->factoryAuthService->getFactoryProfile($user);
-        
-        return $result['success'] 
-            ? ResponseHelper::success($result['message'], $result['data'])
-            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
+        try {
+            $user = Auth::guard('factory')->user();
+            $profile = $this->factoryAuthService->getFactoryProfile($user);  
+            return ResponseHelper::success('messages.profile_fetched' , FactoryProfileResource::make($profile));
+        } catch (Exception $e) {
+            ResponseHelper::error('messages.profile_fetch_failed' , errors: $e->getMessage());
+        }
     }
     
     /**
