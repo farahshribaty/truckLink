@@ -448,6 +448,9 @@ return [
   'company_not_found' => 'The specified company was not found.',
   'companies_fetch_failed' => 'Failed to fetch companies.',
   'company_fetch_failed' => 'Failed to fetch company details.',
+  'company_account_verified' => 'Your account have been successfully verified',
+  'company_upload_commercial_record_required' => 'Please upload your factory commercial record to verify your account',
+  'company_commercial_record_under_review' => 'Commercial record has been uploaded and your account is under review by administration',
 
 
   // Transferred Materials

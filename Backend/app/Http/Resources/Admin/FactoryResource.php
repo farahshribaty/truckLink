@@ -24,19 +24,33 @@ class FactoryResource extends JsonResource
             'factory_image' => $this->factory_image,
             'registration_date' => $this->registration_date->format('Y-m-d H:m:s'),
             'active_status' => (bool) $this->active_status,
-            'orders_number' => $this->shipments_count,
-            'requests_number' => $this->shipment_requests_count,
+            'orders_number' => $this->shipments_count ?? 0,
+            'requests_number' => $this->shipment_requests_count ?? 0,
             'created_at' => $this->created_at->format('Y-m-d H:m:s'),
             'user' => $this->whenLoaded('user', function () {
                 return [
                     'account_status' => $this->user->account_status,
                     'account_status_label' => AccountStatus::getLabel((int) $this->user->account_status),
                 ];}),
-            'files' => FactoryFileResource::collection($this->whenLoaded('files')),
+            'commercial_records' => FactoryFileResource::collection($this->whenLoaded('files')),
             'address' =>  FactoryAddressResource::make($this->whenLoaded('mainAddress')),
-            'employees' => FactoryUserResource::collection($this->whenLoaded('employees')),
-            'shipments' => ShipmentResource::collection($this->whenLoaded('shipments')),
-            'shipmentRequests' => ShipmentRequestResource::collection($this->whenLoaded('shipmentRequests')),
+            'verification_message' => $this->when(request()->routeIs('admin.factories'), 
+                $this->getVerificationMessage()
+            ),
         ];
+    }
+    public function getVerificationMessage(): string
+    {
+        $isActivated = $this->active_status;
+        $user = $this->user;
+        $isVerified = $user->account_status === AccountStatus::VERIFIED->value;
+
+        return __(
+            match (true) {
+                $isActivated && $isVerified => 'messages.factory_and_account_verified',
+                $user->files->isEmpty() => 'messages.upload_commercial_record_required',
+                default => 'messages.commercial_record_under_review',
+            }
+        );
     }
 }
