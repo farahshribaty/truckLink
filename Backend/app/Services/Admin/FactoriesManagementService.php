@@ -112,7 +112,7 @@ class FactoriesManagementService
 
     public function getAllFactories(FactoryFilter $filter)
     {
-        $factories = Factory::with(['files','mainAddress.city'])->withCount(['shipments', 'shipmentRequests']);
+        $factories = Factory::with(['user','files','mainAddress.city'])->withCount(['shipments', 'shipmentRequests']);
         return $filter->apply($factories)->paginate($filter->perPage());
     }
 
