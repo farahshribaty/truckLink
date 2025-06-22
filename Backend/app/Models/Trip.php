@@ -28,6 +28,8 @@ class Trip extends Model
         'driver_id' => 'integer',
         'start_time' => 'datetime',
         'end_time' => 'datetime',
+        'estimated_time' => 'integer',
+        'total_distance' => 'float',
     ];
 
     public function truck()

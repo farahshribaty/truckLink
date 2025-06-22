@@ -26,7 +26,7 @@ class TripFactory extends Factory
             'type' => $this->faker->randomElement([0,1]),
             'status' => $this->faker->randomElement([0,1,2]),
             'total_distance' => $this->faker->randomFloat(2, 100, 1000),
-            'estimated_time' => $this->faker->time(),
+            'estimated_time' => $this->faker->numberBetween(10, 120),
         ];
     }
 }

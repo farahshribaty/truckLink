@@ -22,8 +22,8 @@ return new class extends Migration
             $table->dateTime('end_time')->nullable();
             $table->tinyInteger('type');
             $table->tinyInteger('status')->default(0);
-            $table->string('total_distance')->nullable(); 
-            $table->string('estimated_time')->nullable();
+            $table->float('total_distance')->nullable(); 
+            $table->integer('estimated_time')->nullable(); 
             $table->timestamps();
         });
     }
