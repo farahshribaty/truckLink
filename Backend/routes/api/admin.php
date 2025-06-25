@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AdminFactoryManagementController;
 use App\Http\Controllers\Admin\FactoryVerificationController;
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\CompanyManagementController;
+use App\Http\Controllers\Admin\ShipmentRequestController;
 use App\Http\Controllers\TransferredMaterialController;
 
 
@@ -67,6 +68,11 @@ Route::prefix('admin/companies')->middleware(['smart.auth:api'])->group(function
     Route::get('pending-verification/{id}', [CompanyManagementController::class, 'verificationsRequest']);
     Route::get('verification-documents/{companyId}', [CompanyManagementController::class, 'showVerificationDocuments']);
     Route::post('verification-requests/{id}/accept', [CompanyManagementController::class, 'acceptVerificationRequest']);
+});
+
+Route::prefix('admin/shipment-requests')->middleware(['smart.auth:api'])->group(function () {
+    Route::get('/marketplace', [ShipmentRequestController::class, 'getMarketPlace']);
+    Route::get('/marketplace/{id}', [ShipmentRequestController::class, 'showRequestDetails']);
 });
 
 

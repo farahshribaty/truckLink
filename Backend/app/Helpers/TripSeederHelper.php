@@ -8,6 +8,7 @@ use App\Models\Trip;
 use App\Models\TripCheckpoint;
 use Database\Factories\ShipmentFactory;
 use Database\Factories\ShipmentRequestFactory;
+use Database\Factories\ShipmentRequestItemFactory;
 
 class TripSeederHelper
 {
@@ -36,6 +37,10 @@ class TripSeederHelper
             ([
                 'factory_id' => $factory->id,
                 'receiver_city_id' => $receiverCity,
+            ]);
+            
+            (new ShipmentRequestItemFactory())->create([
+                'shipment_request_id' => $shipmentRequest->id,
             ]);
 
             $shipment = (new ShipmentFactory())->create
@@ -72,6 +77,10 @@ class TripSeederHelper
             $shipmentRequest = (new ShipmentRequestFactory())->create([
                 'factory_id' => $factory->id,
                 'receiver_city_id' => $endCity,
+            ]);
+
+            (new ShipmentRequestItemFactory())->create([
+                'shipment_request_id' => $shipmentRequest->id,
             ]);
 
             (new ShipmentFactory())->create([

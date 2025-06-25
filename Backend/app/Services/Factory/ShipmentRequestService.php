@@ -16,6 +16,7 @@ use Illuminate\Support\Str;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class ShipmentRequestService
 {
@@ -377,6 +378,19 @@ class ShipmentRequestService
     {
             $query = ShipmentRequest::with(['factory', 'factoryAddress.city', 'receiverCity']);
             return $filter->apply($query)->paginate($filter->perPage());
+    }
+
+    public function showRequestDetails(int $shipmentRequestId)
+    {
+        $shipment_request = ShipmentRequest::with(
+            'currentCompanyOffer','receiverCity','factoryAddress.city','items'
+        )->find($shipmentRequestId);
+    
+        if (!$shipment_request) {
+            throw new ModelNotFoundException(__('messages.shipment_request_not_found'));
+        }
+    
+        return $shipment_request;
     }
     
     /**
