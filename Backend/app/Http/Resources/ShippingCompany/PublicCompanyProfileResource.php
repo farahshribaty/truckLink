@@ -15,7 +15,6 @@ class PublicCompanyProfileResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'user' => UserResource::make($this->whenLoaded('user')),
             'company_name' => $this->company_name,
             'company_image' => $this->company_image ? $this->company_image : null,
             'cover_image' => $this->cover_image ?  $this->cover_image : null,
@@ -32,8 +31,24 @@ class PublicCompanyProfileResource extends JsonResource
             ],
             'is_available' => $this->resource['is_available'],
             'shipping_type' => $this->resource['shipping_type'],
+            'user' => UserResource::make($this->whenLoaded('user')),
             'branches' => BranchResource::collection($this->whenLoaded('branches')),
             'materials' => MaterialResource::collection($this->whenLoaded('materials'))
         ];
     }
+
+    protected function formatDay(int $day): string
+    {
+        return match($day) {
+            1 => 'Sunday',
+            2 => 'Monday',
+            3 => 'Tuesday',
+            4 => 'Wednesday',
+            5 => 'Thursday',
+            6 => 'Friday',
+            7 => 'Saturday',
+            default => 'Invalid day',
+        };
+    }
 }
+

@@ -19,8 +19,8 @@ class UpdateProfileRequest extends FormRequest
     
     public function rules()
     {
-        $userId = auth()->id();
-        $companyId = auth()->user()->ShippingCompany->id ?? null;
+        $userId = $this->getUserId();
+        $companyId = $this->getCompanyId();
 
         return [
             'first_name' => 'sometimes|string|max:255',
@@ -86,4 +86,26 @@ class UpdateProfileRequest extends FormRequest
         return trans('validation.attributes');
     }
 
+    public function isAdminRoute(): bool
+    {
+        return str()->contains($this->path(), 'api/admin/');
+    }
+    public function getUserId(): ?int
+    {
+        if ($this->isAdminRoute()) {
+            $company = \App\Models\ShippingCompany::find($this->route('companyId'));
+            return $company?->user->id;
+        }
+
+        return auth()->id();
+    }
+
+    public function getCompanyId(): ?int
+    {
+        if ($this->isAdminRoute()) {
+            return (int) $this->route('companyId');
+        }
+
+        return auth()->user()->shippingCompany->id ?? null;
+    }
 }

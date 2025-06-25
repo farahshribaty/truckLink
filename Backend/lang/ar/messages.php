@@ -49,7 +49,7 @@ return [
     'offers_fetched'            => 'تم جلب العروض بنجاح', 
     'offer_fetched'             => 'تم جلب العرض بنجاح', 
     'offer_locked'              => 'لا يمكنك تعديل أو حذف هذا العرض لأنه تمت معالجته بالفعل',
-    'offer_not_found'           => 'لم يتم العثور على العرض.',
+    'offer_not_found'           => 'العرض غير موجود أو لا يتبع لشركتك',
     'offer_creation_failed'     => 'فشل في إنشاء العرض',
     'offer_status_toggle_failed'=> 'فشل في تحديث حالة العرض',
     'offer_update_failed'       => 'فشل في تحديث حالة العرض', 

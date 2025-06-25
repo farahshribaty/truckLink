@@ -45,7 +45,7 @@ class ShipmentService
             ->first();
 
         if (!$shipment) {
-            throw new ModelNotFoundException('Shipment not found.');
+            throw new ModelNotFoundException(__('messages.shipment_not_found',['id' => $shipmentId]));
         }
 
         return $shipment;

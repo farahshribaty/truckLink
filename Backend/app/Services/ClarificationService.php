@@ -28,7 +28,7 @@ class ClarificationService
         }
         
         $clarifications = Clarification::where('shipment_request_id', $shipmentRequestId)
-        ->orderBy('created_at', 'asc')
+        ->orderBy('created_at', 'asc')->with('shippingCompany:id,company_name,company_image')
         ->get()
         ->map(function ($clarification) {
             return array_merge(
@@ -41,6 +41,7 @@ class ClarificationService
         });
 
         $replies = ClarificationReply::where('shipment_request_id', $shipmentRequestId)
+            ->with('factory:id,factory_name,factory_image')
             ->orderBy('created_at', 'asc')
             ->get()
             ->map(function ($reply) {
@@ -53,19 +54,20 @@ class ClarificationService
                 );
             });
 
-            $clarifications = collect($clarifications);
-            $replies = collect($replies);
-        
-            $timeline = $clarifications->merge($replies)->sortBy('timestamp')->values();
-        
-            return $timeline;
-        }
+        $clarifications = collect($clarifications);
+        $replies = collect($replies);
+    
+        $timeline = $clarifications->merge($replies)->sortBy('timestamp')->values();
+    
+        return $timeline;
+    }
 
-    public function submit(array $data): ClarificationReply
+    public function submit(array $data , int $factory_id): ClarificationReply
     {
         if (isset($data['image'])) {
             $data['image'] = $data['image']->store('clarifications', 'public');
         }
+        $data['factory_id'] = $factory_id;
         $data['replied_at'] = now();
         return ClarificationReply::create($data);
     }

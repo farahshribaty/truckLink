@@ -31,8 +31,8 @@ class CompanyInfoResource extends JsonResource
             'is_available' => $this->resource['is_available'],
             'shipping_type' => $this->resource['shipping_type'],
             'shipping_type_text' => ShippingType::getLabel((int)$this->resource['shipping_type']),
-            'orders_number' => $this->shipments_count,
-            'offers_number' => $this->offers_count,
+            'orders_number' => $this->orders_number,
+            'offers_number' => $this->offers_number,
             'branches' => BranchResource::collection($this->whenLoaded('branches')),
             'materials' => MaterialResource::collection($this->whenLoaded('materials')),
             'user' => UserResource::make($this->whenLoaded('user')),
@@ -41,6 +41,7 @@ class CompanyInfoResource extends JsonResource
             'verificationRequest' => VerificationRequestsResource::make($this->whenLoaded('verificationRequest')),
 
         ];
+        
     }
 
     protected function formatDay(int $day): string

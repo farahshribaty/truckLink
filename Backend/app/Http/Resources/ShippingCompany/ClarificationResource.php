@@ -15,6 +15,11 @@ class ClarificationResource extends JsonResource
             'comment' => $this->comment,
             'image' => $this->image,
             'created_at' => $this->created_at->diffForHumans(),
+            'shipping_company' => [
+                'id' => $this->shippingCompany?->id,
+                'company_name' => $this->shippingCompany?->company_name,
+                'company_image' => $this->shippingCompany?->company_image,
+            ],  
         ];
     }
 }

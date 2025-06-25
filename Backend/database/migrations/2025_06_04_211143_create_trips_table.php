@@ -18,7 +18,7 @@ return new class extends Migration
             $table->foreignId('shipping_company_id')->constrained();
             $table->foreignId('start_city_id')->constrained('cities');
             $table->foreignId('end_city_id')->constrained('cities');
-            $table->dateTime('start_time');
+            $table->dateTime('start_time')->nullable();
             $table->dateTime('end_time')->nullable();
             $table->tinyInteger('type');
             $table->tinyInteger('status')->default(0);
