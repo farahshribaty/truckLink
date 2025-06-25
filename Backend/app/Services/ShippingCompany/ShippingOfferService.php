@@ -111,7 +111,7 @@ class ShippingOfferService
 
         $query = $filter->apply($query, $companyMaterialIds, $branchCityIds);
 
-        return $query->paginate($filter->request->input('per_page', 10));
+        return $query->paginate($filter->perPage());
     }
 
     public function showRequestDetails($id)
