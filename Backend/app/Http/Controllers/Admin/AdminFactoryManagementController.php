@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Filters\FactoryFilter;
 use App\Helpers\ResponseHelper;
 use App\Filters\EmployeeFilter;
+use App\Filters\FactoryMarketplaceFilter;
 use Illuminate\Http\JsonResponse;
 use App\Filters\NotificationFilter;
 use App\Http\Requests\Admin\BlockUserRequest;
@@ -17,13 +18,14 @@ use App\Http\Requests\Admin\UpdateFactoryStatusRequest;
 use App\Http\Resources\Admin\FactoryDetailsResource;
 use App\Services\Admin\FactoriesManagementService;
 use App\Http\Resources\Admin\FactoryResource;
-use App\Http\Resources\ShippingCompany\ShipmentRequestResource;
+use App\Http\Resources\Factory\ShipmentRequestResource;
 use App\Http\Resources\ShippingCompany\ShipmentResource;
+use App\Services\Factory\ShipmentRequestService;
 use Exception;
 
 class AdminFactoryManagementController extends Controller
 {
-    public function __construct(protected FactoriesManagementService $factoriesManagementService) {}
+    public function __construct(protected FactoriesManagementService $factoriesManagementService , protected ShipmentRequestService $shipmentRequestService) {}
     
     public function blockUser(int $userId, BlockUserRequest $request): JsonResponse
     {
