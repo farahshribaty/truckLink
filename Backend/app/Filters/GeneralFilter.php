@@ -9,7 +9,7 @@ class GeneralFilter
 {
     protected Builder $builder;
     protected Request $request;
-    protected array $safeParams = ['page', 'perPage', 'sort', 'order'];
+    protected array $safeParams = ['page', 'per_page', 'sort', 'order'];
     protected array $filters = [];
 
     public function __construct(Request $request)
@@ -37,6 +37,6 @@ class GeneralFilter
 
     public function perPage(): int
     {
-        return (int) $this->request->get('perPage', 15);
+        return (int) $this->request->get('per_page', 15);
     }
 }

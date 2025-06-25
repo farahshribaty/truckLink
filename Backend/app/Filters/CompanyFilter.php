@@ -107,6 +107,6 @@ class CompanyFilter
 
     public function perPage(): int
     {
-        return (int) $this->request->query('perPage', 10);
+        return (int) $this->request->query('per_page', 10);
     }
 }

@@ -41,4 +41,9 @@ class TransferredMaterialFilter
 
         return $this;
     }
+    
+    public function perPage(): int
+    {
+        return (int)$this->request->query('per_page', 15);
+    }
 }
