@@ -51,9 +51,20 @@ class Trip extends Model
     {
         return $this->hasMany(TripCheckpoint::class ,'trip_id');
     }
+    
     public function shipments()
     {
         return $this->hasMany(Shipment::class,'trip_id');
+    }
+
+    public function startCity()
+    {
+        return $this->belongsTo(City::class, 'start_city_id');
+    }
+
+    public function endCity()
+    {
+        return $this->belongsTo(City::class, 'end_city_id');
     }
 
 }
