@@ -126,7 +126,7 @@ class ShipmentRequestController extends Controller
         if (!$result['success']) {return ResponseHelper::error($result['message'],null,['error_type' => $result['error_type']]);
         }
 
-        return ResponseHelper::success($result['message'],new ShipmentRequestResource($result['data']));
+        return ResponseHelper::success($result['message'], ShipmentRequestResource::make($result['data'])->additional(['withDetails' => true]));
     }
 
     /**
@@ -141,13 +141,9 @@ class ShipmentRequestController extends Controller
             $filter = new FactoryShipmentRequestFilter($request);
             $shipmentRequests = $this->shipmentRequestService->getAll(auth('factory')->user(), $filter);
             
-            return ResponseHelper::success('messages.shipment_requests_fetched_successfully',ShipmentRequestResource::collection($shipmentRequests));
+            return ResponseHelper::success('messages.shipment_requests_fetched_successfully',ShipmentRequestResource::collection($shipmentRequests)->resource);
         } catch (\Exception $e) {
-            return ResponseHelper::error(
-                'messages.shipment_requests_fetch_failed',
-                null,
-                ['error_type' => 'shipment_requests_fetch_failed', 'error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.shipment_requests_fetch_failed', errors: $e->getMessage());
         }
     }
 
@@ -163,10 +159,7 @@ class ShipmentRequestController extends Controller
             $filter = new FactoryMarketplaceFilter($request);
             $shipmentRequests = $this->shipmentRequestService->getMarketplace($filter);
             
-            return ResponseHelper::success(
-                'messages.marketplace_requests_fetched_successfully',
-                ShipmentRequestResource::collection($shipmentRequests)
-            );
+            return ResponseHelper::success('messages.marketplace_requests_fetched_successfully',ShipmentRequestResource::collection($shipmentRequests)->resource);
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.marketplace_requests_fetch_failed' , errors: $e->getMessage());
         }

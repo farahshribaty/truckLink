@@ -72,7 +72,7 @@ return [
   'offers_fetched'                  => 'Offers fetched successfully', 
   'offer_fetched'                   => 'Offer fetched successfully', 
   'offer_locked'                    => 'You cannot modify or delete this offer because it has already been processed',
-  'offer_not_found'                 => 'Shipping offer not found.',
+  'offer_not_found'                 => "Shipping offer not found or doesn't belong to your company",
   'offer_creation_failed'           => 'Failed to create offer',
   'offer_status_toggle_failed'      => 'Failed to update offer status', 
   'offer_update_failed'             => 'Failed to update offer', 
