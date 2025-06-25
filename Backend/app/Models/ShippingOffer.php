@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class ShippingOffer extends Model
 {
+    use HasFactory;
+    
     protected $fillable = [
         'shipment_request_id',
         'shipping_company_id',

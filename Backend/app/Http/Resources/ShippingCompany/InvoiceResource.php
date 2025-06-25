@@ -23,7 +23,7 @@ class InvoiceResource extends JsonResource
                 'shipment_id'               => $this->shipment_id,
                 'factory_id'                => $this->factory_id,
                 'amount'                    => $this->amount,
-                'amount_after_commission'   => $this->getAmountAfterCommission(),
+                'amount_after_commission'   => $this->amount_after_commission,
                 'status'                    => $this->status,
                 'status_text'               => InvoiceStatus::getLabel((int)$this->status),
                 'commission_type'           => $this->commission_type,
@@ -36,10 +36,11 @@ class InvoiceResource extends JsonResource
         }
         return [
             'amount'                    => $this->amount,
-            'amount_after_commission'   => $this->getAmountAfterCommission(),
+            'amount_after_commission'   => $this->amount_after_commission,
             'status'                    => $this->status,
             'status_text'               => InvoiceStatus::getLabel((int)$this->status),
             'commission_value'          => $this->commission_value,
+            'commission_type'           => $this->commission_type,
         ];
     } 
     protected function getAmountAfterCommission(): float

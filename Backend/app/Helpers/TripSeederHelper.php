@@ -2,13 +2,16 @@
 
 namespace App\Helpers;
 
+use App\Enums\ShipmentStatus;
 use App\Models\Factory;
 use App\Models\ShippingCompany;
 use App\Models\Trip;
 use App\Models\TripCheckpoint;
+use Database\Factories\InvoiceFactory;
 use Database\Factories\ShipmentFactory;
 use Database\Factories\ShipmentRequestFactory;
 use Database\Factories\ShipmentRequestItemFactory;
+use Database\Factories\ShippingOfferFactory;
 
 class TripSeederHelper
 {
@@ -21,7 +24,7 @@ class TripSeederHelper
             'shipping_company_id' => $company->id,
             'start_city_id' => $startCity,
             'end_city_id' => $endCity,
-            'type' => 1,
+            'type' => 1, // Partial
         ]);
 
         foreach ($checkpoints as $cityId) {
@@ -31,41 +34,23 @@ class TripSeederHelper
             ]);
         }
 
-        for ($i = 0; $i < 3; $i++) {
-            $receiverCity = $checkpoints[array_rand($checkpoints)];
-            $shipmentRequest = (new ShipmentRequestFactory())->create
-            ([
-                'factory_id' => $factory->id,
-                'receiver_city_id' => $receiverCity,
-            ]);
-            
-            (new ShipmentRequestItemFactory())->create([
-                'shipment_request_id' => $shipmentRequest->id,
-            ]);
-
-            $shipment = (new ShipmentFactory())->create
-            ([
-                'shipment_request_id' => $shipmentRequest->id,
-                'shipping_company_id' => $company->id,
-                'trip_id' => $trip->id,
-            ]);
-        }
+        self::generateShipmentsForTrip($trip, $checkpoints, $company, $factory, true);
 
         return $trip;
     }
 
-    public static function createValidFullTripWithShipments(int $startCity, int $endCity, ShippingCompany $company, Factory $factory)
+    public static function createValidFullTripWithShipments(int $endCity, ShippingCompany $company, Factory $factory)
     {
-        $trip = (new \Database\Factories\TripFactory())->create([
+        $trip = \Database\Factories\TripFactory::new()->create([
             'shipping_company_id' => $company->id,
-            'start_city_id' => $startCity,
+            'start_city_id' => $factory->mainAddress->city_id,
             'end_city_id' => $endCity,
-            'type' => 0, // door to door
+            'type' => 0, // Full (Door to Door)
         ]);
 
         TripCheckpoint::create([
             'trip_id' => $trip->id,
-            'city_id' => $startCity,
+            'city_id' => $factory->mainAddress->city_id,
         ]);
 
         TripCheckpoint::create([
@@ -73,23 +58,56 @@ class TripSeederHelper
             'city_id' => $endCity,
         ]);
 
-        for ($i = 0; $i < 3; $i++) {
+        self::generateShipmentsForTrip($trip, [$endCity], $company, $factory, false);
+
+        return $trip;
+    }
+
+    private static function generateShipmentsForTrip(
+        Trip $trip,
+        array $possibleReceiverCities,
+        ShippingCompany $company,
+        Factory $factory,
+        bool $isPartial
+    ) {
+        for ($shipmentIndex = 0; $shipmentIndex < 3; $shipmentIndex++) {
+            $receiverCity = $isPartial
+                ? $possibleReceiverCities[array_rand($possibleReceiverCities)]
+                : $possibleReceiverCities[0]; 
+
             $shipmentRequest = (new ShipmentRequestFactory())->create([
                 'factory_id' => $factory->id,
-                'receiver_city_id' => $endCity,
+                'receiver_city_id' => $receiverCity,
             ]);
 
             (new ShipmentRequestItemFactory())->create([
                 'shipment_request_id' => $shipmentRequest->id,
             ]);
 
-            (new ShipmentFactory())->create([
+            $shipment = (new ShipmentFactory())->create([
                 'shipment_request_id' => $shipmentRequest->id,
                 'shipping_company_id' => $company->id,
                 'trip_id' => $trip->id,
+                'shipment_status' => ShipmentStatus::Accepted->value,
             ]);
-        }
 
-        return $trip;
+            $invoice = (new InvoiceFactory())->create([
+                'shipment_id' => $shipment->id,
+                'factory_id' => $factory->id,
+            ]);
+
+            $offers = [];
+
+            for ($offerIndex = 0; $offerIndex < rand(2, 5); $offerIndex++) {
+                $offers[] = (new ShippingOfferFactory())->create([
+                    'shipment_request_id' => $shipmentRequest->id,
+                    'shipping_company_id' => $company->id,
+                    'status' => 0, 
+                ]);
+            }
+
+            $acceptedOffer = $offers[array_rand($offers)];
+            $acceptedOffer->update(['status' => 1]);
+        }
     }
 }
