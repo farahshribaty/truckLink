@@ -32,8 +32,8 @@ class ShipmentService
     public function getAllForShippingCompany(int $companyId ,$filter)
     {
         $shipments = Shipment::where('shipping_company_id', $companyId)
-                ->with(['shipmentRequest' , 'invoice'])
-                ->latest();
+                ->with(['shipmentRequest' , 'invoice' ,'acceptedOffer']);
+
         return $filter->apply($shipments)->paginate($filter->perPage());
     }
 

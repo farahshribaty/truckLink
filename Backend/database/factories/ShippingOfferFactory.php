@@ -7,9 +7,6 @@ use App\Models\ShipmentRequest;
 use App\Models\ShippingOffer;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
-/**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\ShippingOffer>
- */
 class ShippingOfferFactory extends Factory
 {
     protected $model = ShippingOffer::class;
@@ -35,8 +32,12 @@ class ShippingOfferFactory extends Factory
             'status' => $this->faker->numberBetween(0,2),
             'valid_until' => $isPartial ? now()->addDays(rand(1, 5)) : null,
             'notes' => $this->faker->optional()->sentence,
-            'receiver_branch_ids' => $this->faker->randomElements($branchIds, rand(1, min(3, count($branchIds)))),
-            'delivery_branch_id' => $this->faker->randomElement($branchIds),
+            'receiver_branch_ids' => count($branchIds) > 0 
+            ? $this->faker->randomElements($branchIds, rand(1, min(3, count($branchIds)))) 
+            : [],
+            'delivery_branch_id' => count($branchIds) > 0 
+                ? $this->faker->randomElement($branchIds) 
+                : null,
         ];
     }
 }

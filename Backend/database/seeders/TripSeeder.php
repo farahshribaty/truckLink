@@ -6,7 +6,8 @@ use App\Models\Factory;
 use App\Models\ShippingCompany;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\App;
-use App\Helpers\TripSeederHelper; 
+use App\Helpers\TripSeederHelper;
+use App\Models\Branch;
 
 class TripSeeder extends Seeder
 {
@@ -16,10 +17,19 @@ class TripSeeder extends Seeder
 
         $company = ShippingCompany::first();
         $factory = Factory::first();  
-        $checkpoints = [5, 7, 10, 13];
+        $checkpoints = Branch::where('shipping_company_id', $company->id)
+        ->where('is_main',true)
+        ->pluck('city_id')
+        ->toArray();
 
-        TripSeederHelper::createValidPartialTripWithShipments($checkpoints, $company, $factory);
-        TripSeederHelper::createValidFullTripWithShipments(5 , 7, $company, $factory);
+        for ($i = 0; $i < 3; $i++) {
+            TripSeederHelper::createValidPartialTripWithShipments($checkpoints, $company, $factory);
+        }
 
+        $startCity = $checkpoints[0];
+        $endCity = $checkpoints[1];
+        for ($i = 0; $i < 3; $i++) {
+            TripSeederHelper::createValidFullTripWithShipments($endCity, $company, $factory);
+        }
     }
 }

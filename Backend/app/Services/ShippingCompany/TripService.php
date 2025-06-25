@@ -3,6 +3,7 @@
 namespace App\Services\ShippingCompany;
 
 use App\Enums\TripStatus;
+use App\Filters\ShipmentsFilter;
 use App\Filters\TripFilter;
 use App\Models\City;
 use App\Models\Driver;
@@ -19,14 +20,14 @@ class TripService
 {
     public function getAll($company ,TripFilter $filter)
     {
-        $trips = Trip::where('shipping_company_id', $company->id)->with('truck','driver');
+        $trips = Trip::where('shipping_company_id', $company->id)->with('truck','driver','shippingCompany:id,company_name,company_image','startCity','endCity', 'checkpoints.city');
         return $filter->apply($trips)->paginate($filter->perPage());
     }
 
     public function getOne($company, $id)
     {
         $trip = Trip::where('shipping_company_id', $company->id)
-        ->with('checkpoints','truck','driver','shippingCompany:id,company_name,company_image','shipments')->find($id);
+        ->with('checkpoints','truck','driver','shippingCompany:id,company_name,company_image','startCity','endCity')->find($id);
         if (!$trip) throw new ModelNotFoundException(__('messages.trip_not_found'));
         return $trip;
     }
@@ -223,12 +224,12 @@ class TripService
         }
     }
 
-    public function allShipments($company , int $tripId)
+    public function allShipments($company , int $tripId , ShipmentsFilter $filter)
     {
-        return Shipment::where('shipping_company_id' , $company->id)->where('trip_id' , $tripId)
-        ->with('acceptedOffer' , 'invoice')->get();
+        $shipments = Shipment::where('shipping_company_id' , $company->id)->where('trip_id' , $tripId)
+        ->with('acceptedOffer','invoice' ,'shipmentRequest');
+
+        return $filter->apply($shipments)->paginate($filter->perPage());
+
     }
-
-
-
 }

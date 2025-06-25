@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\ShippingCompany;
 
+use App\Filters\ShipmentsFilter;
 use App\Filters\TripFilter;
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\ShippingCompany\TripRequest;
@@ -80,11 +81,12 @@ class TripController
         }
     }
 
-    public function tripShipments(int $tripId)
+    public function tripShipments(int $tripId , Request $request)
     {
         try {
+            $filters = new ShipmentsFilter($request);
             $company = auth('shipping')->user()->shippingCompany;
-            $shipments = $this->tripService->allShipments($company , $tripId);
+            $shipments = $this->tripService->allShipments($company , $tripId , $filters);
             return ResponseHelper::success('messages.trips_fetched', ShipmentResource::collection($shipments)->resource);
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.trips_fetch_failed', errors: $e->getMessage());
