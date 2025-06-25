@@ -25,7 +25,7 @@ class Clarification extends Model
 
     public function shippingCompany(): BelongsTo
     {
-        return $this->belongsTo(ShippingCompany::class, 'shippig_company_id');
+        return $this->belongsTo(ShippingCompany::class, 'shipping_company_id');
     }
 
 }

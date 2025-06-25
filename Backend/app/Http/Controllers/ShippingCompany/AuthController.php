@@ -11,7 +11,6 @@ use App\Http\Requests\ShippingCompany\RegisterRequest;
 use App\Http\Requests\ShippingCompany\ResetPasswordRequest;
 use App\Http\Requests\ShippingCompany\UpdateProfileRequest;
 use App\Http\Resources\ShippingCompany\CompanyInfoResource;
-use App\Http\Resources\ShippingCompany\PublicCompanyProfileResource;
 use App\Http\Resources\ShippingCompany\UserResource;
 use App\Services\ShippingCompany\AuthService;
 use App\Services\ShippingCompany\FileService;
@@ -69,8 +68,13 @@ class AuthController extends Controller
 
     public function updateProfile(UpdateProfileRequest $request)
     {
-        $user = $this->authService->updateProfile($request);
-        return ResponseHelper::success(data: ['user' => new UserResource($user)]);
+        try{
+            $user = auth()->guard('shipping')->user();
+            $user = $this->authService->updateProfile($request ,$user);
+            return ResponseHelper::success(data: ['user' => new UserResource($user)]);
+        }catch(Exception $e){
+            return ResponseHelper::error('messages.company_fetch_failed',errors:$e->getMessage());
+        }
     }
 
     public function makeVerifyRequest(FileRequest $request)

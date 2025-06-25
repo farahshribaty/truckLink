@@ -375,13 +375,8 @@ class ShipmentRequestService
     
     public function getMarketplace(FactoryMarketplaceFilter $filter)
     {
-        try {
             $query = ShipmentRequest::with(['factory', 'factoryAddress.city', 'receiverCity']);
-            
             return $filter->apply($query)->paginate($filter->perPage());
-        } catch (Exception $e) {
-            throw new Exception('messages.marketplace_requests_fetch_failed: ' . $e->getMessage());
-        }
     }
     
     /**

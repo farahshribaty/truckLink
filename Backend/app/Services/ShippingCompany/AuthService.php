@@ -81,9 +81,8 @@ class AuthService{
         return $company;
     }
 
-    public function updateProfile($request)
+    public function updateProfile($request , $user)
     {
-        $user = auth()->guard('shipping')->user();
         $company = $user->shippingCompany;
 
         $userData = $request->userData();
