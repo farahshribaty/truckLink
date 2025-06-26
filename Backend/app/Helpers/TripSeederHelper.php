@@ -108,6 +108,7 @@ class TripSeederHelper
 
             $acceptedOffer = $offers[array_rand($offers)];
             $acceptedOffer->update(['status' => 1]);
+            $shipmentRequest->update(['accepted_offer_id' => $acceptedOffer->id]);
         }
     }
 }
