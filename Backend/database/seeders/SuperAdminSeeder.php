@@ -21,7 +21,7 @@ class SuperAdminSeeder extends Seeder
 
         // Create a default super admin
         User::create([
-            'name' => 'Super Admin',
+            'user_name' => 'Super-Admin',
             'email' => 'admin@trucklink.com',
             'password' => Hash::make('Admin@123'), 
             'phone' => '1234567890',

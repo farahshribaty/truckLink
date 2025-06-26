@@ -31,18 +31,11 @@ class ShippingOffer extends Model
 
     ];
 
-    /**
-     * Get the shipment request this offer is for.
-     * This is the correct relationship name that your services are trying to access.
-     */
     public function shipmentRequest()
     {
         return $this->belongsTo(ShipmentRequest::class);
     }
-
-    /**
-     * Alias for shipmentRequest() for backward compatibility
-     */
+    
     public function shippingRequest()
     {
         return $this->shipmentRequest();
@@ -63,35 +56,34 @@ class ShippingOffer extends Model
         return Branch::whereIn('id', $this->receiver_branch_ids ?? [])->get();
     }
     
-    /**
-     * Check if this offer is pending.
-     */
     public function isPending()
     {
         return $this->status === 0; // RequestStatus::Pending->value
     }
 
-    /**
-     * Check if this offer is accepted.
-     */
     public function isAccepted()
     {
         return $this->status === 1; // RequestStatus::Accepted->value
     }
 
-    /**
-     * Check if this offer is rejected.
-     */
     public function isRejected()
     {
         return $this->status === 2; // RequestStatus::Rejected->value
     }
 
-    /**
-     * Check if this offer is expired.
-     */
     public function isExpired()
     {
         return $this->valid_until && now()->gt($this->valid_until);
+    }
+
+    protected static function booted()
+    {
+        static::created(function ($offer) {
+            $offer->shipmentRequest()->increment('offers_count');
+        });
+
+        static::deleted(function ($offer) {
+            $offer->shipmentRequest()->decrement('offers_count');
+        });
     }
 }
