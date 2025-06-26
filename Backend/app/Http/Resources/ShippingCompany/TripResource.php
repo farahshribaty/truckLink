@@ -35,13 +35,11 @@ class TripResource extends JsonResource
             'checkpoints' => CheckpointsResource::collection($this->checkpoints->load('city', 'trip.shipments.shipmentRequest.factoryAddress.city')),
             'created_at' => $this->created_at?->format('Y-m-d H:i:s'),
             'updated_at' => $this->updated_at?->format('Y-m-d H:i:s'),
-            'totals' => [
-                'totalVolume' => $this->shipments->sum('total_volume'),
-                'totalWeight' => $this->shipments->sum('total_weight'),
-                'totalPrice' => $this->shipments->pluck('invoice')->sum('amount'),
-                'commission' => $this->shipments->pluck('invoice')->sum('commission_value'),
-                'finalPrice' => round($this->shipments->pluck('invoice')->sum('amount_after_commission') ,2),
-            ],
+            'totalVolume' => $this->shipments->sum('total_volume'),
+            'totalWeight' => $this->shipments->sum('total_weight'),
+            'totalPrice' => $this->shipments->pluck('invoice')->sum('amount'),
+            'commission' => $this->shipments->pluck('invoice')->sum('commission_value'),
+            'finalPrice' => round($this->shipments->pluck('invoice')->sum('amount_after_commission') ,2),
         ];
     }
 }

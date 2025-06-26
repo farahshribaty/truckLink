@@ -7,7 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Filters\FactoryFilter;
 use App\Helpers\ResponseHelper;
 use App\Filters\EmployeeFilter;
-use App\Filters\FactoryMarketplaceFilter;
+use App\Filters\FactoryShipmentRequestFilter;
 use Illuminate\Http\JsonResponse;
 use App\Filters\NotificationFilter;
 use App\Http\Requests\Admin\BlockUserRequest;
@@ -82,10 +82,11 @@ class AdminFactoryManagementController extends Controller
         }
     }
 
-    public function getFactoryRequests(int $factoryId)
+    public function getFactoryRequests(int $factoryId , Request $request)
     {
         try{
-            $requests = $this->factoriesManagementService->allShipmentRequests($factoryId);        
+            $filters = new FactoryShipmentRequestFilter($request);
+            $requests = $this->factoriesManagementService->allShipmentRequests($factoryId , $filters);        
             return ResponseHelper::success('messages.shipment_requests_fetched_successfully', ShipmentRequestResource::collection($requests));
         }catch(Exception $e){
             return ResponseHelper::error('messages.shipment_requests_fetch_failed ', $e->getMessage());

@@ -75,9 +75,15 @@ class ShipmentRequestResource extends JsonResource
                     'user_phone' => $this->factory?->user?->phone,
                 ],
             'factory_address' => (new FactoryAddressResource($this->factoryAddress)),
-            'receiver_city_id' => $this->receiver_city_id,
+            
+            'receiver_name' => $this->receiver_name,
+            'receiver_phone' => $this->receiver_phone,
+            'receiver_national_id' => $this->receiver_national_id,
+            'receiver_address' => $this->receiver_address,
+            'receiver_city' => new CityResource($this->whenLoaded('receiverCity')),
             'receiver_latitude' => $this->receiver_latitude,
             'receiver_longitude' => $this->receiver_longitude,
+
             'offers_count' => $this->offers_count,
             'created_at' => $this->created_at?->format('Y-m-d H:m:s'),
         ];

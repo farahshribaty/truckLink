@@ -89,12 +89,12 @@ Route::prefix('admin/auth')->group(function () {
         Route::get('/check', [AdminAuthController::class, 'checkAuth']);
         
         // Super admin management (only for super admins) --//impotent maybe I will delete this section
-        Route::middleware('super.admin')->group(function () {
-            Route::post('/create', [AdminAuthController::class, 'createAdmin']);
-            Route::get('/admins', [AdminAuthController::class, 'getAllAdmins']);
-            Route::post('/admins/{adminId}/status', [AdminAuthController::class, 'toggleAdminStatus']);
-            Route::delete('/admins/{adminId}', [AdminAuthController::class, 'deleteAdmin']);
-        });
+        // Route::middleware('super.admin')->group(function () {
+        Route::post('/create', [AdminAuthController::class, 'createAdmin']);
+        Route::post('/update/{adminId}', [AdminAuthController::class, 'updateAdmin'])->name('admin.update');
+        Route::get('/admins', [AdminAuthController::class, 'getAllAdmins']);
+        Route::delete('/admins/{adminId}', [AdminAuthController::class, 'deleteAdmin']);
+        // });
     });
 });
 
