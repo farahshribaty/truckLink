@@ -37,8 +37,9 @@ class TripResource extends JsonResource
             'updated_at' => $this->updated_at?->format('Y-m-d H:i:s'),
             'totalVolume' => $this->shipments->sum('total_volume'),
             'totalWeight' => $this->shipments->sum('total_weight'),
-            'totalPrice' => $this->shipments->pluck('invoice')->sum('amount'),
-            'commission' => $this->shipments->pluck('invoice')->sum('commission_value'),
+            'totalOrders' => $this->shipments->count(),
+            'totalPrice' => round($this->shipments->pluck('invoice')->sum('amount') ,2),
+            'commission' => round($this->shipments->pluck('invoice')->sum('commission_value') , 2),
             'finalPrice' => round($this->shipments->pluck('invoice')->sum('amount_after_commission') ,2),
         ];
     }

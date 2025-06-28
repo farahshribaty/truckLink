@@ -40,6 +40,10 @@ class ShipmentRequestResource extends JsonResource
     
                 'customs_document_url' => $this->customs_document_url,
                 'items' => ShipmentRequestItemResource::collection($this->whenLoaded('items')),
+                'accepted_offer_id' => $this->accepted_offer_id,
+                'order_id' => $this->shipment->id,
+                'totalWeight' => round($this->items->sum('weight') ,2),
+                'totalVolume' => round($this->items->sum('volume') ,2),
                 'created_at' => $this->created_at?->format('Y-m-d H:m:s'),
     
             ];
@@ -76,6 +80,8 @@ class ShipmentRequestResource extends JsonResource
             'receiver_latitude' => $this->receiver_latitude,
             'receiver_longitude' => $this->receiver_longitude,
             'offers_count' => $this->offers_count,
+            'totalWeight' => round($this->items->sum('weight') ,2),
+            'totalVolume' => round($this->items->sum('volume') ,2),
             'created_at' => $this->created_at?->format('Y-m-d H:m:s'),
         ];
         
