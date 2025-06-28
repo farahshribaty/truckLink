@@ -16,7 +16,8 @@ class ClarificationReplyController extends Controller
     public function submitClarificationReply(ClarificationReplyRequest $request)
     {
         try {
-            $reply = $this->service->submit($request->validated());
+            $factory_id = auth('factory')->user()->factory->id;
+            $reply = $this->service->submit($request->validated() , $factory_id);
             return ResponseHelper::success('messages.clarification_reply_sent',new ClarificationReplyResource($reply));
 
         } catch (\Exception $e) {

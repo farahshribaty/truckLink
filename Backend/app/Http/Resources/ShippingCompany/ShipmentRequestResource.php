@@ -43,7 +43,7 @@ class ShipmentRequestResource extends JsonResource
     
                 'customs_document_url' => $this->customs_document_url,
                 'items' => ShipmentRequestItemResource::collection($this->whenLoaded('items')),
-                'created_at' => $this->created_at?->diffForHumans(),
+                'created_at' => $this->created_at?->format('Y-m-d H:m:s'),
     
             ];
             if(!is_null($this->currentCompanyOffer)){
@@ -68,11 +68,24 @@ class ShipmentRequestResource extends JsonResource
             'materials' => $this->items->pluck('category')->flatten()->pluck('name')->unique()->values(),
             'from' => (new CityResource($this->factoryAddress->city))->getLocalizedName(),
             'to' =>  (new CityResource($this->receiverCity))->getLocalizedName(),
-            'receiver_city_id' => $this->receiver_city_id,
+            'factory' => [
+                    'id' => $this->factory?->id,
+                    'name' => $this->factory?->factory_name,
+                    'user_name' => $this->factory?->user?->first_name . ' ' . $this->factory?->user?->last_name,
+                    'user_phone' => $this->factory?->user?->phone,
+                ],
+            'factory_address' => (new FactoryAddressResource($this->factoryAddress)),
+            
+            'receiver_name' => $this->receiver_name,
+            'receiver_phone' => $this->receiver_phone,
+            'receiver_national_id' => $this->receiver_national_id,
+            'receiver_address' => $this->receiver_address,
+            'receiver_city' => new CityResource($this->whenLoaded('receiverCity')),
             'receiver_latitude' => $this->receiver_latitude,
             'receiver_longitude' => $this->receiver_longitude,
-            'factory_address' => (new FactoryAddressResource($this->factoryAddress)),
+
             'offers_count' => $this->offers_count,
+            'created_at' => $this->created_at?->format('Y-m-d H:m:s'),
         ];
         
     }

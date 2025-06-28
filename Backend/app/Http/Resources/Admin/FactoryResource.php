@@ -41,15 +41,15 @@ class FactoryResource extends JsonResource
     }
     public function getVerificationMessage(): string
     {
-        $isActivated = $this->active_status;
-        $user = $this->user;
-        $isVerified = $user->account_status === AccountStatus::VERIFIED->value;
+        $isVerified = $this->user->account_status === AccountStatus::VERIFIED->value;
+        $isActivated = $this->user->account_status === AccountStatus::ACTIVE->value;
 
         return __(
             match (true) {
-                $isActivated && $isVerified => 'messages.factory_and_account_verified',
-                $user->files->isEmpty() => 'messages.upload_commercial_record_required',
-                default => 'messages.commercial_record_under_review',
+                $isVerified => 'messages.factory_and_account_verified',
+                $this->user->files->isEmpty() => 'messages.upload_commercial_record_required',
+                $isActivated => 'messages.commercial_record_under_review',
+                default => __('messages.account_status_' . strtoupper(AccountStatus::getLabel($this->user->account_status))),
             }
         );
     }

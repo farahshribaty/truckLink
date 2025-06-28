@@ -31,21 +31,22 @@ class ShippingOfferController extends Controller
             $companyId = auth()->user()->shippingCompany->id;
 
             $offers = $this->service->getOffersForCompany($companyId, $filters);
-
-            return ResponseHelper::success('messages.success', ShippingOfferResource::collection($offers)->resource);
+            $offers->getCollection()->transform(function ($item) {
+                return (new ShippingOfferResource($item))->additional(['withDetails' => true]);
+            });
+            
+            return ResponseHelper::success('messages.success', $offers);
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.default_error' , $e->getMessage());
         }
     }
 
-    public function show($id)
+    public function show(int $offerId)
     {
         try {
-            $shippingOffer = ShippingOffer::find($id);
-            if (!$shippingOffer) {
-                return ResponseHelper::error('messages.offer_not_found', errors: 'Shipping offer not found.');
-            }
-            return ResponseHelper::success('messages.success', ShippingOfferResource::make($shippingOffer)->withDetails(true));
+            $companyId = auth()->user()->shippingCompany->id;
+            $offer = $this->service->getOneOffer($companyId, $offerId);
+            return ResponseHelper::success('messages.success', ShippingOfferResource::make($offer)->additional(['withDetails' => true]));
             
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.default_error', errors: $e->getMessage());

@@ -45,16 +45,6 @@ class ShippingCompany extends Model
         'is_available' => 'boolean'
     ];
     /**
-     * The accessors to append to the model's array form.
-     *
-     * @var array<int, string>
-     */
-    protected $appends = [
-        'company_profile',
-        'image_url',
-    ];
-
-    /**
      * Get the user that owns the shipping company.
      */
     public function user(): BelongsTo

@@ -102,9 +102,10 @@ Route::prefix('shipping-company')->group(function () {
             Route::post('/', [TripController::class, 'store']);
             Route::post('/{tripId}', [TripController::class, 'update'])->name('trip.update');
             Route::post('/{tripId}/{status}', [TripController::class, 'changeStatus']);
+            Route::get('shipments/{tripId}', [TripController::class, 'tripShipments']);
         });
     });
-
+    
     Route::middleware('auth:api,shipping,factory')->group(function () { 
         Route::get('public-profile/{id}', [AuthController::class, 'publicProfile']);
         

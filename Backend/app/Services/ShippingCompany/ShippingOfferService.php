@@ -25,6 +25,16 @@ class ShippingOfferService
         return $filter->apply($query)->paginate($filter->perPage());
     }
 
+    public function getOneOffer(int $companyId , int $offerId)
+    {
+        $shippingOffer = ShippingOffer::where('shipping_company_id' , $companyId)
+        ->with('shipmentRequest' , 'shippingCompany.branches')->find($offerId);
+        if (!$shippingOffer) {
+            throw new ModelNotFoundException(__('messages.offer_not_found'));
+        }
+        return $shippingOffer;
+    }
+
     public function create(array $data , $companyID): ShippingOffer
     {
         $offer = ShippingOffer::where([
@@ -101,7 +111,7 @@ class ShippingOfferService
 
         $query = $filter->apply($query, $companyMaterialIds, $branchCityIds);
 
-        return $query->paginate($filter->request->input('per_page', 10));
+        return $query->paginate($filter->perPage());
     }
 
     public function showRequestDetails($id)

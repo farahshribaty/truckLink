@@ -59,10 +59,13 @@ class ShippingCompanySeeder extends Seeder
                 'is_available' => true,
             ]);
 
-            Branch::factory()->create([
-                'shipping_company_id' => $company->id,
-                'city_id' => Arr::random($cityIds),
-            ]);
+            for ($j = 1; $j <= 5; $j++) {
+                Branch::factory()->create([
+                    'shipping_company_id' => $company->id,
+                    'city_id' => Arr::random($cityIds),
+                    'is_main' => true
+                ]);
+            }
 
             $company->materials()->sync(
                 collect($materialIds)->random(rand(1, min(3, count($materialIds))))

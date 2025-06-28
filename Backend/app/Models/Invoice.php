@@ -3,10 +3,13 @@
 namespace App\Models;
 
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Invoice extends Model
 {
+    use HasFactory ;
+
     protected $fillable = [
         'shipment_id',
         'factory_id',
@@ -21,7 +24,10 @@ class Invoice extends Model
 
     protected $casts = [
         'amount' => 'float',
+        'commission_value' =>  'float'
     ];
+
+    protected $appends = ['amount_after_commission'];
 
     public function shipment()
     {
@@ -38,6 +44,22 @@ class Invoice extends Model
         return $this->commission_type === 'percentage'
             ? ($this->amount * $this->commission_value / 100)
             : $this->commission_value;
+    }
+
+    public function getAmountAfterCommissionAttribute(): float
+    {
+        $amount = (float) $this->amount;
+        $commission = (float) $this->commission_value;
+
+        if ($this->commission_type === 'percentage') {
+            return round($amount - ($amount * $commission / 100), 2);
+        }
+
+        if ($this->commission_type === 'fixed') {
+            return round($amount - $commission, 2);
+        }
+
+        return round($amount, 2);
     }
 
     protected static function booted() : void

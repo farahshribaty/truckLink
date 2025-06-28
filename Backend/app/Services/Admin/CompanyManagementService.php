@@ -12,8 +12,10 @@ use App\Models\ShippingCompanyFile;
 use App\Models\VerificationRequest;
 use App\Services\ShippingCompany\FileService;
 use App\Traits\HasFiles;
+use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class CompanyManagementService
 {
@@ -89,11 +91,51 @@ class CompanyManagementService
 
     public function companyDetails(int $companyId)
     {
-        $company = ShippingCompany::where('id' , $companyId)->with('user','files','branches','materials','verificationRequest','shipments','offers')->first();
+        $company = ShippingCompany::where('id' , $companyId)->with('user','files','branches','materials','verificationRequest')
+        ->withCount(['shipments as orders_number', 'offers as offers_number'])->first();
         if(!$company)
         {
             throw new ModelNotFoundException(__('messages.factoy_not_found'));
         }
         return $company;
+    }
+
+    public function updateProfile(int $companyId , $request): ShippingCompany
+    {
+        DB::beginTransaction();
+        try {
+            $company = ShippingCompany::with(['user', 'materials'])->findOrFail($companyId);
+            $userData = $request->userData();
+            if (!empty($userData)) {
+                if (isset($userData['password'])) {
+                    $userData['password'] = Hash::make($userData['password']);
+                }
+                $company->user->update($userData);
+            }
+            $companyData = $request->companyData();
+
+            if ($request->hasFile('company_image')) {
+                $companyData['company_image'] = $request->file('company_image')->store('companies', 'public');
+            }
+            if ($request->hasFile('cover_image')) {
+                $companyData['cover_image'] = $request->file('cover_image')->store('companies', 'public');
+            }
+
+            if (!empty($companyData)) {
+                $company->update($companyData);
+            }
+            $materials = $request->companyMaterial();
+            if (!empty($materials)) {
+                $company->materials()->sync($materials);
+            }
+
+            DB::commit();
+            return $company->load(['branches','materials','user','verificationRequest'])->loadCount([
+                'shipments as orders_number','offers as offers_number']);
+
+        } catch (Exception $e) {
+            DB::rollBack();
+            throw $e;
+        }
     }
 }

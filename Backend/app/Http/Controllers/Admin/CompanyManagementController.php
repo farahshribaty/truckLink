@@ -5,21 +5,26 @@ namespace App\Http\Controllers\Admin;
 use App\Filters\CompanyFilter;
 use App\Filters\GeneralFilter;
 use App\Filters\OfferFilter;
+use App\Filters\ShipmentRequestFilter;
+use App\Filters\ShipmentsFilter;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ShippingCompany\UpdateProfileRequest;
 use App\Http\Resources\Admin\CompanyResource;
 use App\Http\Resources\Admin\VerificationRequestsResource;
 use App\Http\Resources\ShippingCompany\CompanyInfoResource;
-use App\Http\Resources\ShippingCompany\PublicCompanyProfileResource;
+use App\Http\Resources\ShippingCompany\ShipmentResource;
 use App\Http\Resources\ShippingCompany\ShippingOfferResource;
+use App\Models\ShippingOffer;
 use App\Services\Admin\CompanyManagementService;
+use App\Services\ShippingCompany\ShipmentService;
 use App\Services\ShippingCompany\ShippingOfferService;
 use Exception;
 use Illuminate\Http\Request;
 
 class CompanyManagementController extends Controller
 {
-    public function __construct(protected CompanyManagementService $service , protected ShippingOfferService $offerService) {}
+    public function __construct(protected CompanyManagementService $service , protected ShippingOfferService $offerService , protected ShipmentService $shipmentService) {}
 
     public function verificationsRequests(Request $request)
     {
@@ -77,18 +82,65 @@ class CompanyManagementController extends Controller
     {
         try {
             $company = $this->service->companyDetails($companyId);
-            return ResponseHelper::success('messages.companies_fetched' , PublicCompanyProfileResource::make($company));
+            return ResponseHelper::success('messages.companies_fetched' , CompanyInfoResource::make($company));
         } catch (\Throwable $e) {
             return ResponseHelper::error('messages.companies_fetched', errors: $e->getMessage());
         }
     }
 
-    public function getAllOffers(Request $request ,int $companyId)
+    public function updateCompanyProfile(int $companyId ,UpdateProfileRequest $request)
+    {
+        try {
+            $company = $this->service->updateProfile($companyId , $request);
+            return ResponseHelper::success('messages.companies_fetched' , CompanyInfoResource::make($company));
+        } catch (Exception $e) {
+            return ResponseHelper::error('messages.companies_fetched', errors: $e->getMessage());
+        }
+
+    }
+
+    public function getCompanyOffers(Request $request ,int $companyId)
     {
         try{
             $filters = new OfferFilter($request);
             $offers = $this->offerService->getOffersForCompany($companyId , $filters);
-            return ResponseHelper::success('messages.success', ShippingOfferResource::collection($offers)->resource);
+            $offers->getCollection()->transform(function ($item) {
+                return (new ShippingOfferResource($item))->additional(['withDetails' => true]);
+            });
+            
+            return ResponseHelper::success('messages.success', $offers);
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.default_error' , $e->getMessage());
+        }
+    }
+
+    public function getCompanyOffer(int $companyId ,int $offerId)
+    {
+        try {
+            $shippingOffer = $this->offerService->getOneOffer($companyId , $offerId);
+            return ResponseHelper::success('messages.success', ShippingOfferResource::make($shippingOffer)->additional(['withDetails' => true]));
+            
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.default_error', errors: $e->getMessage());
+        }
+    }
+
+    public function getCompanyShipments(Request $request ,int $companyId)
+    {
+        try{
+            $filters = new ShipmentsFilter($request);
+            $shipments = $this->shipmentService->getAllForShippingCompany($companyId , $filters);            
+            return ResponseHelper::success('messages.success', ShipmentResource::collection($shipments)->resource);
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.default_error' , $e->getMessage());
+        }
+    }
+
+    public function getCompanyShipment(int $companyId , int $shipmentId)
+    {
+        try{
+            $shipments = $this->shipmentService->getOneForShippingCompany($shipmentId , $companyId);            
+            return ResponseHelper::success('messages.success', ShipmentResource::make($shipments)->withDetails(true));
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.default_error' , $e->getMessage());
         }

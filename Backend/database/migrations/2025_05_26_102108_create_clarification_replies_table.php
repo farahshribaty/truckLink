@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('clarification_replies', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('factory_id')->constrained()->cascadeOnDelete();
             $table->foreignId('shipment_request_id')->constrained()->cascadeOnDelete();
             $table->text('reply'); 
             $table->string('image')->nullable();
