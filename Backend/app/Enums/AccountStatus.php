@@ -17,7 +17,7 @@ enum AccountStatus: int
     public function label(): string
     {
         return match($this) {
-            self::PENDING => 'Pending Approval',
+            self::PENDING => 'Pending',
             self::ACTIVE => 'Active',
             self::VERIFIED => 'Verified',
             self::BLOCKED => 'Blocked',

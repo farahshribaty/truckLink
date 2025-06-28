@@ -89,6 +89,6 @@ class FactoryMarketplaceFilter
 
     public function perPage(): int
     {
-        return (int) $this->request->query('perPage', 15);
+        return (int) $this->request->query('per_page', 15);
     }
 }

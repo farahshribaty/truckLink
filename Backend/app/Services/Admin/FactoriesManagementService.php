@@ -18,6 +18,8 @@ use Exception;
 use App\Enums\AccountStatus;
 use Illuminate\Support\Str;
 use App\Enums\FileType;
+use App\Filters\FactoryShipmentRequestFilter;
+use App\Filters\ShipmentRequestFilter;
 use App\Models\Shipment;
 use App\Models\ShipmentRequest;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -112,7 +114,7 @@ class FactoriesManagementService
 
     public function getAllFactories(FactoryFilter $filter)
     {
-        $factories = Factory::with(['files','mainAddress.city'])->withCount(['shipments', 'shipmentRequests']);
+        $factories = Factory::with(['user','files','mainAddress.city'])->withCount(['shipments', 'shipmentRequests']);
         return $filter->apply($factories)->paginate($filter->perPage());
     }
 
@@ -136,9 +138,10 @@ class FactoriesManagementService
         return $factory;
     }
 
-    public function allShipmentRequests(int $factoryId)
+    public function allShipmentRequests(int $factoryId , FactoryShipmentRequestFilter $filter)
     {
-        return ShipmentRequest::where('factory_id', $factoryId)->get();
+        $shipmentRequsts = ShipmentRequest::where('factory_id', $factoryId);
+        return $filter->apply($shipmentRequsts)->paginate($filter->perPage());
     }
     
     public function allShipments(int $factoryId)
