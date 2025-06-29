@@ -18,7 +18,7 @@ class ShippingOfferFactory extends Factory
         $branchIds = $shippingCompany?->branches->pluck('id')->toArray() ?? [];
         
         $shipmentRequest = ShipmentRequest::inRandomOrder()->first();
-        $isPartial = $shipmentRequest?->shipping_type === ShippingType::Partial->value;
+        $isPartial = $shipmentRequest?->shipping_type === ShippingType::PARTIAL->value;
         if ($isPartial) {
             logger("✅ Partial offer - will have valid_until");
         } else {

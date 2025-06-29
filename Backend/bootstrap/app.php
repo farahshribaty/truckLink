@@ -18,6 +18,7 @@ return Application::configure()
             // 'super.admin' => \App\Http\Middleware\SuperAdmin::class,
             'role.guard' => \App\Http\Middleware\EnsureUserIsAuthorized::class,
             'smart.auth' => \App\Http\Middleware\SmartAuth::class,
+            'verify.trip' => \App\Http\Middleware\VerifyTripAccess::class,
 
         ]);
     })

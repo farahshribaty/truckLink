@@ -4,15 +4,15 @@ namespace App\Enums;
 
 enum ShippingType: int 
 {
-    case Full = 0;
-    case Partial = 1;
+    case DOOR_TO_DOOR = 0;
+    case PARTIAL = 1;
     case Both = 2;
 
     public function label(): string
     {
         return match($this) {
-            self::Full => 'Door to door',
-            self::Partial => 'Partial',
+            self::DOOR_TO_DOOR => 'Door to door',
+            self::PARTIAL => 'Partial',
             self::Both => 'Door to door and Partial', 
         };
     }
