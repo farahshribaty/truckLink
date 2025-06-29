@@ -62,8 +62,9 @@ class AdminAuthController extends Controller
     public function createAdmin(AdminRequest $request)
     {
         try{
-            $admin = $this->adminAuthService->createAdmin($request->validated());
-            return ResponseHelper::success('messages.super_admin_created' , AdminResource::make($admin));
+            $admin = auth()->user();
+            $newAdmin = $this->adminAuthService->createAdmin($admin ,$request->validated());
+            return ResponseHelper::success('messages.super_admin_created' , AdminResource::make($newAdmin));
         }catch(Exception $e){
             return ResponseHelper::error('messages.super_admin_creation_failed' , errors: $e->getMessage());
         }
@@ -72,8 +73,9 @@ class AdminAuthController extends Controller
     public function updateAdmin(AdminRequest $request, int $adminId)
     {
         try {
-            $admin = $this->adminAuthService->updateAdmin($adminId, $request->validated());
-            return ResponseHelper::success('messages.admin_updated' , AdminResource::make($admin));
+            $admin = auth()->user();
+            $newAdmin = $this->adminAuthService->updateAdmin($admin ,$adminId, $request->validated());
+            return ResponseHelper::success('messages.admin_updated' , AdminResource::make($newAdmin));
         }catch(Exception $e){
             return ResponseHelper::error('messages.admin_updating_failed' , errors: $e->getMessage());
         }
@@ -82,7 +84,8 @@ class AdminAuthController extends Controller
     public function deleteAdmin(int $adminId)
     {
         try {
-            $this->adminAuthService->deleteAdmin($adminId);
+            $admin = auth()->user();
+            $this->adminAuthService->deleteAdmin($admin ,$adminId);
             return ResponseHelper::success('messages.admin_deleted');
         }catch(Exception $e){
             return ResponseHelper::error('messages.admin_deletion_failed' , errors: $e->getMessage());
