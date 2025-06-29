@@ -17,10 +17,10 @@ enum ShipmentStatus : int
     {
         return match ($this) {
             self::PENDING => 'pending',
-            self::ASSIGNED_TO_TRIP => 'assigned_to_trip',
-            self::ON_THE_WAY => 'on_the_way',
-            self::REACHED_DESTINATION => 'reached_destination',
-            self::READY_TO_DELIVER => 'ready_to_deliver',
+            self::ASSIGNED_TO_TRIP => 'assigned to trip',
+            self::ON_THE_WAY => 'on the way',
+            self::REACHED_DESTINATION => 'reached destination',
+            self::READY_TO_DELIVER => 'ready to deliver',
             self::DELIVERED => 'delivered',
             self::CANCELLED => 'cancelled',
             self::SUSPENDED => 'suspended',
