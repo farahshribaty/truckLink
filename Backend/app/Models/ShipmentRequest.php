@@ -241,7 +241,7 @@ class ShipmentRequest extends Model
      */
     public function isPartial()
     {
-        return $this->shipping_type === ShippingType::Partial->value;
+        return $this->shipping_type === ShippingType::PARTIAL->value;
     }
 
     /**
@@ -251,7 +251,7 @@ class ShipmentRequest extends Model
      */
     public function isFull()
     {
-        return $this->shipping_type === ShippingType::Full->value;
+        return $this->shipping_type === ShippingType::DOOR_TO_DOOR->value;
     }
 
     /**

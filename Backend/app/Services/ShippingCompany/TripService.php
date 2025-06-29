@@ -2,6 +2,7 @@
 
 namespace App\Services\ShippingCompany;
 
+use App\Enums\ShipmentStatus;
 use App\Enums\TripStatus;
 use App\Filters\ShipmentsFilter;
 use App\Filters\TripFilter;
@@ -40,7 +41,7 @@ class TripService
             $data['start_city_id'] = $checkpoints->first();
             $data['end_city_id'] = $checkpoints->last();
             $data['shipping_company_id'] = $company->id;
-
+            
             $trip = Trip::create($data);
             Truck::where('id' , $data['truck_id'])->update(['is_available' => false]);
             Driver::where('id' , $data['driver_id'])->update(['is_available' => false]);
@@ -67,9 +68,15 @@ class TripService
                         'shipments' => __('messages.shipment_already_assigned'),
                     ]);
                 }
-                $shipment->update(['trip_id' => $trip->id]);
+                $shipment->update([
+                    'trip_id' => $trip->id,
+                    'shipment_status' => ShipmentStatus::ASSIGNED_TO_TRIP
+                ]);
             }
 
+            $trip->trip_code = 'TR' . str_pad($trip->id, 9, '0', STR_PAD_LEFT);
+            $trip->save();
+            
             return $trip;
         });
     }
