@@ -89,8 +89,8 @@ class UpdateShipmentRequestRequest extends FormRequest
                 'sometimes',
                 'integer',
                 Rule::in([
-                    ShippingType::Full->value,
-                    ShippingType::Partial->value,
+                    ShippingType::DOOR_TO_DOOR->value,
+                    ShippingType::PARTIAL->value,
                     ShippingType::Both->value
                 ])
             ],
