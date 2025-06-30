@@ -13,6 +13,7 @@ use App\Http\Controllers\ShippingCompany\ShippingOfferController;
 use App\Http\Controllers\ShippingCompany\TripController;
 use App\Http\Controllers\ShippingCompany\TruckController;
 use App\Http\Controllers\TransferredMaterialController;
+use App\Http\Controllers\WhatsappController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('shipping-company')->group(function () {
@@ -111,5 +112,13 @@ Route::prefix('shipping-company')->group(function () {
         
         
     });
+
+    Route::post('/send-whatsapp', [WhatsappController::class, 'send']);
+    Route::post('/send-whatsapp/group', [WhatsappController::class, 'sendGroup']);
+    Route::post('/send-whatsapp/create-instance', [WhatsappController::class, 'createInstance']);
+    Route::get('/send-whatsapp/QR', [WhatsappController::class, 'getQr']);
+    Route::get('/send-whatsapp/check-status', [WhatsappController::class, 'checkStatus']);
+
+
 
 }); 
