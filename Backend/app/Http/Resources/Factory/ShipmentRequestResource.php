@@ -22,14 +22,6 @@ class ShipmentRequestResource extends JsonResource
                 'status' => $this->status,
                 'status_text' => ShipmentRequestEnum::getLabel($this->status),
     
-                'receiver_name' => $this->receiver_name,
-                'receiver_phone' => $this->receiver_phone,
-                'receiver_national_id' => $this->receiver_national_id,
-                'receiver_address' => $this->receiver_address,
-                'receiver_city' => new CityResource($this->whenLoaded('receiverCity')),
-                'receiver_latitude' => $this->receiver_latitude,
-                'receiver_longitude' => $this->receiver_longitude,
-    
                 'factory' => [
                     'id' => $this->factory?->id,
                     'name' => $this->factory?->factory_name,
@@ -37,11 +29,20 @@ class ShipmentRequestResource extends JsonResource
                     'user_phone' => $this->factory?->user?->phone,
                 ],
                 'factory_address' => new FactoryAddressResource($this->factoryAddress),
-    
+                
+                'receiver_name' => $this->receiver_name,
+                'receiver_phone' => $this->receiver_phone,
+                'receiver_national_id' => $this->receiver_national_id,
+                'receiver_address' => $this->receiver_address,
+                'receiver_city' => new CityResource($this->whenLoaded('receiverCity')),
+                'receiver_latitude' => $this->receiver_latitude,
+                'receiver_longitude' => $this->receiver_longitude,
+
+                'offers_count' => $this->offers_count,
                 'customs_document_url' => $this->customs_document_url,
                 'items' => ShipmentRequestItemResource::collection($this->whenLoaded('items')),
                 'accepted_offer_id' => $this->accepted_offer_id,
-                'order_id' => $this->shipment->id,
+                'order_id' => $this->shipment?->id,
                 'totalWeight' => round($this->items->sum('weight') ,2),
                 'totalVolume' => round($this->items->sum('volume') ,2),
                 'created_at' => $this->created_at?->format('Y-m-d H:m:s'),

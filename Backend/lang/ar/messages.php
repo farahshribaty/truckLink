@@ -139,6 +139,7 @@ return [
     'trip_type_partial'                => 'رحلة جزئية',
     'trip_checkpoint_invalid'          => 'تم تقديم بيانات غير صالحة للتشيك بوينت.',
     'trip_status_pending'              => 'قيد الانتظار',
+    'trip_status_arrived_to_checkpoint'=> 'تم الوصول الى نقطة توقف',
     'trip_status_on_the_way'           => 'في الطريق',
     'trip_status_finished'             => 'مكتملة',
     'trip_status_cancelled'            => 'ملغاة',
