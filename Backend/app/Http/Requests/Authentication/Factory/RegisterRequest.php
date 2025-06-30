@@ -32,7 +32,7 @@ class RegisterRequest extends FormRequest
             'phone' => ['required', 'string', 'regex:/^(09|\+?963)[0-9]{8}$/', 'unique:factory_users,phone'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:factory_users,email'],
             'factory_name' => ['required', 'string', 'max:255'],
-            'factory_image' => 'required|image|max:2048',
+            'factory_image' => 'nullable|image|max:2048',
             'commercial_record' => ['sometimes', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ];
     }
