@@ -28,7 +28,7 @@ class ShipmentResource extends JsonResource
             'total_volume' => $this->total_volume ?? 0,
             'payment_status' => $this->payment_status,
             'shipment_status' => $this->shipment_status,
-            'shipment_status_text' => ShipmentStatus::getLabel((int)$this->shipment_status),
+            'shipment_status_text' => ShipmentStatus::getLabel($this->shipment_status->value),
             'delivered_at' => $this->delivered_at?->format('Y-m-d H:m:s'), 
             'is_late' => $this->isLate(),
             'trip_id' => $this->trip_id,

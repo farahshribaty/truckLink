@@ -18,11 +18,6 @@ class AdminResource extends JsonResource
             'last_login_at' => $this->last_login_at?->format('Y-m-d H:i:s'),
             'created_at' => $this->created_at?->format('Y-m-d H:i:s'),
         ];
-
-        if (!$this->is_super_admin) {
-            $data['password'] = $this->password;
-        }
-
         return $data;
     }
 }

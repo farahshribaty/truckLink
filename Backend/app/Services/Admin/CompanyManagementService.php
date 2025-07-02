@@ -72,7 +72,7 @@ class CompanyManagementService
 
             $company = $request->shippingCompany;
             $company->user->update(['account_status' => AccountStatus::VERIFIED->value]);
-
+            $company->update(['is_available' => true]);
             // Optional: event or notification
             // event(new VerificationApproved($request));
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\RequestStatus;
+use App\Enums\ShipmentStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,8 +25,8 @@ class Shipment extends Model
     ];
    
     protected $casts = [
-        'shipment_status' => 'integer',
         'delivered_at' => 'datetime',
+        'shipment_status' => ShipmentStatus::class,
     ];
 
     public function shipmentRequest()

@@ -200,19 +200,27 @@ class AdminAuthService
         }
     }
 
-    public function createAdmin($data)
+    public function createAdmin($admin , $data)
     {
+        if($admin->is_super_admin == false) 
+            throw new ModelNotFoundException(__('messages.not_authenticated'));
         return DB::transaction(function() use ($data)
         {
             $data['is_active'] = true;
-            $data['is_super_admin'] = true;
+            $data['is_super_admin'] = false;
             return User::create($data);
         });
     }
 
-    public function updateAdmin(int $adminId, array $data): User
+    public function updateAdmin($admin ,int $adminId, array $data): User
     {
+        if($admin->is_super_admin == false)
+            throw new ModelNotFoundException(__('messages.not_authenticated'));
+
         $admin = User::find($adminId);
+
+        if(!$admin)
+            throw new ModelNotFoundException(__('messages.admin_not_found'));
 
         if (isset($data['password'])) {
             $data['password'] = Hash::make($data['password']);
@@ -225,13 +233,13 @@ class AdminAuthService
         return $admin;
     }
 
-    public function deleteAdmin(int $adminId): void
+    public function deleteAdmin($admin ,int $adminId): void
     {
-        $admin = User::where('is_super_admin', true)->find($adminId);
+        if($admin->is_super_admin == false)
+            throw new ModelNotFoundException(__('messages.not_authenticated')); 
+        $admin = User::where('is_super_admin', false)->find($adminId);
         if(!$admin)
-        {
             throw new ModelNotFoundException(__('messages.admin_not_found'));
-        }
         $admin->delete();
     }
     

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TripStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -24,6 +25,7 @@ class Trip extends Model
     ];
 
     protected $casts = [
+        'status' => TripStatus::class,
         'truck_id' => 'integer',
         'driver_id' => 'integer',
         'start_time' => 'datetime',

@@ -16,10 +16,10 @@ class ClarificationReplyResource extends JsonResource
             'reply' => $this->reply,
             'image' => $this->image,
             'replied_at' => $this->replied_at?->diffForHumans(),
-            'factory' => [
+            'sender' => [
                 'id' => $this->factory->id,
-                'factory_name' => $this->factory->factory_name,
-                'factory_image' => $this->factory->factory_image,
+                'name' => $this->factory->factory_name,
+                'image' => $this->factory->factory_image,
             ],
         ];
     }
