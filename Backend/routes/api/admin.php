@@ -8,7 +8,7 @@ use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\CompanyManagementController;
 use App\Http\Controllers\Admin\ShipmentRequestController;
 use App\Http\Controllers\TransferredMaterialController;
-
+use App\Http\Controllers\Admin\AdminCityController;
 
 Route::prefix('admin/factories')->middleware(['smart.auth:api'])->group(function () {
     // Get all factories with filtering
@@ -101,5 +101,9 @@ Route::prefix('admin/auth')->group(function () {
 Route::prefix('/admin')->middleware(['smart.auth:api'])->group(function () {
     Route::apiResource('materials', TransferredMaterialController::class);
     Route::post('/materials/{materialId}', [TransferredMaterialController::class, 'update']);
-
+    Route::get('/cities', [AdminCityController::class, 'index']);
+    Route::post('/cities', [AdminCityController::class, 'store']);
+    Route::match(['put', 'patch'], '/cities/{id}', [AdminCityController::class, 'update']);
+    Route::delete('/cities/{id}', [AdminCityController::class, 'destroy']);
+    Route::get('/all-cities', [AdminCityController::class, 'allCities']);
 });

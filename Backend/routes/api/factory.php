@@ -9,6 +9,7 @@ use App\Http\Controllers\Factory\FactoryProfileController;
 use App\Http\Controllers\Factory\FactoryOfferController;
 use App\Http\Controllers\CityController;
 use App\Http\Controllers\Factory\ClarificationReplyController;
+use App\Http\Controllers\Factory\CompanyController;
 use App\Http\Controllers\Factory\ShipmentController;
 use App\Http\Controllers\ShippingCompany\ClarificationController;
 
@@ -96,8 +97,9 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
         Route::get('{id}',[ShipmentController::class, 'show']);
         Route::post('store',[ShipmentController::class, 'store']);
         Route::get('from-company/{companyId}',[ShipmentController::class, 'shipmentsFromCompany']);
-
+        
     });
+    Route::get('get-companies',[CompanyController::class, 'getAllCompanies']);
 
     // Employee management
     Route::prefix('employee')->group(function () {
