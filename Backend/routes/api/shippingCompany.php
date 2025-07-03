@@ -2,6 +2,7 @@
 
 namespace api;
 
+use App\Events\TestReverbEvent;
 use App\Http\Controllers\ShippingCompany\AuthController;
 use App\Http\Controllers\ShippingCompany\BranchesController;
 use App\Http\Controllers\ShippingCompany\ClarificationController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\ShippingCompany\TripController;
 use App\Http\Controllers\ShippingCompany\TruckController;
 use App\Http\Controllers\TransferredMaterialController;
 use App\Http\Controllers\WhatsappController;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('shipping-company')->group(function () {
@@ -120,5 +122,10 @@ Route::prefix('shipping-company')->group(function () {
     Route::get('/send-whatsapp/check-status', [WhatsappController::class, 'checkStatus']);
 
 
+    Route::get('/test-reverb', function () {
+        Log::info('Simple test reached');
+        event(new TestReverbEvent());
+        return response()->json(['status' => 'Event sent to Reverb!']);
+    });
 
 }); 
