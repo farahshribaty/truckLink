@@ -20,8 +20,11 @@ class VerifyTripAccess
         }
 
         $trip = Trip::where('trip_code', $tripCode)
-        // ->where('status', TripStatus::PENDING->value)
-        ->first();
+        ->whereIn('status', [
+            TripStatus::PENDING->value,
+            TripStatus::ON_THE_WAY->value,
+            TripStatus::AT_CHECKPOINT->value
+        ])->first();
 
         if (!$trip) {
             return response()->json(['message' => 'Invalid trip'], 403);
@@ -33,8 +36,14 @@ class VerifyTripAccess
         } elseif ($trip->device_id !== $deviceId) {
             return response()->json(['message' => 'Unauthorized device'], 403);
         }
-        // dd($trip);
-        $request->merge(['trip' => $trip]);
+
+        $request->merge([
+            'trip' => $trip,
+            'socket_auth' => [
+                'trip_code' => $tripCode,
+                'device_id' => $deviceId
+            ],
+        ]);
         return $next($request);
     }
 }
