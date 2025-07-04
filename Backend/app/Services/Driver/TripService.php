@@ -5,9 +5,11 @@ namespace App\Services\Driver;
 use App\Enums\ShipmentStatus;
 use App\Enums\ShippingType;
 use App\Enums\TripStatus;
+use App\Events\TripLocationUpdated;
 use App\Models\Shipment;
 use App\Models\Trip;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 use function Laravel\Prompts\error;
 
@@ -56,7 +58,7 @@ class TripService
         return match ($tripStatus) {
             TripStatus::PENDING => ShipmentStatus::ASSIGNED_TO_TRIP,
             TripStatus::ON_THE_WAY => ShipmentStatus::ON_THE_WAY,
-            TripStatus::ARRIVED_TO_CHECKPOINT => match($shippingType) {
+            TripStatus::AT_CHECKPOINT => match($shippingType) {
                 ShippingType::PARTIAL => (
                     $shipment->shipmentRequest->receiver_city_id === $checkpointCityId
                             ? ShipmentStatus::READY_TO_DELIVER
@@ -78,5 +80,11 @@ class TripService
         };
     }
 
+    public function updateTripLocation(Trip $trip , float $lat , float $long)
+    {
+        $trip->update(['lat' => $lat,'long' => $long,]);
+        broadcast(new TripLocationUpdated($trip->trip_code, $lat, $long))->toOthers();       
+        return $trip;
+    }
     
 }
