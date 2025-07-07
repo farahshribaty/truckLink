@@ -21,6 +21,7 @@ class ShipmentRequest extends Model
      */
     protected $fillable = [
         'factory_id',
+        'shipment_company_id',
         'factory_address_id',
         'customs_document_id',
         'shipping_type',
@@ -447,7 +448,12 @@ class ShipmentRequest extends Model
         return number_format($this->total_volume, 2) . ' m³';
     }
 
-
-
+    /**
+     * Get the shipping company associated with the shipment request.
+     */
+    public function shippingCompany()
+    {
+        return $this->belongsTo(ShippingCompany::class, 'shipment_company_id');
+    }
 
 }

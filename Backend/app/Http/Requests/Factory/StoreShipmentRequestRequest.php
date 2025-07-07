@@ -17,11 +17,11 @@ class StoreShipmentRequestRequest extends FormRequest
     public function authorize()
     {
         // Check if the user is authenticated first
-        if (!auth()->check()) {
+        if (!auth('factory')->check()) {
             return false;
         }
         
-        $user = auth()->user();
+        $user = auth('factory')->user();
         
         // 1. Check if the user is a factory user
         if (!$user->is_factory) {
@@ -76,6 +76,7 @@ class StoreShipmentRequestRequest extends FormRequest
             'shipments.*.is_fragile' => 'required|boolean',
             'shipments.*.weight' => 'required|numeric|min:0.01|max:99999.99',
             'shipments.*.volume' => 'required|numeric|min:0.01|max:99999.99',
+            'shipment_company_id' => 'nullable|exists:shipping_companies,id',
         ];
     }
 
