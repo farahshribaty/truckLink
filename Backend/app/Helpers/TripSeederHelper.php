@@ -7,6 +7,7 @@ use App\Models\Factory;
 use App\Models\ShippingCompany;
 use App\Models\Trip;
 use App\Models\TripCheckpoint;
+use App\Services\ShippingCompany\TripCodeService;
 use Database\Factories\InvoiceFactory;
 use Database\Factories\ShipmentFactory;
 use Database\Factories\ShipmentRequestFactory;
@@ -26,7 +27,7 @@ class TripSeederHelper
             'end_city_id' => $endCity,
             'type' => 1, // Partial
         ]);
-        $trip->trip_code = 'TR' . str_pad($trip->id, 9, '0', STR_PAD_LEFT);
+
         $trip->save();
 
         foreach ($checkpoints as $cityId) {
@@ -50,7 +51,6 @@ class TripSeederHelper
             'type' => 0, // Full (Door to Door)
         ]);
 
-        $trip->trip_code = 'TR' . str_pad($trip->id, 9, '0', STR_PAD_LEFT);
         $trip->save();
         
         TripCheckpoint::create([

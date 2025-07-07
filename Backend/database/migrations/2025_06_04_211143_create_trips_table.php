@@ -24,7 +24,8 @@ return new class extends Migration
             $table->tinyInteger('status')->default(0);
             $table->float('total_distance')->nullable(); 
             $table->integer('estimated_time')->nullable();
-            $table->string('trip_code')->nullable()->unique();
+            $table->string('public_code')->nullable()->unique();
+            $table->string('private_code')->nullable()->unique();
             $table->string('device_id')->nullable();
             $table->decimal('lat', 10, 7)->nullable();
             $table->decimal('long', 10, 7)->nullable();

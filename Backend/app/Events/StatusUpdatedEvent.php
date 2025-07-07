@@ -10,22 +10,30 @@ use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class TestReverbEvent implements ShouldBroadcast
+class StatusUpdatedEvent implements ShouldBroadcast
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
+    public function __construct(
+        public string $channel,
+        public array $data
+    ) {}
+
     public function broadcastOn(): Channel
     {
-        return new Channel('test-channel');
+        return new Channel($this->channel);
     }
 
-    public function broadcastAs(): string
+    public function broadcastAs() :string
     {
-        return 'test.event';
+        return 'status.changed';
     }
 
-    public function broadcastWith(): array
+    public function broadcastWith()
     {
-        return ['message' => 'Reverb is working!'];
+        return [
+            'data' => $this->data
+        ];
     }
+
 }

@@ -2,15 +2,14 @@
 
 namespace App\Http\Controllers\Driver;
 
+use Exception;
 use App\Enums\TripStatus;
+use Illuminate\Http\Request;
 use App\Helpers\ResponseHelper;
+use App\Services\Driver\TripService;
 use App\Http\Requests\UpdateTripStatusRequest;
 use App\Http\Resources\ShippingCompany\ShipmentResource;
 use App\Http\Resources\ShippingCompany\TripResource;
-use App\Models\Trip;
-use App\Services\Driver\TripService;
-use Exception;
-use Illuminate\Http\Request;
 
 class TripController
 {
@@ -39,8 +38,8 @@ class TripController
     public function updateStatus(Request $request , UpdateTripStatusRequest $updateRequest)
     {
         try{
-            $trip = $this->tripService->updateTripStatus($request->trip , $updateRequest->enum('status' , TripStatus::class) , $updateRequest->checkpointCityId);
-            return ResponseHelper::success('messages.trip_updated' , $trip->status);
+            $trip = $this->tripService->updateTripStatus($request->trip , $updateRequest->enum('status' , TripStatus::class) , $updateRequest->checkpoint_id);
+            return ResponseHelper::success('messages.trip_updated' , TripResource::make($trip));
         }catch(Exception $e){
             return ResponseHelper::error('messages.trip_status_update_failed' , $e->getMessage());
         }
