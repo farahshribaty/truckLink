@@ -47,6 +47,7 @@ class ShipmentRequestResource extends JsonResource
                 'totalWeight' => round($this->items->sum('weight') ,2),
                 'totalVolume' => round($this->items->sum('volume') ,2),
                 'created_at' => $this->created_at?->format('Y-m-d H:m:s'),
+                'shipment_company_id' => $this->shipment_company_id,
     
             ];
             if(!is_null($this->currentCompanyOffer)){
@@ -85,6 +86,7 @@ class ShipmentRequestResource extends JsonResource
             'totalWeight' => round($this->items->sum('weight') ,2),
             'totalVolume' => round($this->items->sum('volume') ,2),
             'created_at' => $this->created_at?->format('Y-m-d H:m:s'),
+            'shipment_company_id' => $this->shipment_company_id,
         ];
         
     }

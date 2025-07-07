@@ -59,6 +59,9 @@ Route::prefix('shipping-company')->group(function () {
             Route::post('store', [ShipmentController::class, 'store']);
             Route::get('to-factory/{factoryId}',[ShipmentController::class, 'shipmentsToFactory']);
         });
+        Route::prefix('requests')->group(function () {
+            Route::get('assigned-requests', [ShipmentController::class, 'assignedRequests']);
+        });
 
         Route::prefix('branches')->group(function () {
             Route::get('with-cities', [BranchesController::class , 'getMainBranchesWithCities']);

@@ -10,6 +10,8 @@ use App\Http\Controllers\Controller;
 use App\Services\ShippingCompany\ShipmentService;
 use App\Http\Resources\ShippingCompany\ShipmentResource;
 use App\Http\Requests\ShippingCompany\StoreShipmentRequest;
+use App\Filters\FactoryShipmentRequestFilter;
+use App\Http\Resources\ShippingCompany\ShipmentRequestResource as ShippingCompanyShipmentRequestResource;
 
 class ShipmentController extends Controller
 {
@@ -19,7 +21,7 @@ class ShipmentController extends Controller
     {
         try{
             $filters = new ShipmentsFilter($request);
-            $shipments = $this->service->getAllForShippingCompany(auth()->user()->shippingCompany->id , $filters);
+            $shipments = $this->service->getAllForShippingCompany(auth('shipping')->user()->shippingCompany->id , $filters);
             return ResponseHelper::success('messages.shipments_fetched', ShipmentResource::collection($shipments)->resource);
 
         } catch (\Exception $e) {
@@ -30,7 +32,7 @@ class ShipmentController extends Controller
     public function show(int $id): JsonResponse
     {
         try{
-            $shipment = $this->service->getOneForShippingCompany($id, auth()->user()->shippingCompany->id);
+            $shipment = $this->service->getOneForShippingCompany($id, auth('shipping')->user()->shippingCompany->id);
             return ResponseHelper::success('messages.shipment_fetched',  ShipmentResource::make($shipment)->withDetails(true));
 
         } catch (\Exception $e) {
@@ -41,7 +43,7 @@ class ShipmentController extends Controller
     public function store(StoreShipmentRequest $request): JsonResponse
     {
         try{
-            $shipment = $this->service->create($request->validated(), auth()->user()->shipping_company->id);
+            $shipment = $this->service->create($request->validated(), auth('shipping')->user()->shipping_company->id);
             return ResponseHelper::success('messages.shipment_created', new ShipmentResource($shipment));
         
         } catch (\Exception $e) {
@@ -52,12 +54,27 @@ class ShipmentController extends Controller
     public function shipmentsToFactory(Request $request, int $factoryId): JsonResponse
     {
         try{
-            $companyId = auth()->user()->shippingCompany->id;
+            $companyId = auth('shipping')->user()->shippingCompany->id;
             $shipments = $this->service->getShipmentsToFactory($companyId, $factoryId, $request);
 
             return ResponseHelper::success('messages.shipments_fetched', ShipmentResource::collection($shipments)->resource);
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.default_error', errors: $e->getMessage());
+        }
+    }
+
+    /**
+     * Get shipment requests assigned to this shipping company.
+     */
+    public function assignedRequests(Request $request): JsonResponse
+    {
+        try {
+            $companyId = auth('shipping')->user()->shippingCompany->id;
+            $filter = new FactoryShipmentRequestFilter($request);
+            $requests = $this->service->getAssignedRequests($companyId, $filter);
+            return ResponseHelper::success('messages.shipment_requests_fetched_successfully', ShippingCompanyShipmentRequestResource::collection($requests)->resource);
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.shipment_requests_fetch_failed', errors: $e->getMessage());
         }
     }
 

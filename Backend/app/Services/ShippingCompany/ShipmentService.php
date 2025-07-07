@@ -91,5 +91,15 @@ class ShipmentService
             ->paginate($request->perPage ?? 5);
     }
 
+    /**
+     * Get shipment requests assigned to this shipping company.
+     */
+    public function getAssignedRequests(int $companyId, $filter)
+    {
+        $requests = \App\Models\ShipmentRequest::where('shipment_company_id', $companyId)
+            ->with(['factory', 'factoryAddress.city', 'receiverCity', 'items', 'customsDocument'])
+            ->orderByDesc('created_at');
+        return $filter->apply($requests)->paginate($filter->perPage());
+    }
 
 }
