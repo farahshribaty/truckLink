@@ -22,6 +22,10 @@ class Trip extends Model
         'status',
         'total_distance',
         'estimated_time',
+        'trip_code',
+        'device_id',
+        'lat',
+        'long',
     ];
 
     protected $casts = [
@@ -67,6 +71,11 @@ class Trip extends Model
     public function endCity()
     {
         return $this->belongsTo(City::class, 'end_city_id');
+    }
+
+    public function statusLogs()
+    {
+        return $this->hasMany(TripStatusLog::class);
     }
 
 }

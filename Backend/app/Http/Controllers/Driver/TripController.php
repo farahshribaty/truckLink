@@ -45,4 +45,19 @@ class TripController
             return ResponseHelper::error('messages.trip_status_update_failed' , $e->getMessage());
         }
     }
+
+    public function changeLocation(Request $request)
+    {
+        try{
+            $trip = $this->tripService->updateTripLocation($request->trip ,$request->lat , $request->long);
+            return ResponseHelper::success('messages.trip_updated' , $trip->status);
+        }catch(Exception $e){
+            return ResponseHelper::error('messages.trip_status_update_failed' , $e->getMessage());
+        }
+    }
+
+    public function getTripView($tripCode, $deviceId)
+    {
+        return view('test-location', compact('tripCode', 'deviceId'));
+    }
 }
