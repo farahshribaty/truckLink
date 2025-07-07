@@ -2,11 +2,10 @@
 
 namespace App\Events;
 
+use App\Enums\CheckPointStatus;
 use App\Models\Trip;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
-use Illuminate\Broadcasting\PresenceChannel;
-use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
@@ -16,35 +15,30 @@ class TripStatusUpdated implements ShouldBroadcast
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     public function __construct(
-        public Trip $trip,
+        public string $tripCode,
         public int $status,
-        public ?float $lat = null,
-        public ?float $long = null,
-        public ?int $cityId = null,
-        public ?int $checkpointId = null,
-        public ?string $note = null,
-        public ?int $deviceId = null,
-        public ?string $changedBy = 'system',
+        public ?int $checkpointStatus,
+        public ?int $checkpointId,
+        public array $shipmentsStatus 
     ) {}
 
-    public function broadcastOn()
+    public function broadcastOn(): Channel
     {
-        return [
-            new PrivateChannel('trip.' . $this->trip->id),
-        ];
+        return new Channel('trips.'.$this->tripCode);
     }
 
-    public function broadcastWith()
+    public function broadcastAs(): string
+    {
+        return 'status.updated';
+    }
+
+    public function broadcastWith(): array
     {
         return [
-            'trip_id' => $this->trip->id,
-            'trip_code' => $this->trip->trip_code,
             'status' => $this->status,
-            'lat' => $this->lat,
-            'long' => $this->long,
-            'note' => $this->note,
-            'device_id' => $this->deviceId,
-            'changed_by' => $this->changedBy,
+            'checkpoint_status' => $this->checkpointStatus,
+            'checkpoint_id' => $this->checkpointId,
+            'shipments' => $this->shipmentsStatus 
         ];
     }
 }

@@ -11,7 +11,6 @@ class TripStatusLog extends Model
 
     protected $fillable = [
         'trip_id',
-        'city_id',
         'checkpoint_id',
         'status',
         'lat',

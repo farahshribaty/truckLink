@@ -21,6 +21,7 @@ class CheckpointsResource extends JsonResource
 
             if ($city?->id === $request?->factoryAddress?->city_id) {
                 return [
+                    'checkpoint_id' => $this->id,
                     'lat' => $request->factoryAddress->latitude,
                     'long' => $request->factoryAddress->longitude,
                     'city' => new CityResource($this->whenLoaded('city')),
@@ -31,6 +32,7 @@ class CheckpointsResource extends JsonResource
 
             if ($city?->id === $request?->receiver_city_id) {
                 return [
+                    'checkpoint_id' => $this->id,
                     'lat' => $request->receiver_latitude,
                     'long' => $request->receiver_longitude,
                     'city' => new CityResource($this->whenLoaded('city')),
@@ -47,7 +49,8 @@ class CheckpointsResource extends JsonResource
                 $branchData = BranchResource::make($branch)->toArray($request);
         
                 return array_merge($branchData, [
-                    'completed' => $this->completed,
+                    'completed_at' => $this->completed_at,
+                    'checkpoint_id' => $this->id,
                 ]);
             }
         
@@ -57,7 +60,8 @@ class CheckpointsResource extends JsonResource
                 'address' => null,
                 'phone' => null,
                 'city' => new CityResource($this->whenLoaded('city')),
-                'completed' => $this->completed,
+                'completed_at' => $this->completed_at,
+                'checkpoint_id' => $this->id,
             ];
         }
 

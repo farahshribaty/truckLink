@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\CheckPointStatus;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -15,7 +16,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('city_id')->constrained()->cascadeOnDelete();
             $table->foreignId('trip_id')->constrained()->cascadeOnDelete();
-            $table->boolean('completed')->default(false);
+            $table->tinyInteger('status')->default(CheckPointStatus::PENDING->value);
+            $table->dateTime('completed_at')->nullable();
             $table->timestamps();
         });
     }
