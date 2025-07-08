@@ -118,7 +118,7 @@ class TripService
     public function updateTripLocation(Trip $trip , float $lat , float $long)
     {
         $trip->update(['lat' => $lat,'long' => $long,]);
-        broadcast(new DriverLocationUpdated($trip->private_code, $lat, $long))->toOthers();       
+        broadcast(new DriverLocationUpdated($trip->private_code , $trip->public_code , $lat, $long))->toOthers();       
         return $trip;
     }
     
