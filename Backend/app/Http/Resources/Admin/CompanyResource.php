@@ -25,7 +25,6 @@ class CompanyResource extends JsonResource
             'account_status' => $this->user->account_status,
             'account_status_text' => AccountStatus::getLabel((int)$this->user->account_status),
             'branches' => BranchResource::collection($this->whenLoaded('branches')),
-            'files' => $this->files,
             'verification_message' => $this->when(request()->routeIs('admin.companies'), 
             $this->getVerificationMessage()
             ),

@@ -30,7 +30,17 @@ class ShipmentRequestController extends Controller
     public function store(StoreShipmentRequestRequest $request): JsonResponse
     {
         $data = $request->validated();
-        
+        $factoryUser = auth('factory')->user();
+        $factoryId = null;
+        // إذا كان المستخدم مصنع
+        if ($factoryUser && isset($factoryUser->factory_id)) {
+            $factoryId = $factoryUser->factory_id;
+        } elseif (isset($data['factory_id'])) {
+            $factoryId = $data['factory_id'];
+        }
+        if (!$factoryId) {
+            return ResponseHelper::error('messages.no_factory_associated', errors: 'factory_id is required');
+        }
         if (isset($data['shipments']) && is_array($data['shipments'])) {
             foreach ($data['shipments'] as $key => $shipment) {
                 $imageKey = "shipments.{$key}.image";
@@ -39,12 +49,8 @@ class ShipmentRequestController extends Controller
                 }
             }
         }
-        
-        $result = $this->shipmentRequestService->store(auth('factory')->user(), $data);
-
-        if (!$result['success']) {return ResponseHelper::error($result['message'],null,['error_type' => $result['error_type']]);
-        }
-
+        $result = $this->shipmentRequestService->store($factoryId, $data);
+        if (!$result['success']) {return ResponseHelper::error($result['message'],null,['error_type' => $result['error_type']]);}
         return ResponseHelper::success($result['message'],new ShipmentRequestResource($result['data']));
     }
 
@@ -58,14 +64,22 @@ class ShipmentRequestController extends Controller
     public function update(UpdateShipmentRequestRequest $request, $id): JsonResponse
     {
         $data = $request->validated();
-
+        $factoryUser = auth('factory')->user();
+        $factoryId = null;
+        if ($factoryUser && isset($factoryUser->factory_id)) {
+            $factoryId = $factoryUser->factory_id;
+        } elseif (isset($data['factory_id'])) {
+            $factoryId = $data['factory_id'];
+        }
+        if (!$factoryId) {
+            return ResponseHelper::error('messages.no_factory_associated', errors: 'factory_id is required');
+        }
         if (isset($data['shipments']) && is_array($data['shipments'])) {
             foreach ($data['shipments'] as $key => $shipment) {
                 $imageKey = "shipments.{$key}.image";
                 if ($request->hasFile($imageKey)) {
                     $data['shipments'][$key]['image'] = $request->file($imageKey);
                 }
-
                 if (isset($shipment['id']) && !empty($shipment['id']) && is_numeric($shipment['id'])) {
                     $data['shipments'][$key]['id'] = (int) $shipment['id'];
                 } else {
@@ -73,12 +87,8 @@ class ShipmentRequestController extends Controller
                 }
             }
         }
-
-        $result = $this->shipmentRequestService->update(auth('factory')->user(), $id, $data);
-
-        if (!$result['success']) {return ResponseHelper::error($result['message'],null,['error_type' => $result['error_type']]);
-        }
-
+        $result = $this->shipmentRequestService->update($factoryId, $id, $data);
+        if (!$result['success']) {return ResponseHelper::error($result['message'],null,['error_type' => $result['error_type']]);}
         return ResponseHelper::success($result['message'],new ShipmentRequestResource($result['data']));
     }
    /**
@@ -89,11 +99,13 @@ class ShipmentRequestController extends Controller
      */
     public function cancel($id): JsonResponse
     {
-        $result = $this->shipmentRequestService->cancel(auth('factory')->user(), $id);
-
-        if (!$result['success']) {return ResponseHelper::error($result['message'],null,['error_type' => $result['error_type']]);
+        $factoryUser = auth('factory')->user();
+        $factoryId = $factoryUser && isset($factoryUser->factory_id) ? $factoryUser->factory_id : request('factory_id');
+        if (!$factoryId) {
+            return ResponseHelper::error('messages.no_factory_associated', errors: 'factory_id is required');
         }
-
+        $result = $this->shipmentRequestService->cancel($factoryId, $id);
+        if (!$result['success']) {return ResponseHelper::error($result['message'],null,['error_type' => $result['error_type']]);}
         return ResponseHelper::success($result['message'],new ShipmentRequestResource($result['data']));
     }
 
@@ -105,11 +117,13 @@ class ShipmentRequestController extends Controller
      */
     public function destroy($id): JsonResponse
     {
-        $result = $this->shipmentRequestService->delete(auth('factory')->user(), $id);
-
-        if (!$result['success']) {return ResponseHelper::error($result['message'],null,['error_type' => $result['error_type']]);
+        $factoryUser = auth('factory')->user();
+        $factoryId = $factoryUser && isset($factoryUser->factory_id) ? $factoryUser->factory_id : request('factory_id');
+        if (!$factoryId) {
+            return ResponseHelper::error('messages.no_factory_associated', errors: 'factory_id is required');
         }
-
+        $result = $this->shipmentRequestService->delete($factoryId, $id);
+        if (!$result['success']) {return ResponseHelper::error($result['message'],null,['error_type' => $result['error_type']]);}
         return ResponseHelper::success($result['message']);
     }
 
@@ -121,11 +135,13 @@ class ShipmentRequestController extends Controller
      */
     public function show($id): JsonResponse
     {
-        $result = $this->shipmentRequestService->getById(auth('factory')->user(), $id);
-
-        if (!$result['success']) {return ResponseHelper::error($result['message'],null,['error_type' => $result['error_type']]);
+        $factoryUser = auth('factory')->user();
+        $factoryId = $factoryUser && isset($factoryUser->factory_id) ? $factoryUser->factory_id : request('factory_id');
+        if (!$factoryId) {
+            return ResponseHelper::error('messages.no_factory_associated', errors: 'factory_id is required');
         }
-
+        $result = $this->shipmentRequestService->getById($factoryId, $id);
+        if (!$result['success']) {return ResponseHelper::error($result['message'],null,['error_type' => $result['error_type']]);}
         return ResponseHelper::success($result['message'], ShipmentRequestResource::make($result['data'])->additional(['withDetails' => true]));
     }
 
@@ -138,9 +154,13 @@ class ShipmentRequestController extends Controller
     public function index(Request $request): JsonResponse
     {
         try {
+            $factoryUser = auth('factory')->user();
+            $factoryId = $factoryUser && isset($factoryUser->factory_id) ? $factoryUser->factory_id : $request->input('factory_id');
+            if (!$factoryId) {
+                return ResponseHelper::error('messages.no_factory_associated', errors: 'factory_id is required');
+            }
             $filter = new FactoryShipmentRequestFilter($request);
-            $shipmentRequests = $this->shipmentRequestService->getAll(auth('factory')->user(), $filter);
-            
+            $shipmentRequests = $this->shipmentRequestService->getAll($factoryId, $filter);
             return ResponseHelper::success('messages.shipment_requests_fetched_successfully',ShipmentRequestResource::collection($shipmentRequests)->resource);
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.shipment_requests_fetch_failed', errors: $e->getMessage());
