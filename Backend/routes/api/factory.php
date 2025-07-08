@@ -12,6 +12,7 @@ use App\Http\Controllers\Factory\ClarificationReplyController;
 use App\Http\Controllers\Factory\CompanyController;
 use App\Http\Controllers\Factory\ShipmentController;
 use App\Http\Controllers\ShippingCompany\ClarificationController;
+use App\Http\Controllers\WhatsappController;
 
 /*
 |--------------------------------------------------------------------------
@@ -121,6 +122,14 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
     Route::get('/shipment-requests/{requestId}/offers', [FactoryOfferController::class, 'getOffersForRequest']);
     Route::post('/offers/{offerId}/accept', [FactoryOfferController::class, 'acceptOffer']);
     Route::post('/offers/{offerId}/reject', [FactoryOfferController::class, 'rejectOffer']);
+
+    Route::post('/send/receiver-link', [WhatsappController::class, 'sendToCustomer']);
+
+    Route::post('/send-whatsapp', [WhatsappController::class, 'send']);
+    Route::post('/send-whatsapp/group', [WhatsappController::class, 'sendGroup']);
+    Route::post('/send-whatsapp/create-instance', [WhatsappController::class, 'createInstance']);
+    Route::get('/send-whatsapp/QR', [WhatsappController::class, 'getQr']);
+    Route::get('/send-whatsapp/check-status', [WhatsappController::class, 'checkStatus']);
    
 });
 

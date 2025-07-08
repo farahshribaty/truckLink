@@ -5,18 +5,20 @@ namespace App\Enums;
 enum ShipmentStatus : int
 {
     case PENDING = 0;
-    case ASSIGNED_TO_TRIP = 1;
-    case ON_THE_WAY = 2;
-    case REACHED_DESTINATION = 3;
-    case READY_TO_DELIVER = 4;
-    case DELIVERED = 5;
-    case CANCELLED = 6;
-    case SUSPENDED = 7;
+    case ARRIVED_TO_BRANCH = 1 ;
+    case ASSIGNED_TO_TRIP = 2;
+    case ON_THE_WAY = 3;
+    case REACHED_DESTINATION = 4;
+    case READY_TO_DELIVER = 5;
+    case DELIVERED = 6;
+    case CANCELLED = 7;
+    case SUSPENDED = 8;
 
     public function label(): string
     {
         return match ($this) {
             self::PENDING => 'pending',
+            self::ARRIVED_TO_BRANCH => 'arrived to branch',
             self::ASSIGNED_TO_TRIP => 'assigned to trip',
             self::ON_THE_WAY => 'on the way',
             self::REACHED_DESTINATION => 'reached destination',
