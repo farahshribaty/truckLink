@@ -2151,7 +2151,7 @@
                 "react/async": "^4.2",
                 "react/http": "^1.9"
             },
-         
+            "type": "library",
             "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
