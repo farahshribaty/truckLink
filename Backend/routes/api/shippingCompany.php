@@ -34,6 +34,7 @@ Route::prefix('shipping-company')->group(function () {
         Route::post('updateProfile', [AuthController::class, 'updateProfile']);
         Route::get('market-place', [ShippingOfferController::class, 'showMarketPlace']);
         Route::get('market-place/{id}', [ShippingOfferController::class, 'showRequestDetails'])->name('shipment.details');
+        Route::post('/send/driver-link', [WhatsappController::class, 'sendToDriver']);
         
         Route::prefix('offers')->group(function () {
             Route::get('/', [ShippingOfferController::class, 'index']);
@@ -123,12 +124,5 @@ Route::prefix('shipping-company')->group(function () {
     Route::post('/send-whatsapp/create-instance', [WhatsappController::class, 'createInstance']);
     Route::get('/send-whatsapp/QR', [WhatsappController::class, 'getQr']);
     Route::get('/send-whatsapp/check-status', [WhatsappController::class, 'checkStatus']);
-
-
-    Route::get('/test-reverb', function () {
-        Log::info('Simple test reached');
-        event(new TestReverbEvent());
-        return response()->json(['status' => 'Event sent to Reverb!']);
-    });
 
 }); 

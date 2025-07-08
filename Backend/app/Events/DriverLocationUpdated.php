@@ -4,6 +4,7 @@ namespace App\Events;
 
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
@@ -13,13 +14,17 @@ class DriverLocationUpdated implements ShouldBroadcast
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     public function __construct(
-        public $tripCode,
+        public $PrivateTripCode,
+        public $PublicTripCode,
         public float $lat,
         public float $long
     ) {}
 
-    public function broadcastOn(): Channel {
-        return new Channel('trip.'.$this->tripCode);
+    public function broadcastOn(): array {
+        return [
+            new Channel('public-trip.'.$this->PublicTripCode),
+            new PrivateChannel('private-trip.'.$this->PrivateTripCode),
+        ];
     }
 
     public function broadcastAs()

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Trip;
 use Illuminate\Support\Facades\Http;
 
 class WhatsappService
@@ -26,6 +27,33 @@ class WhatsappService
         ]);
 
         return $response->json();
+    }
+
+    public function sendTripLinkToDriver(Trip $trip): array
+    {
+        $phone = $trip->driver?->phone;
+        if (!$phone) {
+            throw new \Exception('messages.driver_number_not_found');
+        }
+
+        $link = "https://trucklink.com/{$trip->private_code}";
+        $message = "📦 تم تعيينك على رحلة جديدة، تتبعها من هون: $link";
+
+        return $this->sendMessage($phone, $message);
+    }
+
+    public function sendTripLinkToCustomer(Trip $trip)
+    {
+        foreach($trip->shipments as $shipment){
+            if (!$shipment->shipmentRequest->receiver_phone) continue;
+
+            $link = "https://trucklink.com/{$trip->public_code}";
+            $message = "📦 مرحباً {$shipment->shipmentRequest->receiver_name}, تتبع شحنتك من خلال الرابط التالي: {$link}";
+    
+            $to = $shipment->shipmentRequest->receiver_phone;
+            $result[] = $this->sendMessage($to, $message);
+        }
+        return $result;
     }
 
     public function sendGroupMessage($to , $message)
