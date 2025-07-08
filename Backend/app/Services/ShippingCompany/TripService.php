@@ -74,7 +74,6 @@ class TripService
                 ]);
             }
 
-            $trip->trip_code = 'TR' . str_pad($trip->id, 9, '0', STR_PAD_LEFT);
             $trip->save();
             
             return $trip;

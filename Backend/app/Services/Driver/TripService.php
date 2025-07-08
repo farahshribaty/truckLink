@@ -2,16 +2,17 @@
 
 namespace App\Services\Driver;
 
+use App\Enums\CheckPointStatus;
 use App\Enums\ShipmentStatus;
-use App\Enums\ShippingType;
 use App\Enums\TripStatus;
-use App\Events\TripLocationUpdated;
+use App\Events\DriverLocationUpdated;
+use App\Events\ShipmentStatusChanged;
+use App\Events\TripStatusChanged;
+use App\Events\TripStatusUpdated;
 use App\Models\Shipment;
 use App\Models\Trip;
+use App\Models\TripCheckpoint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-
-use function Laravel\Prompts\error;
 
 class TripService
 {
@@ -26,20 +27,33 @@ class TripService
         return $shipments;
     }
 
-    public function updateTripStatus(Trip $trip ,TripStatus $newStatus , ?int $checkpointCityId = null): Trip
+    public function updateTripStatus(Trip $trip ,TripStatus $newStatus , ?int $checkpointId): Trip
     {
-        DB::transaction(function () use ($trip, $newStatus , $checkpointCityId) {
+        DB::transaction(function () use ($trip, $newStatus , $checkpointId) {
+            $oldStatus = $trip->status;
             $trip->status = $newStatus;
-            if ($newStatus === TripStatus::ON_THE_WAY) {
+            if ($newStatus === TripStatus::ON_THE_WAY && $trip->start_time === null) {
                 $trip->start_time = now();
             }
             if ($newStatus === TripStatus::FINISHED) {
                 $trip->end_time = now();
             }
             $trip->save();
+
+            if ($checkpointId) {
+                $checkpoint = $trip->checkpoints()->where('id', $checkpointId)->first();
+                if ($checkpoint) {
+                    $checkpointStatus = $this->determineCheckpointStatus($newStatus, $oldStatus);
+                    $checkpoint->update(['status' => $checkpointStatus]);
+
+                    if ($checkpointStatus === CheckPointStatus::COMPLETED) {
+                        $checkpoint->update(['completed_at' => now()]);
+                    }
+                }
+            }    
     
             foreach ($trip->shipments as $shipment) {
-                $orderStatus = $this->mapTripStatusToOrderStatus($newStatus, ShippingType::from($trip->type) , $shipment , $checkpointCityId);
+                $orderStatus = $this->mapTripStatusToOrderStatus($newStatus, $oldStatus , $trip, $shipment , $checkpoint);
                 if ($orderStatus) {
                     $shipment->shipment_status = $orderStatus;
 
@@ -49,41 +63,62 @@ class TripService
                     $shipment->save();
                 }
             }
+            TripStatusChanged::dispatch($trip, $oldStatus, $newStatus , $checkpoint?->id);
+            broadcast(new TripStatusUpdated($trip->private_code,$newStatus->value,$checkpointStatus?->value,$checkpoint?->id,
+                $trip->shipments->map->only(['id', 'shipment_status'])->toArray() ));
         });
-    
         return $trip->refresh();
     }
-    private function mapTripStatusToOrderStatus(TripStatus $tripStatus, ShippingType $shippingType , $shipment , $checkpointCityId): ?ShipmentStatus
+
+    private function mapTripStatusToOrderStatus(TripStatus $tripStatus,TripStatus $oldStatus , Trip $trip, $shipment ,TripCheckpoint $checkpoint): ?ShipmentStatus
     {
         return match ($tripStatus) {
             TripStatus::PENDING => ShipmentStatus::ASSIGNED_TO_TRIP,
-            TripStatus::ON_THE_WAY => ShipmentStatus::ON_THE_WAY,
-            TripStatus::AT_CHECKPOINT => match($shippingType) {
-                ShippingType::PARTIAL => (
-                    $shipment->shipmentRequest->receiver_city_id === $checkpointCityId
-                            ? ShipmentStatus::READY_TO_DELIVER
+            TripStatus::ON_THE_WAY => match($oldStatus) {
+                TripStatus::AT_CHECKPOINT => ShipmentStatus::ON_THE_WAY, //leaving the first checkpoint
+                default => ShipmentStatus::ON_THE_WAY
+            },
+
+            TripStatus::AT_CHECKPOINT => (
+                $shipment->shipmentRequest->receiver_city_id === $checkpoint->city_id
+                    ? ShipmentStatus::REACHED_DESTINATION
+                    : (
+                        $this->isFirstCheckpoint($trip, $checkpoint->city_id)
+                            ? ShipmentStatus::ASSIGNED_TO_TRIP //keep the shipment status the same at the first checkpoint
                             : ShipmentStatus::ON_THE_WAY
-                ),
-                default => ShipmentStatus::ON_THE_WAY,
-            },
+                    )
+            ),
 
-            TripStatus::FINISHED => match ($shippingType) {
-                ShippingType::DOOR_TO_DOOR => ShipmentStatus::DELIVERED,
-                ShippingType::PARTIAL => ShipmentStatus::READY_TO_DELIVER,
-            },
-
+            TripStatus::FINISHED => ShipmentStatus::REACHED_DESTINATION,
             TripStatus::CANCELLED => ShipmentStatus::CANCELLED,
-
             TripStatus::SUSPENDED => ShipmentStatus::SUSPENDED,
 
             default => null,
         };
+        ShipmentStatusChanged::dispatch($trip, $oldStatus, $newStatus);
+    }
+
+    private function determineCheckpointStatus(TripStatus $newStatus, TripStatus $oldStatus): CheckPointStatus
+    {
+        return match (true) {
+            $newStatus === TripStatus::AT_CHECKPOINT => CheckPointStatus::ARRIVED,
+            $oldStatus === TripStatus::AT_CHECKPOINT && $newStatus === TripStatus::ON_THE_WAY => CheckPointStatus::COMPLETED,
+            $newStatus === TripStatus::FINISHED => CheckPointStatus::COMPLETED,
+            $newStatus === TripStatus::CANCELLED => CheckPointStatus::CANCELLED,
+            $newStatus === TripStatus::SUSPENDED => CheckPointStatus::SUSPENDED,
+            default => CheckPointStatus::PENDING
+        };
+    }
+
+    private function isFirstCheckpoint(Trip $trip, int $cityId): bool
+    {
+        return $trip->checkpoints()->orderBy('id')->first()?->city_id === $cityId;
     }
 
     public function updateTripLocation(Trip $trip , float $lat , float $long)
     {
         $trip->update(['lat' => $lat,'long' => $long,]);
-        broadcast(new TripLocationUpdated($trip->trip_code, $lat, $long))->toOthers();       
+        broadcast(new DriverLocationUpdated($trip->private_code, $lat, $long))->toOthers();       
         return $trip;
     }
     

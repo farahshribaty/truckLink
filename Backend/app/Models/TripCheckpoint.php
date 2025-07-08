@@ -10,13 +10,10 @@ class TripCheckpoint extends Model
     protected $fillable = [
         'trip_id',
         'city_id',
-        'completed'
+        'status',
+        'completed_at'
     ];
     
-    protected $casts = [
-        'completed' => 'boolean',
-    ];
-
     public function trip() : BelongsTo
     {
         return $this->belongsTo(Trip::class , 'trip_id');
@@ -26,4 +23,5 @@ class TripCheckpoint extends Model
     {
         return $this->belongsTo(City::class , 'city_id');
     }
+    
 }
