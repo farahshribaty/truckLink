@@ -2151,25 +2151,7 @@
                 "react/async": "^4.2",
                 "react/http": "^1.9"
             },
-            "time": "2025-06-16T13:48:47+00:00",
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "aliases": {
-                        "Output": "Laravel\\Reverb\\Output"
-                    },
-                    "providers": [
-                        "Laravel\\Reverb\\ApplicationManagerServiceProvider",
-                        "Laravel\\Reverb\\ReverbServiceProvider"
-                    ]
-                }
-            },
-            "installation-source": "dist",
-            "autoload": {
-                "psr-4": {
-                    "Laravel\\Reverb\\": "src/"
-                }
-            },
+         
             "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"

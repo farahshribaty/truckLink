@@ -9,6 +9,9 @@ use App\Http\Controllers\Admin\CompanyManagementController;
 use App\Http\Controllers\Admin\ShipmentRequestController;
 use App\Http\Controllers\TransferredMaterialController;
 use App\Http\Controllers\Admin\AdminCityController;
+use App\Http\Controllers\Admin\ShippingOfferController;
+use App\Http\Controllers\Admin\TripController;
+use App\Http\Controllers\Admin\ShipmentController;
 
 Route::prefix('admin/factories')->middleware(['smart.auth:api'])->group(function () {
     // Get all factories with filtering
@@ -71,8 +74,8 @@ Route::prefix('admin/companies')->middleware(['smart.auth:api'])->group(function
 });
 
 Route::prefix('admin/shipment-requests')->middleware(['smart.auth:api'])->group(function () {
-    Route::get('/marketplace', [ShipmentRequestController::class, 'getMarketPlace']);
-    Route::get('/marketplace/{id}', [ShipmentRequestController::class, 'showRequestDetails']);
+    Route::get('/', [ShipmentRequestController::class, 'index']);
+    Route::get('/{id}', [ShipmentRequestController::class, 'show']);
 });
 
 
@@ -106,4 +109,24 @@ Route::prefix('/admin')->middleware(['smart.auth:api'])->group(function () {
     Route::match(['put', 'patch'], '/cities/{id}', [AdminCityController::class, 'update']);
     Route::delete('/cities/{id}', [AdminCityController::class, 'destroy']);
     Route::get('/all-cities', [AdminCityController::class, 'allCities']);
+});
+
+Route::prefix('admin/offers')->middleware(['smart.auth:api'])->group(function () {
+    Route::get('/', [ShippingOfferController::class, 'index']);
+    Route::get('/{offerId}', [ShippingOfferController::class, 'show']);
+    Route::get('/by-shipment-request/{shipmentRequestId}', [ShippingOfferController::class, 'getByShipmentRequest']);
+    Route::post('/', [ShippingOfferController::class, 'store']);
+    Route::put('/{offerId}', [ShippingOfferController::class, 'update']);
+    Route::patch('/{offerId}', [ShippingOfferController::class, 'update']);
+    Route::delete('/{offerId}', [ShippingOfferController::class, 'destroy']);
+});
+
+Route::prefix('admin/trips')->middleware(['smart.auth:api'])->group(function () {
+    Route::get('/', [TripController::class, 'index']);
+    Route::get('/{id}', [TripController::class, 'show']);
+});
+
+Route::prefix('admin/shipments')->middleware(['smart.auth:api'])->group(function () {
+    Route::get('/', [ShipmentController::class, 'index']);
+    Route::get('/{id}', [ShipmentController::class, 'show']);
 });
