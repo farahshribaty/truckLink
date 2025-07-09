@@ -3,12 +3,14 @@
 namespace api;
 
 use App\Events\TestReverbEvent;
+use App\Http\Controllers\Factory\FactoryDocumentController;
 use App\Http\Controllers\ShippingCompany\AuthController;
 use App\Http\Controllers\ShippingCompany\BranchesController;
 use App\Http\Controllers\ShippingCompany\ClarificationController;
 use App\Http\Controllers\ShippingCompany\DocumentController;
 use App\Http\Controllers\ShippingCompany\DriverController;
 use App\Http\Controllers\ShippingCompany\EmployeeController;
+use App\Http\Controllers\ShippingCompany\FactoryController;
 use App\Http\Controllers\ShippingCompany\ShipmentController;
 use App\Http\Controllers\ShippingCompany\ShippingOfferController;
 use App\Http\Controllers\ShippingCompany\TripController;
@@ -56,6 +58,10 @@ Route::prefix('shipping-company')->group(function () {
             Route::get('/download/{file}', [DocumentController::class, 'download'])->name('shipping.documents.download');
 
         });
+        Route::prefix('factory/documents')->group(function () {
+            Route::get('/{fileId}/view', [FactoryDocumentController::class, 'viewDocument']);
+        });
+
 
         Route::prefix('shipments')->group(function () {
             Route::get('', [ShipmentController::class, 'index']);
@@ -115,8 +121,8 @@ Route::prefix('shipping-company')->group(function () {
         });
 
         Route::prefix('factories')->group(function () {
-            Route::get('/', [\App\Http\Controllers\ShippingCompany\FactoryController::class, 'index']);
-            Route::get('/{id}', [\App\Http\Controllers\ShippingCompany\FactoryController::class, 'show']);
+            Route::get('/', [FactoryController::class, 'index']);
+            Route::get('/{id}', [FactoryController::class, 'show']);
         });
     });
     

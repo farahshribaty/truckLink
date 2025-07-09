@@ -274,6 +274,7 @@ public function login(string $username, string $password): array
                 $this->processCommercialRecordUpload($user, $isUpdate);
                 $verificationRequest = $this->createVerificationRequest($user->factory->id, $isUpdate);
             }
+            $user->update(['account_status' => AccountStatus::ACTIVE->value]);
             
             DB::commit();
             
@@ -568,7 +569,7 @@ public function login(string $username, string $password): array
             $factoryData = null;
             if ($user->is_admin && $user->factory) {
                 $factoryData = array_intersect_key($validatedData, array_flip([
-                    'factory_name', 'address'
+                    'factory_name', 'address','factory_image'
                 ]));
             }
             
@@ -576,6 +577,10 @@ public function login(string $username, string $password): array
             
             if (!empty($userData)) {
                 $user->update($userData);
+            }
+
+            if (isset($factoryData['factory_image'])) {
+                $factoryData['factory_image'] = $factoryData['factory_image']->store('factory_images','public');
             }
             
             if (!empty($factoryData) && $user->is_admin && $user->factory) {

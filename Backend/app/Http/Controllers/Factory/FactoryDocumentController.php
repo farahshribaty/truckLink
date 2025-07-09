@@ -361,36 +361,21 @@ class FactoryDocumentController extends Controller
             // Check authorization
             $file = FactoryFile::findOrFail($fileId);
             
-            // Simple authorization check
             $user = Auth::guard('factory')->user();
             if (!$this->canAccessFile($user, $file)) {
-                return ResponseHelper::error(
-                    'messages.document_access_denied', 
-                    null, 
-                    ['error_type' => 'document_access_denied'], 
-                    403
-                );
+                return ResponseHelper::error('messages.document_access_denied', null, ['error_type' => 'document_access_denied'], 403);
             }
             
-            // Log the view
             Log::info("Document view requested: {$fileId} by user {$user->id}");
-            
             $result = $this->documentService->getDocumentForDownload($fileId);
             
-            // If success is false, return error response
-            if (!$result['success']) {
-                return ResponseHelper::error(
-                    $result['message'],
-                    null,
-                    ['error_type' => $result['error_type'] ?? 'document_view_failed', 'error' => $result['error'] ?? null]
-                );
+            if (!$result['success']) {return ResponseHelper::error($result['message'],null,
+                    ['error_type' => $result['error_type'] ?? 'document_view_failed', 'error' => $result['error'] ?? null]);
             }
             
-            // If we got here, we have a valid file to stream
             $filePath = $result['file_path'];
             $contentType = $result['content_type'];
             
-            // Return file as inline display with security headers
             return response()->file(
                 $filePath,
                 [
@@ -403,17 +388,7 @@ class FactoryDocumentController extends Controller
                 ]
             );
         } catch (Exception $e) {
-            Log::error("Error viewing document: " . $e->getMessage(), [
-                'user_id' => Auth::guard('factory')->id(),
-                'file_id' => $fileId,
-                'trace' => $e->getTraceAsString()
-            ]);
-            
-            return ResponseHelper::error(
-                'messages.document_view_failed',
-                null,
-                ['error_type' => 'document_view_failed', 'error' => $e->getMessage()]
-            );
+            return ResponseHelper::error('messages.document_view_failed',null,['error_type' => 'document_view_failed', 'error' => $e->getMessage()]);
         }
     }
     

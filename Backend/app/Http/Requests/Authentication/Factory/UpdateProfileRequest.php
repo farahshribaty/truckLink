@@ -36,6 +36,7 @@ class UpdateProfileRequest extends FormRequest
                 Rule::unique('factory_users', 'email')->ignore($user->id)
             ],
             'factory_name' => ['sometimes', 'string', 'max:255'],
+            'factory_image' => 'nullable|image|max:2048',
             'address' => ['sometimes', 'string', 'max:255'],
             'lang' => ['sometimes', 'string', 'in:en,ar'],
         ];
