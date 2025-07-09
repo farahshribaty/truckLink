@@ -11,8 +11,7 @@ use willvincent\Rateable\Rateable;
 
 class Shipment extends Model
 {
-    use HasFactory;
-    use Rateable;
+    use HasFactory , Rateable;
 
     protected $fillable = [
         'shipment_request_id',

@@ -177,6 +177,9 @@ return [
   'trip_type_partial_factory_city_mismatch' => 'All shipments must share the same factory city.',
   'trip_type_partial_receiver_checkpoints_missing' => 'Checkpoints must include all receiver cities.',
   'Link_sent'                       => 'Tracking Link Sent',
+#################################################Invoices#####################################################
+  'invoice_status_changed'         => 'Invoice status updated successfully',
+  'invoice_status_change_failed'   => 'Failed to change invoice status',
 
   // Admin Management
   'super_admin_created' => 'Super admin created successfully',

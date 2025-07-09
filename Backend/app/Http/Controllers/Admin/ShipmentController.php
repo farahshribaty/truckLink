@@ -2,14 +2,19 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Helpers\ResponseHelper;
-use App\Filters\ShipmentsFilter;
-use App\Http\Resources\ShippingCompany\ShipmentResource;
+use Exception;
 use App\Models\Shipment;
 use Illuminate\Http\Request;
+use App\Helpers\ResponseHelper;
+use App\Http\Requests\Admin\InvoiceRequest;
+use App\Services\ShippingCompany\InvoiceService;
+use App\Http\Resources\ShippingCompany\InvoiceResource;
+use App\Http\Resources\ShippingCompany\ShipmentResource;
 
 class ShipmentController
 {
+    public function __construct(protected InvoiceService $invoiceService) {}
+    
     public function index(Request $request)
     {
         try {
@@ -77,6 +82,16 @@ class ShipmentController
             return ResponseHelper::success('messages.company_shipments_ratings_fetched', $ratings);
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.company_shipments_ratings_fetch_failed', errors: $e->getMessage());
+        }
+    }
+
+    public function changeInvoiceStatus(InvoiceRequest $request , $invoiceId)
+    {
+        try {
+            $invoice = $this->invoiceService->changeCommissionStatusByAdmin($invoiceId , $request->commission_status);
+            return ResponseHelper::success('messages.invoice_status_changed' , InvoiceResource::make($invoice)->additional(['withDetails' => true]));
+        } catch (Exception $e) {
+            return ResponseHelper::error('messages.invoice_change_status_failed' , errors: $e->getMessage());
         }
     }
 } 
