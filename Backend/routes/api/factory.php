@@ -97,7 +97,9 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
         Route::get('{id}',[ShipmentController::class, 'show']);
         Route::post('store',[ShipmentController::class, 'store']);
         Route::get('from-company/{companyId}',[ShipmentController::class, 'shipmentsFromCompany']);
-        
+        Route::post('{shipmentId}/rate', [ShipmentController::class, 'rateShipment']);
+        Route::get('/company/{companyId}/ratings', [ShipmentController::class, 'companyShipmentsRatings']);
+
     });
     Route::get('get-companies',[CompanyController::class, 'getAllCompanies']);
 

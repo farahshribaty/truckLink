@@ -32,11 +32,14 @@ class ShipmentRequestController extends Controller
         $data = $request->validated();
         $factoryUser = auth('factory')->user();
         $factoryId = null;
-        // إذا كان المستخدم مصنع
-        if ($factoryUser && isset($factoryUser->factory_id)) {
-            $factoryId = $factoryUser->factory_id;
-        } elseif (isset($data['factory_id'])) {
-            $factoryId = $data['factory_id'];
+        if ($factoryUser) {
+            if (isset($factoryUser->factory_id) && $factoryUser->factory_id) {
+                $factoryId = $factoryUser->factory_id;
+            } elseif ($factoryUser->employeeOf) {
+                $factoryId = $factoryUser->employeeOf->id;
+            } elseif ($factoryUser->factory) {
+                $factoryId = $factoryUser->factory->id;
+            }
         }
         if (!$factoryId) {
             return ResponseHelper::error('messages.no_factory_associated', errors: 'factory_id is required');
@@ -66,10 +69,14 @@ class ShipmentRequestController extends Controller
         $data = $request->validated();
         $factoryUser = auth('factory')->user();
         $factoryId = null;
-        if ($factoryUser && isset($factoryUser->factory_id)) {
-            $factoryId = $factoryUser->factory_id;
-        } elseif (isset($data['factory_id'])) {
-            $factoryId = $data['factory_id'];
+        if ($factoryUser) {
+            if (isset($factoryUser->factory_id) && $factoryUser->factory_id) {
+                $factoryId = $factoryUser->factory_id;
+            } elseif ($factoryUser->employeeOf) {
+                $factoryId = $factoryUser->employeeOf->id;
+            } elseif ($factoryUser->factory) {
+                $factoryId = $factoryUser->factory->id;
+            }
         }
         if (!$factoryId) {
             return ResponseHelper::error('messages.no_factory_associated', errors: 'factory_id is required');
@@ -100,7 +107,16 @@ class ShipmentRequestController extends Controller
     public function cancel($id): JsonResponse
     {
         $factoryUser = auth('factory')->user();
-        $factoryId = $factoryUser && isset($factoryUser->factory_id) ? $factoryUser->factory_id : request('factory_id');
+        $factoryId = null;
+        if ($factoryUser) {
+            if (isset($factoryUser->factory_id) && $factoryUser->factory_id) {
+                $factoryId = $factoryUser->factory_id;
+            } elseif ($factoryUser->employeeOf) {
+                $factoryId = $factoryUser->employeeOf->id;
+            } elseif ($factoryUser->factory) {
+                $factoryId = $factoryUser->factory->id;
+            }
+        }
         if (!$factoryId) {
             return ResponseHelper::error('messages.no_factory_associated', errors: 'factory_id is required');
         }
@@ -118,7 +134,16 @@ class ShipmentRequestController extends Controller
     public function destroy($id): JsonResponse
     {
         $factoryUser = auth('factory')->user();
-        $factoryId = $factoryUser && isset($factoryUser->factory_id) ? $factoryUser->factory_id : request('factory_id');
+        $factoryId = null;
+        if ($factoryUser) {
+            if (isset($factoryUser->factory_id) && $factoryUser->factory_id) {
+                $factoryId = $factoryUser->factory_id;
+            } elseif ($factoryUser->employeeOf) {
+                $factoryId = $factoryUser->employeeOf->id;
+            } elseif ($factoryUser->factory) {
+                $factoryId = $factoryUser->factory->id;
+            }
+        }
         if (!$factoryId) {
             return ResponseHelper::error('messages.no_factory_associated', errors: 'factory_id is required');
         }
@@ -136,7 +161,16 @@ class ShipmentRequestController extends Controller
     public function show($id): JsonResponse
     {
         $factoryUser = auth('factory')->user();
-        $factoryId = $factoryUser && isset($factoryUser->factory_id) ? $factoryUser->factory_id : request('factory_id');
+        $factoryId = null;
+        if ($factoryUser) {
+            if (isset($factoryUser->factory_id) && $factoryUser->factory_id) {
+                $factoryId = $factoryUser->factory_id;
+            } elseif ($factoryUser->employeeOf) {
+                $factoryId = $factoryUser->employeeOf->id;
+            } elseif ($factoryUser->factory) {
+                $factoryId = $factoryUser->factory->id;
+            }
+        }
         if (!$factoryId) {
             return ResponseHelper::error('messages.no_factory_associated', errors: 'factory_id is required');
         }
@@ -155,7 +189,16 @@ class ShipmentRequestController extends Controller
     {
         try {
             $factoryUser = auth('factory')->user();
-            $factoryId = $factoryUser && isset($factoryUser->factory_id) ? $factoryUser->factory_id : $request->input('factory_id');
+            $factoryId = null;
+            if ($factoryUser) {
+                if (isset($factoryUser->factory_id) && $factoryUser->factory_id) {
+                    $factoryId = $factoryUser->factory_id;
+                } elseif ($factoryUser->employeeOf) {
+                    $factoryId = $factoryUser->employeeOf->id;
+                } elseif ($factoryUser->factory) {
+                    $factoryId = $factoryUser->factory->id;
+                }
+            }
             if (!$factoryId) {
                 return ResponseHelper::error('messages.no_factory_associated', errors: 'factory_id is required');
             }

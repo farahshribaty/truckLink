@@ -248,4 +248,15 @@ class AdminAuthService
         return User::paginate(5);
     }    
 
+    public function getProfile($admin)
+    {
+        return new AdminResource($admin);
+    }
+
+    public function updateProfile($admin, array $data)
+    {
+        $admin->fill($data);
+        $admin->save();
+        return new \App\Http\Resources\Admin\AdminResource($admin);
+    }
 }

@@ -78,4 +78,38 @@ class ShipmentController extends Controller
         }
     }
 
+    // جلب متوسط التقييم النهائي لشحنة معينة تخص شركة الشحن
+    public function averageRating($id)
+    {
+        try {
+            $companyId = auth('shipping')->user()->shippingCompany->id;
+            $shipment = \App\Models\Shipment::where('id', $id)
+                ->where('shipping_company_id', $companyId)
+                ->first();
+            if (!$shipment) {
+                return ResponseHelper::error('messages.shipment_not_found', errors: 'Shipment not found or not owned by your company');
+            }
+            $average = $shipment->averageRating();
+            return ResponseHelper::success('messages.shipment_average_rating_fetched', ['average_rating' => $average]);
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.shipment_average_rating_fetch_failed', errors: $e->getMessage());
+        }
+    }
+
+    public function allShipmentsRatings()
+    {
+        try {
+            $companyId = auth('shipping')->user()->shippingCompany->id;
+            $shipments = \App\Models\Shipment::where('shipping_company_id', $companyId)->get();
+            $ratings = $shipments->map(function($shipment) {
+                return [
+                    'shipment_id' => $shipment->id,
+                    'average_rating' => $shipment->averageRating(),
+                ];
+            });
+            return ResponseHelper::success('messages.company_shipments_ratings_fetched', $ratings);
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.company_shipments_ratings_fetch_failed', errors: $e->getMessage());
+        }
+    }
 }

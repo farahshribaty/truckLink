@@ -9,6 +9,10 @@ use Illuminate\Http\JsonResponse;
 use App\Http\Controllers\Controller;
 use App\Services\ShippingCompany\ShipmentService;
 use App\Http\Resources\ShippingCompany\ShipmentResource;
+use App\Http\Requests\Factory\RateShipmentRequest;
+use App\Services\Factory\ShipmentRequestService;
+use Illuminate\Support\Facades\Auth;
+use App\Models\Shipment;
 
 class ShipmentController extends Controller
 {
@@ -49,5 +53,31 @@ class ShipmentController extends Controller
         }
     }
 
+    public function rateShipment(RateShipmentRequest $request, $shipmentId, ShipmentService $shipmentService)
+    {
+        try {
+            $user = Auth::user();
+            $shipment = \App\Models\Shipment::findOrFail($shipmentId);
+            $shipmentService->rateShipment($shipment, $user, $request->validated());
+            return ResponseHelper::success('messages.shipment_rated_successfully');
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.shipment_rating_failed', errors: $e->getMessage());
+        }
+    }
+    public function companyShipmentsRatings($companyId)
+    {
+        try {
+            $shipments = Shipment::where('shipping_company_id', $companyId)->get();
+            $ratings = $shipments->map(function($shipment) {
+                return [
+                    'shipment_id' => $shipment->id,
+                    'average_rating' => $shipment->averageRating(),
+                ];
+            });
+            return ResponseHelper::success('messages.company_shipments_ratings_fetched', $ratings);
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.company_shipments_ratings_fetch_failed', errors: $e->getMessage());
+        }
+    }
 
 }

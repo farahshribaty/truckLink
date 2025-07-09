@@ -7,10 +7,12 @@ use App\Enums\ShipmentStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use willvincent\Rateable\Rateable;
 
 class Shipment extends Model
 {
     use HasFactory;
+    use Rateable;
 
     protected $fillable = [
         'shipment_request_id',
