@@ -74,7 +74,7 @@ class AuthService{
 
     public function publicProfile($id)
     {
-        $company = ShippingCompany::with('materials','user','branches')->find($id);
+        $company = ShippingCompany::with('materials','user','branches')->withCount(['shipments as orders_number','offers as offers_number'])->find($id);
         if (!$company) {
             throw new ModelNotFoundException(__('messages.company_not_found'));
         }

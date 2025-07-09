@@ -29,6 +29,8 @@ class PublicCompanyProfileResource extends JsonResource
                 'start_hour' => $this->start_hour,
                 'end_hour' => $this->end_hour,
             ],
+            'average_rating' => round($this->averageRating(), 1) ?? 0.0,
+            'rating_count' => $this->shipmentRatings()->count(),
             'is_available' => $this->resource['is_available'],
             'shipping_type' => $this->resource['shipping_type'],
             'user' => UserResource::make($this->whenLoaded('user')),

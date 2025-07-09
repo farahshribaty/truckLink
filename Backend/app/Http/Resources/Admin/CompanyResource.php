@@ -22,6 +22,8 @@ class CompanyResource extends JsonResource
             'founding_date' => $this->resource['founding_date'],
             'orders_number' => $this->shipments_number ?? 0,
             'offers_number' => $this->offers_number ?? 0,
+            'average_rating' => round($this->averageRating(), 1) ?? 0.0,
+            'rating_count' => $this->shipmentRatings()->count(),
             'account_status' => $this->user->account_status,
             'account_status_text' => AccountStatus::getLabel((int)$this->user->account_status),
             'branches' => BranchResource::collection($this->whenLoaded('branches')),

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Factory;
 use App\Filters\FactoryFilter;
 use App\Http\Controllers\Controller;
 use App\Helpers\ResponseHelper;
+use App\Http\Resources\Factory\FactoryProfileResource;
 use App\Http\Resources\Factory\PublicFactoryResource;
 use App\Models\Factory;
 use App\Services\Factory\FactoryProfileService;
@@ -35,7 +36,7 @@ class FactoryProfileController extends Controller
     {
         try {
             $factory = $this->factoryProfileService->getPublicFactoryDetails($factoryId);
-            return ResponseHelper::success('messages.factory_fetched' , PublicFactoryResource::make($factory)->additional(['withDetails' => true]));
+            return ResponseHelper::success('messages.factory_fetched' , FactoryProfileResource::make($factory)->additional(['withDetails' => true]));
         } catch (ModelNotFoundException $e) {
             return ResponseHelper::error('messages.factory_not_found');
         } catch (Exception $e) {

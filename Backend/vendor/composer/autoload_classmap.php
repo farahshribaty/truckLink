@@ -146,6 +146,7 @@ return array(
     'App\\Http\\Resources\\Admin\\FactoryResource' => $baseDir . '/app/Http/Resources/Admin/FactoryResource.php',
     'App\\Http\\Resources\\Admin\\FactoryUserResource' => $baseDir . '/app/Http/Resources/Admin/FactoryUserResource.php',
     'App\\Http\\Resources\\Admin\\NotificationResource' => $baseDir . '/app/Http/Resources/Admin/NotificationResource.php',
+    'App\\Http\\Resources\\Admin\\RatingResource' => $baseDir . '/app/Http/Resources/Admin/RatingResource.php',
     'App\\Http\\Resources\\Admin\\RejectionResource' => $baseDir . '/app/Http/Resources/Admin/RejectionResource.php',
     'App\\Http\\Resources\\Admin\\StatisticsResource' => $baseDir . '/app/Http/Resources/Admin/StatisticsResource.php',
     'App\\Http\\Resources\\Admin\\VerificationRequestsResource' => $baseDir . '/app/Http/Resources/Admin/VerificationRequestsResource.php',
