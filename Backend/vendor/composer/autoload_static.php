@@ -778,6 +778,7 @@ class ComposerStaticInit88970a0117c062eed55fa8728fc43833
         'App\\Http\\Requests\\Factory\\StoreShipmentRequestRequest' => __DIR__ . '/../..' . '/app/Http/Requests/Factory/StoreShipmentRequestRequest.php',
         'App\\Http\\Requests\\Factory\\UpdateShipmentRequestRequest' => __DIR__ . '/../..' . '/app/Http/Requests/Factory/UpdateShipmentRequestRequest.php',
         'App\\Http\\Requests\\Factory\\UploadDocumentRequest' => __DIR__ . '/../..' . '/app/Http/Requests/Factory/UploadDocumentRequest.php',
+        'App\\Http\\Requests\\SendTripLinkRequest' => __DIR__ . '/../..' . '/app/Http/Requests/SendTripLinkRequest.php',
         'App\\Http\\Requests\\ShippingCompany\\BranchRequest' => __DIR__ . '/../..' . '/app/Http/Requests/ShippingCompany/BranchRequest.php',
         'App\\Http\\Requests\\ShippingCompany\\ClarificationRequest' => __DIR__ . '/../..' . '/app/Http/Requests/ShippingCompany/ClarificationRequest.php',
         'App\\Http\\Requests\\ShippingCompany\\DriverRequest' => __DIR__ . '/../..' . '/app/Http/Requests/ShippingCompany/DriverRequest.php',

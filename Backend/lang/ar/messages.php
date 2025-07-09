@@ -152,6 +152,7 @@ return [
     'trip_type_partial_factory_city_mismatch' => 'يجب أن تشترك جميع الشحنات في نفس مدينة البداية.',
     'trip_type_partial_receiver_checkpoints_missing' => 'يجب أن تحتوي نقاط التوقف على جميع مدن المستقبل.',
     'no_checkpoints_found_for_trip'    => 'لا يوجد نقاط توقف مرتبطة بهذه الرحلة.',
+    'Link_sent'                        => 'تم ارسال لينك التتبع',
 
     // المصادقة
     'login_success' => 'تم تسجيل الدخول بنجاح',

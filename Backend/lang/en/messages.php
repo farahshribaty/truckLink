@@ -176,6 +176,7 @@ return [
   'trip_type_full_checkpoints_mismatch' => 'Checkpoints must include both the factory and receiver cities.',
   'trip_type_partial_factory_city_mismatch' => 'All shipments must share the same factory city.',
   'trip_type_partial_receiver_checkpoints_missing' => 'Checkpoints must include all receiver cities.',
+  'Link_sent'                       => 'Tracking Link Sent',
 
   // Admin Management
   'super_admin_created' => 'Super admin created successfully',

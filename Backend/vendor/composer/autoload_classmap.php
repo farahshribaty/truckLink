@@ -118,6 +118,7 @@ return array(
     'App\\Http\\Requests\\Factory\\StoreShipmentRequestRequest' => $baseDir . '/app/Http/Requests/Factory/StoreShipmentRequestRequest.php',
     'App\\Http\\Requests\\Factory\\UpdateShipmentRequestRequest' => $baseDir . '/app/Http/Requests/Factory/UpdateShipmentRequestRequest.php',
     'App\\Http\\Requests\\Factory\\UploadDocumentRequest' => $baseDir . '/app/Http/Requests/Factory/UploadDocumentRequest.php',
+    'App\\Http\\Requests\\SendTripLinkRequest' => $baseDir . '/app/Http/Requests/SendTripLinkRequest.php',
     'App\\Http\\Requests\\ShippingCompany\\BranchRequest' => $baseDir . '/app/Http/Requests/ShippingCompany/BranchRequest.php',
     'App\\Http\\Requests\\ShippingCompany\\ClarificationRequest' => $baseDir . '/app/Http/Requests/ShippingCompany/ClarificationRequest.php',
     'App\\Http\\Requests\\ShippingCompany\\DriverRequest' => $baseDir . '/app/Http/Requests/ShippingCompany/DriverRequest.php',
