@@ -13,6 +13,7 @@ use App\Services\ShippingCompany\TripService;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Validation\ValidationException;
 
 class TripController
@@ -70,11 +71,11 @@ class TripController
         }
     }
 
-    public function changeStatus($id, $status)
+    public function changeStatus(Request $request ,$tripId, $status)
     {
         try {
             $company = auth('shipping')->user()->shippingCompany;
-            $statusLabel = $this->tripService->changeAccountStatus($company, $id, $status);
+            $statusLabel = $this->tripService->changeTripStatusWithEffects($company, $tripId, $status , $request->checkpointId);
             return ResponseHelper::success($statusLabel);
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.trip_status_update_failed', errors: $e->getMessage());

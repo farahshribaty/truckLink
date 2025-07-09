@@ -13,32 +13,38 @@ class FactoryDetailsResource extends JsonResource
         $user = $this->user;
 
         return [
-            'user' => [
-                'id' => $user->id,
-                'first_name' => $user->first_name,
-                'last_name' => $user->last_name,
-                'full_name' => $user->full_name,
-                'user_name' => $user->user_name,
-                'email' => $user->email,
-                'phone' => $user->phone,
-                'is_admin' => (bool) $user->is_admin,
-                'is_factory' => (bool) $user->is_factory,
-                'account_status' => $user->account_status,
-                'account_status_label' => $user->account_status_label,
-                'verification_message' => $this->getVerificationMessage($user),
-                'factory' => new FactoryResource($this),
-            ],
-            'addresses' => FactoryAddressResource::collection($this->addresses),
-            'commercial_records' => FactoryFileResource::collection($user->files),
-            'employees' => FactoryUserResource::collection($this->employees),
-        ];
+        'user' => [
+            'id' => $this->id,
+            'first_name' => $this->first_name,
+            'last_name' => $this->last_name,
+            'full_name' => $this->full_name,
+            'user_name' => $this->user_name,
+            'email' => $this->email,
+            'phone' => $this->phone,
+            'is_admin' => (bool) $this->is_admin,
+            'is_factory' => (bool) $this->is_factory,
+            'account_status' => $this->account_status,
+            'account_status_label' => $this->account_status_label,
+            'verification_message' => $this->getVerificationMessage($user) ?? null,
+            'block_reason' => $this->when($this->account_status === AccountStatus::BLOCKED->value, $this->block_reason),
+            'factory_image' => optional($this->factory)->factory_image ?? null,
+            'factory' => new FactoryResource($this->whenLoaded('factory')),
+        ],
+        'addresses' => FactoryAddressResource::collection($this->whenLoaded('addresses')),
+        'commercial_records' => FactoryFileResource::collection($this->whenLoaded('commercialRecords')),
+        'employees' => FactoryUserResource::collection($this->whenLoaded('employees')),
+       ];
     }
 
     protected function getVerificationMessage($user): string
     {
+        if (!$user) {
+            return __('messages.upload_commercial_record_required');
+        }
+    
         $isActivated = $this->active_status;
         $isVerified = $user->account_status === AccountStatus::VERIFIED->value;
-
+    
         return __(
             match (true) {
                 $isActivated && $isVerified => 'messages.factory_and_account_verified',

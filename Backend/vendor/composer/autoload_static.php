@@ -806,6 +806,7 @@ class ComposerStaticInit88970a0117c062eed55fa8728fc43833
         'App\\Http\\Resources\\Admin\\FactoryResource' => __DIR__ . '/../..' . '/app/Http/Resources/Admin/FactoryResource.php',
         'App\\Http\\Resources\\Admin\\FactoryUserResource' => __DIR__ . '/../..' . '/app/Http/Resources/Admin/FactoryUserResource.php',
         'App\\Http\\Resources\\Admin\\NotificationResource' => __DIR__ . '/../..' . '/app/Http/Resources/Admin/NotificationResource.php',
+        'App\\Http\\Resources\\Admin\\RatingResource' => __DIR__ . '/../..' . '/app/Http/Resources/Admin/RatingResource.php',
         'App\\Http\\Resources\\Admin\\RejectionResource' => __DIR__ . '/../..' . '/app/Http/Resources/Admin/RejectionResource.php',
         'App\\Http\\Resources\\Admin\\StatisticsResource' => __DIR__ . '/../..' . '/app/Http/Resources/Admin/StatisticsResource.php',
         'App\\Http\\Resources\\Admin\\VerificationRequestsResource' => __DIR__ . '/../..' . '/app/Http/Resources/Admin/VerificationRequestsResource.php',

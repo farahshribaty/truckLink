@@ -2,8 +2,12 @@
 
 namespace App\Services\ShippingCompany;
 
+use App\Enums\CheckPointStatus;
 use App\Enums\ShipmentStatus;
 use App\Enums\TripStatus;
+use App\Events\ShipmentStatusChanged;
+use App\Events\TripStatusChanged;
+use App\Events\TripStatusUpdated;
 use App\Filters\ShipmentsFilter;
 use App\Filters\TripFilter;
 use App\Models\City;
@@ -122,18 +126,105 @@ class TripService
         });
     }
 
-    public function changeAccountStatus($company, $id, $status)
-    {
-        if (!in_array($status, [0, 1 ,2 ,3 ,4])) {
-            throw new \InvalidArgumentException(__('messages.trip_status_invalid'));
-        }
-        $truck = $this->getOne($company, $id);
+    public function changeTripStatusWithEffects($company, int $tripId, TripStatus $newStatus, ?int $checkpointId): Trip
+    {   
+        $trip = $this->getOne($company, $tripId);
 
-        $truck->status = $status;
-        $truck->save();
+        DB::transaction(function () use ($trip, $newStatus, $checkpointId) {
+            $oldStatus = $trip->status;
+            $trip->status = $newStatus;
 
-        return strtoupper(TripStatus::getLabel((int)$status));
+            if ($newStatus === TripStatus::ON_THE_WAY && $trip->start_time === null) {
+                $trip->start_time = now();
+            }
+
+            if ($newStatus === TripStatus::FINISHED) {
+                $trip->end_time = now();
+            }
+
+            $trip->save();
+
+            $checkpoint = null;
+            $checkpointStatus = null;
+
+            if ($checkpointId) {
+                $checkpoint = $trip->checkpoints()->where('id', $checkpointId)->first();
+                if ($checkpoint) {
+                    $checkpointStatus = $this->determineCheckpointStatus($newStatus, $oldStatus);
+                    $checkpoint->update(['status' => $checkpointStatus]);
+
+                    if ($checkpointStatus === CheckPointStatus::COMPLETED) {
+                        $checkpoint->update(['completed_at' => now()]);
+                    }
+                }
+            }
+
+            foreach ($trip->shipments as $shipment) {
+                $orderStatus = $this->mapTripStatusToOrderStatus($newStatus, $oldStatus, $trip, $shipment, $checkpoint);
+                if ($orderStatus) {
+                    $shipment->shipment_status = $orderStatus;
+
+                    if ($orderStatus === ShipmentStatus::DELIVERED || $orderStatus === ShipmentStatus::READY_TO_DELIVER) {
+                        $shipment->delivered_at = now();
+                    }
+
+                    $shipment->save();
+                }
+            }
+
+            TripStatusChanged::dispatch($trip, $oldStatus, $newStatus, $checkpoint?->id);
+            broadcast(new TripStatusUpdated($trip->private_code,$newStatus->value,$checkpointStatus?->value,$checkpoint?->id,
+            $trip->shipments->map->only(['id', 'shipment_status'])->toArray()));
+        });
+
+        return $trip->refresh();
     }
+
+    private function mapTripStatusToOrderStatus(TripStatus $tripStatus,TripStatus $oldStatus , Trip $trip, $shipment ,TripCheckpoint $checkpoint): ?ShipmentStatus
+    {
+        return match ($tripStatus) {
+            TripStatus::PENDING => ShipmentStatus::ASSIGNED_TO_TRIP,
+            TripStatus::ON_THE_WAY => match($oldStatus) {
+                TripStatus::AT_CHECKPOINT => ShipmentStatus::ON_THE_WAY, //leaving the first checkpoint
+                default => ShipmentStatus::ON_THE_WAY
+            },
+
+            TripStatus::AT_CHECKPOINT => (
+                $shipment->shipmentRequest->receiver_city_id === $checkpoint->city_id
+                    ? ShipmentStatus::REACHED_DESTINATION
+                    : (
+                        $this->isFirstCheckpoint($trip, $checkpoint->city_id)
+                            ? ShipmentStatus::ASSIGNED_TO_TRIP //keep the shipment status the same at the first checkpoint
+                            : ShipmentStatus::ON_THE_WAY
+                    )
+            ),
+
+            TripStatus::FINISHED => ShipmentStatus::REACHED_DESTINATION,
+            TripStatus::CANCELLED => ShipmentStatus::CANCELLED,
+            TripStatus::SUSPENDED => ShipmentStatus::SUSPENDED,
+
+            default => null,
+        };
+        ShipmentStatusChanged::dispatch($trip, $oldStatus, $newStatus);
+    }
+
+    private function determineCheckpointStatus(TripStatus $newStatus, TripStatus $oldStatus): CheckPointStatus
+    {
+        return match (true) {
+            $newStatus === TripStatus::AT_CHECKPOINT => CheckPointStatus::ARRIVED,
+            $oldStatus === TripStatus::AT_CHECKPOINT && $newStatus === TripStatus::ON_THE_WAY => CheckPointStatus::COMPLETED,
+            $newStatus === TripStatus::FINISHED => CheckPointStatus::COMPLETED,
+            $newStatus === TripStatus::CANCELLED => CheckPointStatus::CANCELLED,
+            $newStatus === TripStatus::SUSPENDED => CheckPointStatus::SUSPENDED,
+            default => CheckPointStatus::PENDING
+        };
+    }
+
+    private function isFirstCheckpoint(Trip $trip, int $cityId): bool
+    {
+        return $trip->checkpoints()->orderBy('id')->first()?->city_id === $cityId;
+    }
+
 
     public function validateTripTypeLogic(array $data, ShippingCompany $company)
     {

@@ -12,6 +12,7 @@ use App\Http\Requests\ShippingCompany\ResetPasswordRequest;
 use App\Http\Requests\ShippingCompany\UpdateProfileRequest;
 use App\Http\Resources\ShippingCompany\CompanyInfoResource;
 use App\Http\Resources\ShippingCompany\UserResource;
+use App\Models\ShippingCompanyUser;
 use App\Services\ShippingCompany\AuthService;
 use App\Services\ShippingCompany\FileService;
 use Exception;
@@ -51,7 +52,10 @@ class AuthController extends Controller
 
     public function profile()
     {
-        $user = auth('shipping')->user()->load(['shippingCompany.branches' ,'shippingCompany.materials']);
+        $user = ShippingCompanyUser::with([
+            'shippingCompany' => function ($q) {
+                $q->with(['branches.city','materials'])->withCount(['shipments as orders_number','offers as offers_number']);
+            }])->find(auth('shipping')->id());
         return ResponseHelper::success(data: new UserResource($user));
     }
 

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
+use willvincent\Rateable\Rating;
 
 class ShippingCompany extends Model
 {
@@ -146,5 +147,16 @@ class ShippingCompany extends Model
     public function offers()
     {
         return $this->hasMany(ShippingOffer::class , 'shipping_company_id');
+    }
+
+    public function shipmentRatings()
+    {
+        return $this->hasManyThrough(Rating::class,Shipment::class,'shipping_company_id', 'rateable_id' )
+        ->where('rateable_type', Shipment::class);
+    }
+
+    public function averageRating()
+    {
+        return $this->shipmentRatings()->avg('rating');
     }
 }

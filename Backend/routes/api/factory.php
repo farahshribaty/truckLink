@@ -71,7 +71,7 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
 
         Route::get('product-images/{itemId}/view', [FactoryDocumentController::class, 'viewProductImage'])
         ->name('factory.product-images.view');
-    Route::get('product-images/{itemId}/download', [FactoryDocumentController::class, 'downloadProductImage'])
+        Route::get('product-images/{itemId}/download', [FactoryDocumentController::class, 'downloadProductImage'])
         ->name('factory.product-images.download');
 
     });
