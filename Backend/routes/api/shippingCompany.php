@@ -75,6 +75,10 @@ Route::prefix('shipping-company')->group(function () {
             Route::get('assigned-requests', [ShipmentController::class, 'assignedRequests']);
         });
 
+        Route::prefix('invoice')->group(function() {
+            Route::post('change-status/{invoiceId}' , [ShipmentController::class , 'changeInvoiceStatus']);
+        });
+
         Route::prefix('branches')->group(function () {
             Route::get('with-cities', [BranchesController::class , 'getMainBranchesWithCities']);
             Route::get('', [BranchesController::class , 'index']);
@@ -116,7 +120,7 @@ Route::prefix('shipping-company')->group(function () {
             Route::get('/{id}', [TripController::class, 'show']);
             Route::post('/', [TripController::class, 'store']);
             Route::post('/{tripId}', [TripController::class, 'update'])->name('trip.update');
-            Route::post('/{tripId}/{status}', [TripController::class, 'changeStatus']);
+            Route::post('/{tripId}', [TripController::class, 'changeStatus']);
             Route::get('shipments/{tripId}', [TripController::class, 'tripShipments']);
         });
 

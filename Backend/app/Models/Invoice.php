@@ -17,14 +17,17 @@ class Invoice extends Model
         'amount',
         'commission_type',
         'commission_value',
+        'commission_status',
         'status',
         'issue_date',
         'due_date',
     ];
 
     protected $casts = [
-        'amount' => 'float',
-        'commission_value' =>  'float'
+        'status'            => 'integer',
+        'commission_status' => 'integer',
+        'amount'            => 'float',
+        'commission_value'  =>  'float'
     ];
 
     protected $appends = ['amount_after_commission'];
