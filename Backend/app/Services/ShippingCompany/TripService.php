@@ -29,7 +29,7 @@ class TripService
         return $filter->apply($trips)->paginate($filter->perPage());
     }
 
-    public function getOne($company, $id)
+    public function getOne($company, $id) : Trip
     {
         $trip = Trip::where('shipping_company_id', $company->id)
         ->with('checkpoints','truck','driver','shippingCompany:id,company_name,company_image','startCity','endCity')->find($id);
@@ -126,10 +126,10 @@ class TripService
         });
     }
 
-    public function changeTripStatusWithEffects($company, int $tripId, TripStatus $newStatus, ?int $checkpointId): Trip
+    public function changeTripStatusWithEffects(ShippingCompany $company , int $tripId ,TripStatus $newStatus , ?int $checkpointId): Trip
     {   
         $trip = $this->getOne($company, $tripId);
-
+        
         DB::transaction(function () use ($trip, $newStatus, $checkpointId) {
             $oldStatus = $trip->status;
             $trip->status = $newStatus;
@@ -180,7 +180,7 @@ class TripService
         return $trip->refresh();
     }
 
-    private function mapTripStatusToOrderStatus(TripStatus $tripStatus,TripStatus $oldStatus , Trip $trip, $shipment ,TripCheckpoint $checkpoint): ?ShipmentStatus
+    private function mapTripStatusToOrderStatus(TripStatus $tripStatus,TripStatus $oldStatus , Trip $trip, $shipment ,?TripCheckpoint $checkpoint): ?ShipmentStatus
     {
         return match ($tripStatus) {
             TripStatus::PENDING => ShipmentStatus::ASSIGNED_TO_TRIP,
@@ -190,7 +190,7 @@ class TripService
             },
 
             TripStatus::AT_CHECKPOINT => (
-                $shipment->shipmentRequest->receiver_city_id === $checkpoint->city_id
+                $checkpoint && $shipment->shipmentRequest->receiver_city_id === $checkpoint->city_id
                     ? ShipmentStatus::REACHED_DESTINATION
                     : (
                         $this->isFirstCheckpoint($trip, $checkpoint->city_id)

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\ShippingCompany;
 
+use App\Enums\InvoiceStatus;
 use Illuminate\Http\Request;
 use App\Helpers\ResponseHelper;
 use App\Filters\ShipmentsFilter;
@@ -11,11 +12,15 @@ use App\Services\ShippingCompany\ShipmentService;
 use App\Http\Resources\ShippingCompany\ShipmentResource;
 use App\Http\Requests\ShippingCompany\StoreShipmentRequest;
 use App\Filters\FactoryShipmentRequestFilter;
+use App\Http\Requests\ShippingCompany\InvoiceRequest;
+use App\Http\Resources\ShippingCompany\InvoiceResource;
 use App\Http\Resources\ShippingCompany\ShipmentRequestResource as ShippingCompanyShipmentRequestResource;
+use App\Services\ShippingCompany\InvoiceService;
+use Exception;
 
 class ShipmentController extends Controller
 {
-    public function __construct(protected ShipmentService $service){}
+    public function __construct(protected ShipmentService $service ,protected InvoiceService $invoiceService){}
 
     public function index(Request $request): JsonResponse
     {
@@ -110,6 +115,17 @@ class ShipmentController extends Controller
             return ResponseHelper::success('messages.company_shipments_ratings_fetched', $ratings);
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.company_shipments_ratings_fetch_failed', errors: $e->getMessage());
+        }
+    }
+
+    public function changeInvoiceStatus(InvoiceRequest $request ,$invoiceId)
+    {
+        try {
+            $companyId = auth('shipping')->user()->shippingCompany->id;
+            $invoice = $this->invoiceService->changeInvoiceStatusByCompany($companyId , $invoiceId , $request->status);
+            return ResponseHelper::success('messages.invoice_status_changed' , InvoiceResource::make($invoice)->additional(['withDetails' => true]));
+        } catch (Exception $e) {
+            return ResponseHelper::error('messages.invoice_change_status_failed' , errors: $e->getMessage());
         }
     }
 }

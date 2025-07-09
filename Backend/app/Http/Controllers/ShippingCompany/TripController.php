@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\ShippingCompany;
 
+use App\Enums\TripStatus;
 use App\Filters\ShipmentsFilter;
 use App\Filters\TripFilter;
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\ShippingCompany\TripRequest;
+use App\Http\Requests\ShippingCompany\UpdateTripStatusRequest;
 use App\Http\Resources\ShippingCompany\ShipmentResource;
 use App\Http\Resources\ShippingCompany\TripResource;
 use App\Models\Trip;
@@ -71,12 +73,12 @@ class TripController
         }
     }
 
-    public function changeStatus(Request $request ,$tripId, $status)
+    public function changeStatus(UpdateTripStatusRequest $updateRequest , $tripId)
     {
         try {
             $company = auth('shipping')->user()->shippingCompany;
-            $statusLabel = $this->tripService->changeTripStatusWithEffects($company, $tripId, $status , $request->checkpointId);
-            return ResponseHelper::success($statusLabel);
+            $trip = $this->tripService->changeTripStatusWithEffects($company ,$tripId, $updateRequest->enum('status' , TripStatus::class) , $updateRequest->checkpoint_id);
+            return ResponseHelper::success(data:TripResource::make($trip));
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.trip_status_update_failed', errors: $e->getMessage());
         }
