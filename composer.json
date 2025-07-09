@@ -1,0 +1,5 @@
+{
+    "require": {
+        "willvincent/laravel-rateable": "^3.5"
+    }
+}

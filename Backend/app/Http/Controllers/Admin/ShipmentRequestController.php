@@ -20,9 +20,9 @@ class ShipmentRequestController
         try {
             $filter = new FactoryMarketplaceFilter($request);
             $shipmentRequests = $this->shipmentRequestService->getMarketplace($filter);
-            return ResponseHelper::success('messages.marketplace_requests_fetched_successfully', ShipmentRequestResource::collection($shipmentRequests)->resource);
+            return ResponseHelper::success('messages.shipment_requests_fetched_successfully', ShipmentRequestResource::collection($shipmentRequests)->resource);
         } catch (\Exception $e) {
-            return ResponseHelper::error('messages.marketplace_requests_fetch_failed', errors: $e->getMessage());
+            return ResponseHelper::error('messages.shipment_requests_fetch_failed', errors: $e->getMessage());
         }
     }
 

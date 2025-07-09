@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Factory\FactoryAuthService;
 use App\Helpers\ResponseHelper;
 use App\Enums\AccountStatus;
+use Illuminate\Support\Facades\Log;
 use App\Http\Requests\Authentication\Factory\LoginRequest;
 use App\Http\Requests\Authentication\Factory\RegisterRequest;
 use App\Http\Requests\Authentication\Factory\ForgotPasswordRequest;
@@ -129,9 +130,10 @@ class FactoryAuthController extends Controller
         try {
             $user = Auth::guard('factory')->user();
             $profile = $this->factoryAuthService->getFactoryProfile($user);  
-            return ResponseHelper::success('messages.profile_fetched' , FactoryProfileResource::make($profile));
+            return ResponseHelper::success('messages.profile_fetched', FactoryProfileResource::make($profile));
         } catch (Exception $e) {
-            ResponseHelper::error('messages.profile_fetch_failed' , errors: $e->getMessage());
+            Log::error('Factory profile error: ' . $e->getMessage());
+            return ResponseHelper::error('messages.profile_fetch_failed', errors: $e->getMessage());
         }
     }
     

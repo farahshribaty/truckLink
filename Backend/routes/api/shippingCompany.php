@@ -62,6 +62,8 @@ Route::prefix('shipping-company')->group(function () {
             Route::get('{id}', [ShipmentController::class, 'show']);
             Route::post('store', [ShipmentController::class, 'store']);
             Route::get('to-factory/{factoryId}',[ShipmentController::class, 'shipmentsToFactory']);
+            Route::get('{id}/average-rating', [ShipmentController::class, 'averageRating']);
+            Route::get('all/ratings', [ShipmentController::class, 'allShipmentsRatings']);
         });
         Route::prefix('requests')->group(function () {
             Route::get('assigned-requests', [ShipmentController::class, 'assignedRequests']);
@@ -110,6 +112,11 @@ Route::prefix('shipping-company')->group(function () {
             Route::post('/{tripId}', [TripController::class, 'update'])->name('trip.update');
             Route::post('/{tripId}/{status}', [TripController::class, 'changeStatus']);
             Route::get('shipments/{tripId}', [TripController::class, 'tripShipments']);
+        });
+
+        Route::prefix('factories')->group(function () {
+            Route::get('/', [\App\Http\Controllers\ShippingCompany\FactoryController::class, 'index']);
+            Route::get('/{id}', [\App\Http\Controllers\ShippingCompany\FactoryController::class, 'show']);
         });
     });
     

@@ -36,7 +36,7 @@ class ShipmentResource extends JsonResource
             'shipment_request' => ShipmentRequestResource::make($this->whenLoaded('shipmentRequest'))->additional(['withDetails' => $this->withDetails]),
             'offer' => ShippingOfferResource::make($this->whenLoaded('acceptedOffer'))->additional(['withDetails' => $this->withDetails]),
             'invoice' => InvoiceResource::make($this->whenLoaded('invoice'))->additional(['withDetails' => $this->withDetails]),
-
+            'average_rating' => $this->averageRating(),
         ];
     }
     protected function isLate(): bool

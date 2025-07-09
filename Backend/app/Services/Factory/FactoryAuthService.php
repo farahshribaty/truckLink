@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Password;
 
 class FactoryAuthService
 {
@@ -445,39 +446,31 @@ public function login(string $username, string $password): array
         }
     }
     
-    /**
+        /**
      * Request password reset.
      */
     public function forgotPassword(array $credentials): array
     {
         try {
-            $user = FactoryUser::where('email', $credentials['email'])->first();
-                
-            if (!$user) {
-                return [
-                    'success' => false,
-                    'message' => 'messages.user_not_found',
-                    'error_type' => 'user_not_found'
-                ];
-            }
-            
-            try {
-                $this->passwordResetService->sendResetLink($credentials['email'], 'factory');
-                
+            $status = Password::broker('factory_users')->sendResetLink([
+                'email' => $credentials['email']
+            ]);
+
+            if ($status === Password::RESET_LINK_SENT) {
                 return [
                     'success' => true,
                     'message' => 'messages.password_reset_link_sent',
-                    'data' => ['email' => $user->email]
+                    'data' => ['email' => $credentials['email']]
                 ];
-            } catch (Exception $e) {
+            } else {
                 return [
                     'success' => false,
                     'message' => 'messages.password_reset_link_failed',
                     'error_type' => 'email_send_failed',
-                    'data' => ['email' => $user->email]
+                    'data' => ['email' => $credentials['email']]
                 ];
             }
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             return [
                 'success' => false,
                 'message' => 'messages.password_reset_request_failed',
@@ -493,17 +486,34 @@ public function login(string $username, string $password): array
     public function resetPassword(array $data): array
     {
         try {
-            $result = $this->passwordResetService->resetPassword($data, 'factory');
-            
-            $isSuccessMessage = str_contains($result['message'] ?? '', 'تم إعادة تعيين') || 
-                               str_contains($result['message'] ?? '', 'reset successfully');
-            
-            return [
-                'success' => $isSuccessMessage,
-                'message' => $result['message'] ?? ($isSuccessMessage ? 'messages.password_reset_success' : 'messages.password_reset_failed'),
-                'error_type' => $isSuccessMessage ? null : 'password_reset_failed'
-            ];
-        } catch (Exception $e) {
+            $status = Password::broker('factory_users')->reset(
+                [
+                    'email' => $data['email'],
+                    'password' => $data['password'],
+                    'token' => $data['token'],
+                ],
+                function ($user, $password) {
+                    $user->forceFill([
+                        'password' => Hash::make($password)
+                    ])->setRememberToken(\Illuminate\Support\Str::random(60));
+                    $user->save();
+                    event(new \Illuminate\Auth\Events\PasswordReset($user));
+                }
+            );
+
+            if ($status === Password::PASSWORD_RESET) {
+                return [
+                    'success' => true,
+                    'message' => 'messages.password_reset_success',
+                ];
+            } else {
+                return [
+                    'success' => false,
+                    'message' => 'messages.password_reset_failed',
+                    'error_type' => 'password_reset_failed',
+                ];
+            }
+        } catch (\Exception $e) {
             return [
                 'success' => false,
                 'message' => 'messages.password_reset_failed',
@@ -512,7 +522,6 @@ public function login(string $username, string $password): array
             ];
         }
     }
-    
     /**
      * Change user password.
      */
@@ -1138,14 +1147,17 @@ public function login(string $username, string $password): array
         if (!$user->factory) {
             throw new ModelNotFoundException(__('messages.no_factory_associated'));
         }
-        
-        $factory = $user->load(['factory' => fn($q) => $q->withCount([
-            'shipments as shipments_count', 
-            'shipmentRequests as shipment_requests_count'
-        ]),'employees' ,'addresses.city', 'commercialRecords']);
-    
-        return $factory;
-
+        $factory = $user->factory->load(['addresses.city', 'employees']);
+        $userIds = $factory->employees->pluck('id')->push($factory->user_id);
+        $commercialRecords = FactoryFile::whereIn('factory_user_id', $userIds)
+            ->where('file_type', FileType::Commercial_Register->value)
+            ->orderBy('created_at', 'desc')
+            ->get();
+        $user->setRelation('factory', $factory);
+        $user->setRelation('addresses', $factory->addresses);
+        $user->setRelation('employees', $factory->employees);
+        $user->setRelation('commercialRecords', $commercialRecords);
+        return new \App\Http\Resources\Factory\FactoryProfileResource($user);
     }
 
     public function getFactoryStatistics(FactoryUser $user): array

@@ -75,7 +75,9 @@ Route::prefix('admin/companies')->middleware(['smart.auth:api'])->group(function
 
 Route::prefix('admin/shipment-requests')->middleware(['smart.auth:api'])->group(function () {
     Route::get('/', [ShipmentRequestController::class, 'index']);
-    Route::get('/{id}', [ShipmentRequestController::class, 'show']);
+    Route::get('/details/{id}', [ShipmentRequestController::class, 'show']);
+    Route::get('/marketplace', [ShipmentRequestController::class, 'index']);
+
 });
 
 
@@ -129,4 +131,7 @@ Route::prefix('admin/trips')->middleware(['smart.auth:api'])->group(function () 
 Route::prefix('admin/shipments')->middleware(['smart.auth:api'])->group(function () {
     Route::get('/', [ShipmentController::class, 'index']);
     Route::get('/{id}', [ShipmentController::class, 'show']);
+    Route::get('/{id}/ratings', [ShipmentController::class, 'ratings']);
+    Route::get('/{id}/average-rating', [ShipmentController::class, 'averageRating']);
+    Route::get('/company/{companyId}/ratings', [ShipmentController::class, 'companyShipmentsRatings']);
 });

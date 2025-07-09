@@ -15,6 +15,7 @@ class PublicFactoryResource extends JsonResource
             return [
                 'id' => $this->id,
                 'factory_name' => $this->factory_name,
+                'factory_image' => $this->factory_image,
                 'registration_date' => optional($this->registration_date)->format('Y-m-d'),
                 'main_address' => $mainAddress ? [
                     'city' => [
@@ -27,6 +28,7 @@ class PublicFactoryResource extends JsonResource
                     'id' => $this->user->id,
                     'name' => $this->user->user_name,
                     'email' => $this->user->email,
+                    'phone' => $this->user->phone,
                 ] : null,
             ];
         }
