@@ -29,7 +29,7 @@ Route::post('/broadcasting/auth', function (Request $request) {
         return response()->json(['message' => 'Invalid private code'], 403);
     }
 
-    $user = new class {
+    $userObj = new class('driver-' . $trip->driver_id, ['type' => 'driver']) {
         public $id;
         public $info;
 
@@ -46,8 +46,6 @@ Route::post('/broadcasting/auth', function (Request $request) {
             return $this->info;
         }
     };
-
-    $userObj = new $user('driver-' . $trip->driver_id, ['type' => 'driver']);
 
     return Broadcast::auth($request, $userObj);
 
