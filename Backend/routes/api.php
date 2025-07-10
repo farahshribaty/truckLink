@@ -29,14 +29,27 @@ Route::post('/broadcasting/auth', function (Request $request) {
         return response()->json(['message' => 'Invalid private code'], 403);
     }
 
-    return response()->json([
-        'channel_data' => [
-            'user_id' => 'driver-' . $trip->driver_id,
-            'user_info' => [
-                'type' => 'driver',
-            ],
-            
-        ]
-    ]);
+    $user = new class {
+        public $id;
+        public $info;
+
+        public function __construct($id, $info) {
+            $this->id = $id;
+            $this->info = $info;
+        }
+
+        public function getAuthIdentifier() {
+            return $this->id;
+        }
+
+        public function toArray() {
+            return $this->info;
+        }
+    };
+
+    $userObj = new $user('driver-' . $trip->driver_id, ['type' => 'driver']);
+
+    return Broadcast::auth($request, $userObj);
+
 });
 

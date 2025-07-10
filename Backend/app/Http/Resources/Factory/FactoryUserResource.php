@@ -45,9 +45,9 @@ class FactoryUserResource extends JsonResource
         return __(
             match (true) {
                 $isVerified => 'messages.factory_and_account_verified',
-                $this->user->files->isEmpty() => 'messages.upload_commercial_record_required',
+                $this->user?->files->isEmpty() => 'messages.upload_commercial_record_required',
                 $isActivated => 'messages.commercial_record_under_review',
-                default => __('messages.account_status_' . strtoupper(AccountStatus::getLabel($this->user->account_status))),
+                default => __('messages.account_status_' . strtoupper(AccountStatus::getLabel($this->account_status))),
             }
         );
     }
