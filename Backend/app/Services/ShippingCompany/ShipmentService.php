@@ -97,7 +97,7 @@ class ShipmentService
      */
     public function getAssignedRequests(int $companyId, $filter)
     {
-        $requests = \App\Models\ShipmentRequest::where('shipment_company_id', $companyId)
+        $requests = \App\Models\ShipmentRequest::where('shipping_company_id', $companyId)
             ->with(['factory', 'factoryAddress.city', 'receiverCity', 'items', 'customsDocument'])
             ->orderByDesc('created_at');
         return $filter->apply($requests)->paginate($filter->perPage());
