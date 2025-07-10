@@ -48,13 +48,14 @@ Route::post('/broadcasting/auth', function (Request $request) {
     $socketId = $request->input('socket_id'); // like "605200.2859494"
 
     // For private channel use socket_auth, not presence_auth
-    $authResponse = $pusher->socket_auth($socketId, $channelName);
+    $authPayload = $pusher->authorizeChannel($channelName, $socketId);
 
-    // For private channel use socket_auth, not presence_auth
-    $authData = json_decode($authResponse, true);
-    $authData['shared_secret'] = base64_encode(random_bytes(32)); // optional, depends on your client usage
+    // Add the shared_secret field
+    $sharedSecret = base64_encode(random_bytes(32)); // Or a secure shared secret
 
-    return response()->json($authData);
+    $authPayload['shared_secret'] = $sharedSecret;
+
+    return response()->json($authPayload);
 
 });
 
