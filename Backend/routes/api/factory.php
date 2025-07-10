@@ -34,10 +34,6 @@ Route::prefix('factory')->group(function () {
     Route::post('/reset-password', [FactoryAuthController::class, 'resetPassword']);
 });
 
-Route::prefix('factories')->group(function () {
-Route::get('companies/{companyId}',[AuthController::class, 'publicProfile']);
-});
-
 Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () {
     Route::post('/logout', [FactoryAuthController::class, 'logout']);
     
@@ -49,6 +45,7 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
     Route::get('/verification-status', [FactoryAuthController::class, 'getVerificationStatus']);
 
     Route::post('/commercial-record', [FactoryAuthController::class, 'uploadCommercialRecord']);
+    Route::get('companies/{companyId}',[AuthController::class, 'publicProfile']);
 
     Route::prefix('address')->group(function () {
         Route::post('/', [FactoryAuthController::class, 'addAddress']);

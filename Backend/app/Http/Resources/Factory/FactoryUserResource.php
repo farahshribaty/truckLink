@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Factory;
 
 use App\Enums\AccountStatus;
+use App\Http\Resources\Admin\FactoryResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -16,12 +17,6 @@ class FactoryUserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        // For backwards compatibility, derive old boolean flags from account_status
-        $is_verified = $this->isVerified();
-        $is_active = $this->isActive();
-        $is_blocked = $this->isBlocked();
-        $is_pending = $this->isPendingVerification();
-        
         return [
             'id' => $this->id,
             'first_name' => $this->first_name,
@@ -33,31 +28,27 @@ class FactoryUserResource extends JsonResource
             'is_admin' => (bool) $this->is_admin,
             'is_factory' => (bool) $this->is_factory,
             
-            // Account status information
             'account_status' => $this->account_status,
             'account_status_label' => $this->account_status_label,
-            
-            // For backwards compatibility
-            'is_verified' => $is_verified,
-            'is_active' => $is_active, 
-            'is_blocked' => $is_blocked,
-            'is_pending' => $is_pending,
-            
-            // Only include block_reason when user is blocked
-            'block_reason' => $this->when($is_blocked, $this->block_reason),
-            
+        
+            // 'block_reason' => $this->when($is_blocked, $this->block_reason),
             'factory_id' => $this->when($this->factory_id, $this->factory_id),
-            
-            // Relationships
-            'factory' => $this->whenLoaded('factory', function() {
-                return [
-                    'id' => $this->factory->id,
-                    'factory_name' => $this->factory->factory_name,
-                    'factory_image' => $this->factory->factory_image,
-                    'registration_date' => $this->factory->registration_date,
-                    'active_status' => (bool) $this->factory->active_status,
-                ];
-            }),
+            'factory' => FactoryResource::make($this->whenLoaded('factory')),
+            'verification_message' => $this->getVerificationMessage()
         ];
+    }
+    public function getVerificationMessage(): string
+    {
+        $isVerified = $this->account_status === AccountStatus::VERIFIED->value;
+        $isActivated = $this->account_status === AccountStatus::ACTIVE->value;
+
+        return __(
+            match (true) {
+                $isVerified => 'messages.factory_and_account_verified',
+                $this->user->files->isEmpty() => 'messages.upload_commercial_record_required',
+                $isActivated => 'messages.commercial_record_under_review',
+                default => __('messages.account_status_' . strtoupper(AccountStatus::getLabel($this->user->account_status))),
+            }
+        );
     }
 }
