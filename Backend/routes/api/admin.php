@@ -18,18 +18,10 @@ Route::prefix('admin/factories')->middleware(['smart.auth:api'])->group(function
     Route::get('/', [AdminFactoryManagementController::class, 'getAllFactories'])->name('admin.factories');
     Route::get('all-shipment-request/{factoryId}', [AdminFactoryManagementController::class, 'getFactoryRequests']);
     Route::get('all-shipments/{factoryId}', [AdminFactoryManagementController::class, 'getFactoryShipments']);
-
-
-    // Get pending verification requests
     Route::get('/pending-verification', [FactoryVerificationController::class, 'getPendingVerifications']);
-    
-    // Get factory details
     Route::get('/{factoryId}', [AdminFactoryManagementController::class, 'getFactoryDetails']);
-    
-    // Verify factory
     Route::post('/{factoryId}/verify', [FactoryVerificationController::class, 'verifyFactory']);
     
-    // Block/unblock users
     Route::post('/users/{userId}/block', [AdminFactoryManagementController::class, 'blockUser']);
     Route::post('/users/{userId}/unblock', [AdminFactoryManagementController::class, 'unblockUser']);
 
@@ -38,7 +30,7 @@ Route::prefix('admin/factories')->middleware(['smart.auth:api'])->group(function
     Route::get('/export/csv', [AdminFactoryManagementController::class, 'exportFactoriesData']);
     Route::get('{id}/statistics', [AdminFactoryManagementController::class, 'getFactoryStatistics']);
     Route::get('/commercial-record/pending-updates', [FactoryVerificationController::class, 'getPendingCommercialRecordUpdates']);
-        // Factory documents
+
     Route::get('/{factoryId}/commercial-records', [FactoryVerificationController::class, 'getFactoryCommercialRecords']);
     Route::get('/documents/{fileId}/view', [AdminFactoryManagementController::class, 'viewFactoryDocument']);
     Route::get('/documents/{fileId}/download', [AdminFactoryManagementController::class, 'downloadFactoryDocument']);
@@ -47,15 +39,11 @@ Route::prefix('admin/factories')->middleware(['smart.auth:api'])->group(function
     // Route::get('/users', [AdminFactoryManagementController::class, 'getAllFactoryUsers']);
     // Route::get('/users/{userId}', [AdminFactoryManagementController::class, 'getFactoryUserDetails']);
     
-    // Factory employees
     Route::get('/{factoryId}/employees', [AdminFactoryManagementController::class, 'getFactoryEmployees']);
     
-    // Factory notifications
     Route::get('/{factoryId}/notifications', [AdminFactoryManagementController::class, 'getFactoryNotifications']);
     Route::post('/{factoryId}/notifications', [AdminFactoryManagementController::class, 'sendFactoryNotification']);
     Route::post('/users/{userId}/notifications', [AdminFactoryManagementController::class, 'sendEmployeeNotification']);
-    
-    // Factory addresses
     Route::get('/{factoryId}/addresses', [AdminFactoryManagementController::class, 'getFactoryAddresses']);
 });
 

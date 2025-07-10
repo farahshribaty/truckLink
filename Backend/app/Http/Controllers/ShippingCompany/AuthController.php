@@ -36,7 +36,7 @@ class AuthController extends Controller
             $loginData = $this->authService->login($request->validated());
             return ResponseHelper::success(data: $loginData);
         }catch(Exception $e){
-            return ResponseHelper::error($e->getMessage());
+            return ResponseHelper::error(errors: $e->getMessage());
         }
     }
 
