@@ -60,7 +60,7 @@ class FactoryAuthController extends Controller
         try {
             $credentials = $request->validated();
             [$user , $token] = $this->factoryAuthService->login($credentials['username'], $credentials['password']);
-            return ResponseHelper::success('messages.login_success' ,['user' => FactoryUserResource::make($user) , 'access_token' => $token]);
+            return ResponseHelper::success('messages.login_success' ,['user' => FactoryUserResource::make($user) , 'accessToken' => $token]);
         } catch (Exception $e) {
             return ResponseHelper::error('messages.login_failed' , $e->getMessage());
         }
