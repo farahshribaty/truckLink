@@ -5,6 +5,7 @@ namespace App\Services\ShippingCompany;
 use App\Enums\AccountStatus;
 use App\Enums\FileType;
 use App\Enums\RequestStatus;
+use App\Http\Resources\ShippingCompany\UserResource;
 use App\Models\ShippingCompany;
 use Illuminate\Support\Str;
 use App\Models\ShippingCompanyUser;
@@ -69,6 +70,7 @@ class AuthService{
             'accessToken' => $accessToken,
             'user_name'    => $user->user_name,
             'full_name'    => $user->first_name . ' ' . $user->last_name,
+            'user'         => UserResource::make($user)
         ];
     }
 

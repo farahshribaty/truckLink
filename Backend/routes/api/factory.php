@@ -11,6 +11,7 @@ use App\Http\Controllers\CityController;
 use App\Http\Controllers\Factory\ClarificationReplyController;
 use App\Http\Controllers\Factory\CompanyController;
 use App\Http\Controllers\Factory\ShipmentController;
+use App\Http\Controllers\ShippingCompany\AuthController;
 use App\Http\Controllers\ShippingCompany\ClarificationController;
 use App\Http\Controllers\WhatsappController;
 
@@ -26,8 +27,6 @@ use App\Http\Controllers\WhatsappController;
 Route::get('/cities/select', [CityController::class, 'select']);
 Route::get('materials-dropdown', [TransferredMaterialController::class, 'getDropdownOptions']);
 
-
-// Factory Auth Routes (Public)
 Route::prefix('factory')->group(function () {
     Route::post('/register', [FactoryAuthController::class, 'register']);
     Route::post('/login', [FactoryAuthController::class, 'login']);
@@ -35,24 +34,22 @@ Route::prefix('factory')->group(function () {
     Route::post('/reset-password', [FactoryAuthController::class, 'resetPassword']);
 });
 
-// Factory Auth Routes (Protected)
+Route::prefix('factories')->group(function () {
+Route::get('companies/{companyId}',[AuthController::class, 'publicProfile']);
+});
+
 Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () {
     Route::post('/logout', [FactoryAuthController::class, 'logout']);
     
-    // Profile management
     Route::get('/profile', [FactoryAuthController::class, 'getProfile']);
     Route::post('/profile', [FactoryAuthController::class, 'updateProfile']);
     Route::post('/change-password', [FactoryAuthController::class, 'changePassword']);
     Route::delete('/account', [FactoryAuthController::class, 'deleteAccount']);
-    
-    // Verification status
+
     Route::get('/verification-status', [FactoryAuthController::class, 'getVerificationStatus']);
-    
-    // Commercial record upload
+
     Route::post('/commercial-record', [FactoryAuthController::class, 'uploadCommercialRecord']);
 
- 
-    // Address management
     Route::prefix('address')->group(function () {
         Route::post('/', [FactoryAuthController::class, 'addAddress']);
         Route::post('/{addressId}', [FactoryAuthController::class, 'updateAddress']);
@@ -103,6 +100,7 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
 
     });
     Route::get('get-companies',[CompanyController::class, 'getAllCompanies']);
+    
 
     // Employee management
     Route::prefix('employee')->group(function () {
