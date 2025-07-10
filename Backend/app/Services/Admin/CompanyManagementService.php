@@ -83,6 +83,31 @@ class CompanyManagementService
         }
     }
 
+    public function rejectVerificationRequest(int $requestId): void
+    {
+        DB::beginTransaction();
+        try {
+            $request = VerificationRequest::where('id' , $requestId)->with('shippingCompany.user')->first();
+
+            if ($request->status !== RequestStatus::Pending->value) {
+                throw new \DomainException(__('messages.invalid_verification_status'));
+            }
+
+            $request->update([
+                'status' => RequestStatus::Rejected->value,
+                'is_update' => true,
+                'processed_at' => now(),
+            ]);
+
+            $company = $request->shippingCompany;
+            $company->user->update(['account_status' => AccountStatus::PENDING->value]);
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
+    }
+
     public function allCompanies(CompanyFilter $filter)
     {
         $companies = ShippingCompany::with('user','branches','files')->withCount(['shipments as shipments_number', 'offers as offers_number']);

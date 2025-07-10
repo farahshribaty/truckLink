@@ -49,7 +49,7 @@ Route::prefix('admin/factories')->middleware(['smart.auth:api'])->group(function
 
 Route::prefix('admin/companies')->middleware(['smart.auth:api'])->group(function () {
     Route::get('/', [CompanyManagementController::class , 'getAllCompanies'])->name('admin.companies');;
-    Route::get('{companyId}', [CompanyManagementController::class , 'getCompanyDetails']);
+    Route::get('details/{companyId}', [CompanyManagementController::class , 'getCompanyDetails']);
     Route::post('{companyId}/edit-profile', [CompanyManagementController::class , 'updateCompanyProfile']);
     Route::get('{companyId}/offers', [CompanyManagementController::class , 'getCompanyOffers']);
     Route::get('{companyId}/offers/{offerId}', [CompanyManagementController::class , 'getCompanyOffer']);
@@ -59,6 +59,7 @@ Route::prefix('admin/companies')->middleware(['smart.auth:api'])->group(function
     Route::get('pending-verification/{id}', [CompanyManagementController::class, 'verificationsRequest']);
     Route::get('verification-documents/{companyId}', [CompanyManagementController::class, 'showVerificationDocuments']);
     Route::post('verification-requests/{id}/accept', [CompanyManagementController::class, 'acceptVerificationRequest']);
+    Route::post('verification-requests/{id}/reject', [CompanyManagementController::class, 'acceptVerificationRequest']);
 
     Route::prefix('invoice')->group(function() {
         Route::post('change-status/{invoiceId}' , [ShipmentController::class , 'changeInvoiceStatus']);
