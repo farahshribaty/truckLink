@@ -76,7 +76,7 @@ class StoreShipmentRequestRequest extends FormRequest
             'shipments.*.is_fragile' => 'required|boolean',
             'shipments.*.weight' => 'required|numeric|min:0.01|max:99999.99',
             'shipments.*.volume' => 'required|numeric|min:0.01|max:99999.99',
-            'shipment_company_id' => 'nullable|exists:shipping_companies,id',
+            'shipping_company_id' => 'nullable|exists:shipping_companies,id',
         ];
     }
 

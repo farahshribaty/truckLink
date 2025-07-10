@@ -59,15 +59,7 @@ class FactoryAuthService
             // إنشاء token مع تسمية واضحة
             $tokenResult = $user->createToken('FactoryUserToken');
             $token = $tokenResult->accessToken;
-            
-            // debugging log
-            Log::info('Factory registration token created', [
-                'user_id' => $user->id,
-                'user_class' => get_class($user),
-                'token_name' => 'FactoryUserToken',
-                'token_id' => $tokenResult->token->id ?? 'unknown',
-                'token_length' => strlen($token),
-            ]);
+        
             
             DB::commit();
             

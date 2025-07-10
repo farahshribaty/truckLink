@@ -42,7 +42,7 @@ class ShipmentRequestService
             // Create shipment request
             $requestData = [
                 'factory_id' => $factoryId,
-                'shipment_company_id' => $data['shipment_company_id'] ?? null,
+                'shipping_company_id' => $data['shipping_company_id'] ?? null,
                 'factory_address_id' => $data['factory_address_id'],
                 'customs_document_id' => $customsDocumentId,
                 'shipping_type' => $data['shipping_type'],
@@ -158,8 +158,8 @@ class ShipmentRequestService
             
             // Update shipment request main data (without shipments)
             if (!empty($data)) {
-                if (array_key_exists('shipment_company_id', $data)) {
-                    $shipmentRequest->shipment_company_id = $data['shipment_company_id'];
+                if (array_key_exists('shipping_company_id', $data)) {
+                    $shipmentRequest->shipping_company_id = $data['shipping_company_id'];
                 }
                 $shipmentRequest->update($data);
                 Log::info('Updated main shipment request data');
@@ -328,7 +328,7 @@ class ShipmentRequestService
     public function getMarketplace(FactoryMarketplaceFilter $filter)
     {
             $query = ShipmentRequest::whereNull('accepted_offer_id')
-                ->whereNull('shipment_company_id')
+                ->whereNull('shipping_company_id')
                 ->with('factory', 'factoryAddress.city', 'receiverCity' , 'shipment');
             return $filter->apply($query)->paginate($filter->perPage());
     }

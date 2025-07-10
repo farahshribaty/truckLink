@@ -14,8 +14,8 @@ class ShipmentRequestFilter
         $materialIds = $this->request->input('materials');
         $finalMaterials = empty($materialIds) ? $companyMaterialIds : array_values(array_intersect($materialIds , $companyMaterialIds));
         
-        $query->whereHas('factoryAddress' , function($q) use ($branchCityIds){
-            $q->whereIn('city_id' , $branchCityIds);
+        $query->whereHas('factoryAddress.city' , function($q) use ($branchCityIds){
+            $q->whereIn('id',$branchCityIds);
         });
 
         $query->whereHas('items' , function($q) use ($finalMaterials){
