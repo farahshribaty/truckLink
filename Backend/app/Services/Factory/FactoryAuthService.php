@@ -37,130 +37,90 @@ class FactoryAuthService
     {
     }
 
-public function register(array $userData, array $factoryData, ?UploadedFile $commercialRecord = null): array
-{
-    try {
-        DB::beginTransaction();
-        
-        $this->validateUniqueUserData($userData);
-        
-        $userData = $this->prepareUserDataForRegistration($userData);
-        $user = FactoryUser::create($userData);
-        
-        $factoryData = $this->prepareFactoryData($factoryData, $user->id);
-        $factory = Factory::create($factoryData);
-        
-        if ($commercialRecord) {
-            $this->uploadCommercialRecord($user->id, $commercialRecord);
+    public function register(array $userData, array $factoryData, ?UploadedFile $commercialRecord = null): array
+    {
+        try {
+            DB::beginTransaction();
+            
+            $this->validateUniqueUserData($userData);
+            
+            $userData = $this->prepareUserDataForRegistration($userData);
+            $user = FactoryUser::create($userData);
+            
+            $factoryData = $this->prepareFactoryData($factoryData, $user->id);
+            $factory = Factory::create($factoryData);
+            
+            if ($commercialRecord) {
+                $this->uploadCommercialRecord($user->id, $commercialRecord);
+            }
+            
+            $this->generateVerificationToken($user);
+            
+            // إنشاء token مع تسمية واضحة
+            $tokenResult = $user->createToken('FactoryUserToken');
+            $token = $tokenResult->accessToken;
+            
+            // debugging log
+            Log::info('Factory registration token created', [
+                'user_id' => $user->id,
+                'user_class' => get_class($user),
+                'token_name' => 'FactoryUserToken',
+                'token_id' => $tokenResult->token->id ?? 'unknown',
+                'token_length' => strlen($token),
+            ]);
+            
+            DB::commit();
+            
+            return [
+                'success' => true,
+                'message' => 'messages.factory_registered_success',
+                'data' => [
+                    'user' => new FactoryUserResource($user),
+                    'factory' => new FactoryResource($factory),
+                    'accessToken' => $token
+                ]
+            ];
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            return [
+                'success' => false,
+                'message' => 'messages.validation_failed',
+                'error_type' => 'validation_failed',
+                'errors' => $e->errors()
+            ];
+        } catch (Exception $e) {
+            DB::rollBack();
+            return [
+                'success' => false,
+                'message' => 'messages.factory_registration_failed',
+                'error_type' => 'factory_registration_failed',
+                'error' => $e->getMessage()
+            ];
         }
-        
-        $this->generateVerificationToken($user);
-        
-        // إنشاء token مع تسمية واضحة
-        $tokenResult = $user->createToken('FactoryUserToken');
-        $token = $tokenResult->accessToken;
-        
-        // debugging log
-        Log::info('Factory registration token created', [
-            'user_id' => $user->id,
-            'user_class' => get_class($user),
-            'token_name' => 'FactoryUserToken',
-            'token_id' => $tokenResult->token->id ?? 'unknown',
-            'token_length' => strlen($token),
-        ]);
-        
-        DB::commit();
-        
-        return [
-            'success' => true,
-            'message' => 'messages.factory_registered_success',
-            'data' => [
-                'user' => new FactoryUserResource($user),
-                'factory' => new FactoryResource($factory),
-                'accessToken' => $token
-            ]
-        ];
-    } catch (ValidationException $e) {
-        DB::rollBack();
-        return [
-            'success' => false,
-            'message' => 'messages.validation_failed',
-            'error_type' => 'validation_failed',
-            'errors' => $e->errors()
-        ];
-    } catch (Exception $e) {
-        DB::rollBack();
-        return [
-            'success' => false,
-            'message' => 'messages.factory_registration_failed',
-            'error_type' => 'factory_registration_failed',
-            'error' => $e->getMessage()
-        ];
     }
-}
 
-public function login(string $username, string $password): array
-{
-    try {
-        $user = $this->findUserByCredentials($username);
-        
-        if (!$user) {
-            return [
-                'success' => false,
-                'message' => 'messages.invalid_credentials',
-                'error_type' => 'user_not_found'
-            ];
-        }
-        
-        if (!Hash::check($password, $user->password)) {
-            return [
-                'success' => false,
-                'message' => 'messages.invalid_credentials',
-                'error_type' => 'invalid_password'
-            ];
-        }
-        
-        if ($user->account_status === AccountStatus::BLOCKED->value) {
-            $blockReason = $user->block_reason ?? 'messages.account_blocked';
-            return [
-                'success' => false,
-                'message' => $blockReason . ' ' . 'messages.contact_admin',
-                'error_type' => 'account_blocked'
-            ];
-        }
-        
-        $tokenResult = $user->createToken('FactoryUserToken');
-        $token = $tokenResult->accessToken;
-        
-        // debugging log
-        Log::info('Factory login token created', [
-            'user_id' => $user->id,
-            'user_class' => get_class($user),
-            'token_name' => 'FactoryUserToken',
-            'token_id' => $tokenResult->token->id ?? 'unknown',
-            'token_length' => strlen($token),
-        ]);
-        
-        $loginData = $this->prepareLoginData($user, $token);
-        
-        return [
-            'success' => true,
-            'message' => 'messages.login_success',
-            'data' => $loginData
-        ];
-    } catch (Exception $e) {
-        return [
-            'success' => false,
-            'message' => 'messages.login_failed',
-            'error_type' => 'login_failed',
-            'error' => $e->getMessage()
-        ];
+    public function login(string $username, string $password): array
+    {
+            $user = $this->findUserByCredentials($username);
+            
+            if (!$user) {
+                throw new ModelNotFoundException('messages.invalid_credentials');
+            }
+            
+            if (!Hash::check($password, $user->password) || $user->account_status === AccountStatus::BLOCKED->value) {
+                throw new ModelNotFoundException('messages.invalid_credentials');
+            }
+            
+            $tokenResult = $user->createToken('FactoryUserToken');
+            $token = $tokenResult->accessToken;
+            $user->load('factory');
+            // dd($user);
+            return [$user,$token];
+            // $loginData = $this->prepareLoginData($user, $token);
+            // return $loginData;
+
     }
-}
-    
-    /**
-     * Logout the current user.
-     */
+
     public function logout(FactoryUser $user): array
     {
         try {
@@ -181,9 +141,6 @@ public function login(string $username, string $password): array
         }
     }
     
-    /**
-     * Get verification status for factory user.
-     */
     public function getVerificationStatus(FactoryUser $user): array
     {
         try {
@@ -222,10 +179,7 @@ public function login(string $username, string $password): array
             ];
         }
     }
-    
-    /**
-     * Upload commercial record document for verification.
-     */
+
     public function uploadCommercialRecord(int $userId, UploadedFile $file): array
     {
         try {
@@ -300,9 +254,6 @@ public function login(string $username, string $password): array
         }
     }
     
-    /**
-     * Submit a verification request (after rejection).
-     */
     public function submitVerificationRequest(FactoryUser $user): array
     {
         try {
@@ -349,9 +300,6 @@ public function login(string $username, string $password): array
         }
     }
     
-    /**
-     * Get verification history for a factory user.
-     */
     public function getVerificationHistory(FactoryUser $user, VerificationRequestFilter $filter): array
     {
         try {
@@ -389,9 +337,6 @@ public function login(string $username, string $password): array
         }
     }
     
-    /**
-     * Delete document with verification cancellation handling.
-     */
     public function deleteDocument(int $fileId): array
     {
         try {
@@ -446,10 +391,7 @@ public function login(string $username, string $password): array
             ];
         }
     }
-    
-        /**
-     * Request password reset.
-     */
+
     public function forgotPassword(array $credentials): array
     {
         try {
@@ -481,9 +423,6 @@ public function login(string $username, string $password): array
         }
     }
     
-    /**
-     * Reset factory user password.
-     */
     public function resetPassword(array $data): array
     {
         try {
@@ -523,9 +462,7 @@ public function login(string $username, string $password): array
             ];
         }
     }
-    /**
-     * Change user password.
-     */
+
     public function changePassword(FactoryUser $user, array $data): array
     {
         try {
@@ -554,9 +491,6 @@ public function login(string $username, string $password): array
         }
     }
     
-    /**
-     * Update user profile.
-     */
     public function updateProfile(FactoryUser $user, array $validatedData): array
     {
         try {
@@ -618,9 +552,6 @@ public function login(string $username, string $password): array
         }
     }
     
-    /**
-     * Delete user account.
-     */
     public function deleteAccount(FactoryUser $user): array
     {
         try {
@@ -1335,10 +1266,8 @@ public function login(string $username, string $password): array
         
         return [
             'user' => new FactoryUserResource($user),
-            'factory' => $factory ? new FactoryResource($factory) : null,
-            'addresses' => $addresses ? FactoryAddressResource::collection($addresses) : null,
+            'account_status' => $accountStatusInfo,
             'accessToken' => $token,
-            'account_status' => $accountStatusInfo
         ];
     }
 

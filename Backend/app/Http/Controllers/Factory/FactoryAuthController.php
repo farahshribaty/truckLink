@@ -19,7 +19,9 @@ use App\Filters\VerificationRequestFilter;
 use App\Filters\EmployeeFilter;
 use App\Filters\FactoryAddressFilter;
 use App\Filters\FactoryFileFilter;
+use App\Http\Resources\Admin\FactoryResource;
 use App\Http\Resources\Factory\FactoryProfileResource;
+use App\Http\Resources\Factory\FactoryUserResource;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -55,12 +57,13 @@ class FactoryAuthController extends Controller
      */
     public function login(LoginRequest $request): JsonResponse
     {
-        $credentials = $request->validated();
-        $result = $this->factoryAuthService->login($credentials['username'], $credentials['password']);
-        
-        return $result['success'] 
-            ? ResponseHelper::success($result['message'], $result['data'])
-            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
+        try {
+            $credentials = $request->validated();
+            [$user , $token] = $this->factoryAuthService->login($credentials['username'], $credentials['password']);
+            return ResponseHelper::success('messages.login_success' ,['user' => FactoryUserResource::make($user) , 'access_token' => $token]);
+        } catch (Exception $e) {
+            return ResponseHelper::error('messages.login_failed' , $e->getMessage());
+        }
     }
     
     /**
