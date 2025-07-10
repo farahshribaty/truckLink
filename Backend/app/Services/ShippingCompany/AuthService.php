@@ -62,15 +62,12 @@ class AuthService{
             throw new Exception(__('messages.blocked_account'));
         }
 
-       
         $tokenResult = $user->createToken('shipping');
         $accessToken = $tokenResult->accessToken;
-        
+        $user->load('shippingCompany');
         return [
+            'user'        => UserResource::make($user),
             'accessToken' => $accessToken,
-            'user_name'    => $user->user_name,
-            'full_name'    => $user->first_name . ' ' . $user->last_name,
-            'user'         => UserResource::make($user)
         ];
     }
 
