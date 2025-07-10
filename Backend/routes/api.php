@@ -15,7 +15,7 @@ Route::post('/broadcasting/auth', function (Request $request) {
     if (auth('shipping')->check() || auth('factory')->check()) {
         return Broadcast::auth($request);
     }
-    dd('ff');
+
     $privateCode = $request->input('channel_name'); // like: private-trip.TR-5554-igJv
     preg_match('/private-trip\.(.+)/', $privateCode, $matches);
     $code = $matches[1] ?? null;
