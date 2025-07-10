@@ -44,16 +44,15 @@ Route::post('/broadcasting/auth', function (Request $request) {
         ]
     );
 
-    // This is the channel and socket id from the request (needed for signature)
-    $channelName = $request->input('channel_name');
-    $socketId = $request->input('socket_id');
+    $channelName = $request->input('channel_name'); // like "private-trip.TR-5989-u1Ly"
+    $socketId = $request->input('socket_id'); // like "605200.2859494"
 
-    // Generate auth response with shared_secret included
-    $authResponse = $pusher->presence_auth($socketId, $channelName, $userId);
+    // For private channel use socket_auth, not presence_auth
+    $authResponse = $pusher->socket_auth($socketId, $channelName);
 
-    // $authResponse is JSON string — decode it, add 'shared_secret' and return
+    // For private channel use socket_auth, not presence_auth
     $authData = json_decode($authResponse, true);
-    $authData['shared_secret'] = base64_encode(random_bytes(32)); // or generate a real secret if needed
+    $authData['shared_secret'] = base64_encode(random_bytes(32)); // optional, depends on your client usage
 
     return response()->json($authData);
 
