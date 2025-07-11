@@ -11,8 +11,7 @@ require __DIR__ . '/api/admin.php';
 require __DIR__ . '/api/shippingCompany.php';
 require __DIR__ . '/api/driver.php';
 
-
-Route::post('/broadcasting/auth', function (Request $request) {
+Route::post('/custom-broadcasting/auth', function (Request $request) {
     if (auth('shipping')->check() || auth('factory')->check()) {
         return Broadcast::auth($request);
     }
@@ -48,14 +47,18 @@ Route::post('/broadcasting/auth', function (Request $request) {
     $socketId = $request->input('socket_id'); // like "605200.2859494"
 
     // For private channel use socket_auth, not presence_auth
-    $authPayload = $pusher->authorizeChannel($channelName, $socketId);
+    $authResponse = $pusher->socket_auth($socketId, $channelName);
 
-    // Add the shared_secret field
-    $sharedSecret = base64_encode(random_bytes(32)); // Or a secure shared secret
+    // Decode the auth response and handle potential JSON decode errors
+    $authData = json_decode($authResponse, true);
+    
+    if (json_last_error() !== JSON_ERROR_NONE || !is_array($authData)) {
+        return response()->json(['message' => 'Failed to decode auth response'], 500);
+    }
 
-    $authPayload['shared_secret'] = $sharedSecret;
-
-    return response()->json($authPayload);
+    // Add shared secret for additional security if needed
+    $authData['shared_secret'] = base64_encode(random_bytes(32));
+    
+    return response()->json($authData);
 
 });
-
