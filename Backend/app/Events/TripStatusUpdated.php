@@ -16,8 +16,8 @@ class TripStatusUpdated implements ShouldBroadcast
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     public function __construct(
-        public string $PublicTripCode,
         public string $PrivateTripCode,
+        public string $PublicTripCode,
         public int $status,
         public ?int $checkpointStatus,
         public ?int $checkpointId,
