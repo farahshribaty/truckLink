@@ -6,6 +6,7 @@ use App\Enums\CheckPointStatus;
 use App\Models\Trip;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
@@ -15,16 +16,20 @@ class TripStatusUpdated implements ShouldBroadcast
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     public function __construct(
-        public string $tripCode,
+        public string $PublicTripCode,
+        public string $PrivateTripCode,
         public int $status,
         public ?int $checkpointStatus,
         public ?int $checkpointId,
         public array $shipmentsStatus 
     ) {}
 
-    public function broadcastOn(): Channel
+    public function broadcastOn(): array
     {
-        return new Channel('trips.'.$this->tripCode);
+        return [
+            new Channel('public-trip.'.$this->PublicTripCode),
+            new PrivateChannel('private-trip.'.$this->PrivateTripCode),
+        ];
     }
 
     public function broadcastAs(): string

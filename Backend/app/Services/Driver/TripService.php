@@ -64,7 +64,7 @@ class TripService
                 }
             }
             TripStatusChanged::dispatch($trip, $oldStatus, $newStatus , $checkpoint?->id);
-            broadcast(new TripStatusUpdated($trip->private_code,$newStatus->value,$checkpointStatus?->value,$checkpoint?->id,
+            broadcast(new TripStatusUpdated($trip->private_code ,$trip->public_code ,$newStatus->value,$checkpointStatus?->value,$checkpoint?->id,
                 $trip->shipments->map->only(['id', 'shipment_status'])->toArray() ));
         });
         return $trip->refresh();
