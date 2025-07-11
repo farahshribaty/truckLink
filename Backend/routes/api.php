@@ -51,7 +51,7 @@ Route::post('/custom-broadcasting/auth', function (Request $request) {
 
     // Decode the auth response and handle potential JSON decode errors
     $authData = json_decode($authResponse, true);
-    
+        
     if (json_last_error() !== JSON_ERROR_NONE || !is_array($authData)) {
         return response()->json(['message' => 'Failed to decode auth response'], 500);
     }

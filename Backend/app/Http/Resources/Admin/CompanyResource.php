@@ -4,6 +4,7 @@ namespace App\Http\Resources\Admin;
 
 use App\Enums\AccountStatus;
 use App\Http\Resources\ShippingCompany\BranchResource;
+use App\Http\Resources\ShippingCompany\FileResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -27,6 +28,7 @@ class CompanyResource extends JsonResource
             'account_status' => $this->user->account_status,
             'account_status_text' => AccountStatus::getLabel((int)$this->user->account_status),
             'branches' => BranchResource::collection($this->whenLoaded('branches')),
+            'files' => FileResource::collection($this->whenLoaded('files')),
             'verification_message' => $this->when(request()->routeIs('admin.companies'), 
             $this->getVerificationMessage()
             ),

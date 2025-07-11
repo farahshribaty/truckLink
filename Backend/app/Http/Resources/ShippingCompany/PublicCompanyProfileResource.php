@@ -35,6 +35,7 @@ class PublicCompanyProfileResource extends JsonResource
             'shipping_type' => $this->resource['shipping_type'],
             'user' => UserResource::make($this->whenLoaded('user')),
             'branches' => BranchResource::collection($this->whenLoaded('branches')),
+            'files' => FileResource::collection($this->whenLoaded('files')),
             'materials' => MaterialResource::collection($this->whenLoaded('materials'))
         ];
     }

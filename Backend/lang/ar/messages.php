@@ -218,7 +218,9 @@ return [
     'factory_activated_successfully' => 'تم تفعيل المصنع بنجاح',
     'factory_deactivated_successfully' => 'تم تعطيل المصنع بنجاح',
     'factories_fetched_successfully' => 'تم جلب المصانع بنجاح',
-
+    'request_not_found' => 'طلب التحقق غير موجود',
+    'verification_accept_failed' => 'فشل في قبول طلب التحقق',
+    'invalid_verification_status' => 'هذا الطلب تم قبوله او رفضه مسبقا',
     
     // Users/Employees
     'user_blocked_success' => 'تم حظر المستخدم بنجاح',

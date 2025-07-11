@@ -36,6 +36,7 @@ class CompanyInfoResource extends JsonResource
             'orders_number' => $this->orders_number,
             'offers_number' => $this->offers_number,
             'branches' => BranchResource::collection($this->whenLoaded('branches')),
+            'files' => FileResource::collection($this->whenLoaded('files')),
             'materials' => MaterialResource::collection($this->whenLoaded('materials')),
             'user' => UserResource::make($this->whenLoaded('user')),
             'shipments' => ShipmentResource::collection($this->whenLoaded('shipments')),

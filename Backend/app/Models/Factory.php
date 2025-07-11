@@ -62,7 +62,7 @@ class Factory extends Model
 
     public function files(): HasManyThrough
     {
-        return $this->hasManyThrough(FactoryFile::class, FactoryUser::class , 'id' , 'factory_user_id');
+        return $this->hasManyThrough(FactoryFile::class, FactoryUser::class , 'factory_id' , 'factory_user_id');
     }
 
     /**

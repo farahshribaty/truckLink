@@ -58,7 +58,11 @@ class CompanyManagementService
         DB::beginTransaction();
 
         try {
-            $request = VerificationRequest::where('id' , $requestId)->with('shippingCompany.user')->first();
+            $request = VerificationRequest::where('id' , $requestId)->whereNotNull('company_id')->with('shippingCompany.user')->first();
+            if(!$request)
+            {
+                throw new ModelNotFoundException(__('messages.request_not_found'));
+            }
 
             if ($request->status !== RequestStatus::Pending->value) {
                 throw new \DomainException(__('messages.invalid_verification_status'));
@@ -87,7 +91,12 @@ class CompanyManagementService
     {
         DB::beginTransaction();
         try {
-            $request = VerificationRequest::where('id' , $requestId)->with('shippingCompany.user')->first();
+            $request = VerificationRequest::where('id' , $requestId)->whereNotNull('company_id')->with('shippingCompany.user')->first();
+
+            if(!$request || !$request->shippingCompany)
+            {
+                throw new ModelNotFoundException(__('messages.request_not_found'));
+            }
 
             if ($request->status !== RequestStatus::Pending->value) {
                 throw new \DomainException(__('messages.invalid_verification_status'));

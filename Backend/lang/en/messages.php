@@ -223,7 +223,9 @@ return [
   'pending_verifications_fetched' => 'Pending verification requests fetched successfully',
   'fetch_verification_requests_failed' => 'Failed to fetch verification requests',
   'factories_fetched_successfully' => 'Factories fetched successfully',
-  
+  'request_not_found' => 'This verification request is not found',
+  'verification_accept_failed' => 'Failed to accept verification request',
+  'invalid_verification_status' => 'This request is either accepted or rejected before',
   // Users/Employees
   'user_blocked_success' => 'User blocked successfully',
   'user_block_failed' => 'Failed to block user',
@@ -454,7 +456,7 @@ return [
   'companies_fetch_failed' => 'Failed to fetch companies.',
   'company_fetch_failed' => 'Failed to fetch company details.',
   'company_account_verified' => 'Your account have been successfully verified',
-  'company_upload_commercial_record_required' => 'Please upload your factory commercial record to verify your account',
+  'company_upload_commercial_record_required' => 'Please upload your company commercial record to verify your account',
   'company_commercial_record_under_review' => 'Commercial record has been uploaded and your account is under review by administration',
 
 
