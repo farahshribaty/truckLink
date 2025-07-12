@@ -2,20 +2,21 @@
 
 namespace App\Http\Controllers\ShippingCompany;
 
-use App\Enums\InvoiceStatus;
 use Illuminate\Http\Request;
 use App\Helpers\ResponseHelper;
 use App\Filters\ShipmentsFilter;
 use Illuminate\Http\JsonResponse;
 use App\Http\Controllers\Controller;
-use App\Services\ShippingCompany\ShipmentService;
-use App\Http\Resources\ShippingCompany\ShipmentResource;
-use App\Http\Requests\ShippingCompany\StoreShipmentRequest;
 use App\Filters\FactoryShipmentRequestFilter;
+use App\Services\ShippingCompany\InvoiceService;
+use App\Services\ShippingCompany\ShipmentService;
 use App\Http\Requests\ShippingCompany\InvoiceRequest;
 use App\Http\Resources\ShippingCompany\InvoiceResource;
-use App\Http\Resources\ShippingCompany\ShipmentRequestResource as ShippingCompanyShipmentRequestResource;
-use App\Services\ShippingCompany\InvoiceService;
+use App\Http\Resources\ShippingCompany\ShipmentResource;
+use App\Http\Requests\ShippingCompany\StoreShipmentRequest;
+use App\Http\Resources\ShippingCompany\ShipmentRequestResource;
+use App\Http\Requests\ShippingCompany\ChangeShipmentStatusRequest;
+use App\Models\Shipment;
 use Exception;
 
 class ShipmentController extends Controller
@@ -68,22 +69,18 @@ class ShipmentController extends Controller
         }
     }
 
-    /**
-     * Get shipment requests assigned to this shipping company.
-     */
     public function assignedRequests(Request $request): JsonResponse
     {
         try {
             $companyId = auth('shipping')->user()->shippingCompany->id;
             $filter = new FactoryShipmentRequestFilter($request);
             $requests = $this->service->getAssignedRequests($companyId, $filter);
-            return ResponseHelper::success('messages.shipment_requests_fetched_successfully', ShippingCompanyShipmentRequestResource::collection($requests)->resource);
+            return ResponseHelper::success('messages.shipment_requests_fetched_successfully', ShipmentRequestResource::collection($requests)->resource);
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.shipment_requests_fetch_failed', errors: $e->getMessage());
         }
     }
 
-    // جلب متوسط التقييم النهائي لشحنة معينة تخص شركة الشحن
     public function averageRating($id)
     {
         try {
@@ -105,7 +102,7 @@ class ShipmentController extends Controller
     {
         try {
             $companyId = auth('shipping')->user()->shippingCompany->id;
-            $shipments = \App\Models\Shipment::where('shipping_company_id', $companyId)->get();
+            $shipments = Shipment::where('shipping_company_id', $companyId)->get();
             $ratings = $shipments->map(function($shipment) {
                 return [
                     'shipment_id' => $shipment->id,
@@ -126,6 +123,17 @@ class ShipmentController extends Controller
             return ResponseHelper::success('messages.invoice_status_changed' , InvoiceResource::make($invoice)->additional(['withDetails' => true]));
         } catch (Exception $e) {
             return ResponseHelper::error('messages.invoice_change_status_failed' , errors: $e->getMessage());
+        }
+    }
+
+    public function changeStatus(ChangeShipmentStatusRequest $request)
+    {
+        try {
+            $companyId = auth('shipping')->user()->shippingCompany->id;
+            $shipment = $this->service->changeShipmentStatus($companyId ,$request->shipment_id,  $request->status);
+            return ResponseHelper::success('messages.shipment_status_changed' , ShipmentResource::make($shipment));
+        } catch (Exception $e) {
+            return ResponseHelper::error('messages.shipment_change_status_failed' , errors: $e->getMessage());
         }
     }
 }

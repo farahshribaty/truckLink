@@ -329,4 +329,34 @@ class TripService
         return $filter->apply($shipments)->paginate($filter->perPage());
 
     }
+
+    public function getTripDetailsForFactory($tripId , $factoryId)
+    {
+        $trip = Trip::where('id', $tripId)
+        ->whereHas('shipments.shipmentRequest', function ($q) use ($factoryId) {
+            $q->where('factory_id', $factoryId);
+        })
+        ->with(['shipments' => function ($q) use ($factoryId) {
+            $q->whereHas('shipmentRequest', function ($sub) use ($factoryId) {
+                $sub->where('factory_id', $factoryId);
+            })->with(['shipmentRequest']);
+        }])
+        ->first();
+
+        if(!$trip)
+        {
+            throw new ModelNotFoundException('messages.trip_not_found');
+        }
+        return $trip;
+    }
+
+    public function getTripDetailsForReciver($tripCode)
+    {
+        $trip = Trip::where('public_code' , $tripCode)->with('checkpoints','truck','driver','shippingCompany:id,company_name,company_image','startCity','endCity')->first();
+        if(!$trip)
+        {
+            throw new ModelNotFoundException('messages.trip_not_found');
+        }
+        return $trip;
+    }
 }

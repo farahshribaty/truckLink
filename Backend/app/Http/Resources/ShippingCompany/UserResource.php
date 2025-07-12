@@ -20,8 +20,21 @@ class UserResource extends JsonResource
             'user_name' => $this->user_name,
             'account_status' => $this->account_status,
             'account_status_text' => AccountStatus::getLabel((int)$this->account_status),
+            'verification_message' => $this->getVerificationMessage(),
             'shipping_company' => CompanyInfoResource::make($this->whenLoaded('shippingCompany')),
         ];
+    }
+    public function getVerificationMessage(): string
+    {
+        $isVerified = $this->account_status === AccountStatus::VERIFIED->value;
+
+        return __(
+            match (true) {
+                $isVerified => 'messages.company_account_verified',
+                $this->shippingCompany?->files->isEmpty() => 'messages.company_upload_commercial_record_required',
+                default => 'messages.company_commercial_record_under_review',
+            }
+        );
     }
 
 }

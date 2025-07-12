@@ -12,6 +12,10 @@ class TripResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $isDriver = request()->routeIs('driver.*');
+        $isFactoryOrReceiver = request()->routeIs('factory.*') || request()->routeIs('receiver.*');
+        $isAdminOrShipping = request()->routeIs('admin.*') || request()->routeIs('shipping_company.*');
+
         return [
             'id' => $this->id,
             'truck' => new TruckResource($this->whenLoaded('truck')),
@@ -31,7 +35,8 @@ class TripResource extends JsonResource
             'type_text' => TripType::getLabel((int)$this->type),
             'status' => $this->status->value,
             'status_text' => TripStatus::getLabel($this->status->value),
-            'shipments' => ShipmentResource::collection($this->whenLoaded('shipments')),
+            'public_code' => $isFactoryOrReceiver || $isAdminOrShipping ? $this->public_code : null,
+            'private_code' => $isDriver || $isAdminOrShipping ? $this->private_code : null,            'shipments' => ShipmentResource::collection($this->whenLoaded('shipments')),
             'checkpoints' => CheckpointsResource::collection($this->checkpoints->load('city', 'trip.shipments.shipmentRequest.factoryAddress.city')),
             'created_at' => $this->created_at?->format('Y-m-d H:i:s'),
             'updated_at' => $this->updated_at?->format('Y-m-d H:i:s'),
