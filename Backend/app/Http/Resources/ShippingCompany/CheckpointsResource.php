@@ -52,7 +52,8 @@ class CheckpointsResource extends JsonResource
             $branch = Branch::where([['city_id', $city->id ?? null],['shipping_company_id', $trip->shipping_company_id],])->where('is_main', true)->first();
             if ($branch) {
                 $branchData = BranchResource::make($branch)->toArray($request);
-        
+                $branchData['lat'] = $branchData['lat'] !== null ? (float)$branchData['lat'] : null;
+                $branchData['long'] = $branchData['long'] !== null ? (float)$branchData['long'] : null;
                 return array_merge($branchData, [
                     'completed_at' => $this->completed_at,
                     'checkpoint_id' => $this->id,
