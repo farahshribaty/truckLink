@@ -7,6 +7,7 @@ use App\Http\Resources\Admin\CityResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use App\Models\Branch;
+use Illuminate\Support\Arr;
 
 class CheckpointsResource extends JsonResource
 {
@@ -52,9 +53,16 @@ class CheckpointsResource extends JsonResource
             $branch = Branch::where([['city_id', $city->id ?? null],['shipping_company_id', $trip->shipping_company_id],])->where('is_main', true)->first();
             if ($branch) {
                 $branchData = BranchResource::make($branch)->toArray($request);
-                $branchData['lat'] = $branchData['lat'] !== null ? (float)$branchData['lat'] : null;
-                $branchData['long'] = $branchData['long'] !== null ? (float)$branchData['long'] : null;
-                return array_merge($branchData, [
+                
+                $modifiedBranchData = array_merge(
+                    Arr::except($branchData, ['city_id']),
+                    [
+                        'city' => $branchData['city_id'], 
+                        'lat' => (float)$branchData['lat'],
+                        'long' => (float)$branchData['long']
+                    ]
+                );
+                return array_merge($modifiedBranchData, [
                     'completed_at' => $this->completed_at,
                     'checkpoint_id' => $this->id,
                     'checkpoint_status' => $this->status,
