@@ -28,7 +28,7 @@ class CheckpointsResource extends JsonResource
                     'lat' => $request->factoryAddress->latitude,
                     'long' => $request->factoryAddress->longitude,
                     'city' => new CityResource($this->whenLoaded('city')),
-                    'address' => $request->factoryAddress->address,
+                    'location' => $request->factoryAddress->address,
                     'phone' => $request->factoryAddress->factory->user->phone,
                 ];
             }
@@ -41,7 +41,7 @@ class CheckpointsResource extends JsonResource
                     'lat' => $request->receiver_latitude,
                     'long' => $request->receiver_longitude,
                     'city' => new CityResource($this->whenLoaded('city')),
-                    'address' => $request->receiver_address, 
+                    'location' => $request->receiver_address, 
                     'phone' => $request->receiver_phone,
                 ];
             }
@@ -64,7 +64,7 @@ class CheckpointsResource extends JsonResource
             return [
                 'lat' => null,
                 'long' => null,
-                'address' => null,
+                'location' => null,
                 'phone' => null,
                 'city' => new CityResource($this->whenLoaded('city')),
                 'completed_at' => $this->completed_at,
