@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Factory\TripController;
 use App\Models\Trip;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
@@ -10,6 +11,8 @@ require __DIR__ . '/api/factory.php';
 require __DIR__ . '/api/admin.php';
 require __DIR__ . '/api/shippingCompany.php';
 require __DIR__ . '/api/driver.php';
+
+Route::get('receiver/trip', [TripController::class , 'getTripForReciver'])->name('receiver.trip');
 
 Route::post('/custom-broadcasting/auth', function (Request $request) {
     if (auth('shipping')->check() || auth('factory')->check()) {
@@ -51,7 +54,7 @@ Route::post('/custom-broadcasting/auth', function (Request $request) {
 
     // Decode the auth response and handle potential JSON decode errors
     $authData = json_decode($authResponse, true);
-    
+        
     if (json_last_error() !== JSON_ERROR_NONE || !is_array($authData)) {
         return response()->json(['message' => 'Failed to decode auth response'], 500);
     }

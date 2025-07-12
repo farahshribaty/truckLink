@@ -29,10 +29,13 @@ class FactoryResource extends JsonResource
             'created_at' => $this->created_at->format('Y-m-d H:m:s'),
             'user' => $this->whenLoaded('user', function () {
                 return [
+                    'id' => $this->user->id,
                     'account_status' => $this->user->account_status,
                     'account_status_label' => AccountStatus::getLabel((int) $this->user->account_status),
                 ];}),
-            'commercial_records' => FactoryFileResource::collection($this->whenLoaded('files')),
+            'commercial_records' => $this->whenLoaded('user', function () {
+                return FactoryFileResource::collection($this->user->files);
+            }),
             'address' =>  FactoryAddressResource::make($this->whenLoaded('mainAddress')),
             'verification_message' => $this->when(request()->routeIs('admin.factories'), 
                 $this->getVerificationMessage()
