@@ -37,6 +37,8 @@ class TripResource extends JsonResource
             'status_text' => TripStatus::getLabel($this->status->value),
             'public_code' => $isFactoryOrReceiver || $isAdminOrShipping ? $this->public_code : null,
             'private_code' => $isDriver || $isAdminOrShipping ? $this->private_code : null,            'shipments' => ShipmentResource::collection($this->whenLoaded('shipments')),
+            'lat' => $this->lat,
+            'long' => $this->long,
             'checkpoints' => CheckpointsResource::collection($this->checkpoints->load('city', 'trip.shipments.shipmentRequest.factoryAddress.city')),
             'created_at' => $this->created_at?->format('Y-m-d H:i:s'),
             'updated_at' => $this->updated_at?->format('Y-m-d H:i:s'),
