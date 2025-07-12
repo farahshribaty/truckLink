@@ -116,7 +116,7 @@ Route::prefix('admin/offers')->middleware(['smart.auth:api'])->group(function ()
     Route::delete('/{offerId}', [ShippingOfferController::class, 'destroy']);
 });
 
-Route::prefix('admin/trips')->middleware(['smart.auth:api'])->group(function () {
+Route::prefix('admin/trips')->name('admin.trips.')->middleware(['smart.auth:api'])->group(function () {
     Route::get('/', [TripController::class, 'index']);
     Route::get('/{id}', [TripController::class, 'show']);
 });

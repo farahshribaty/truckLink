@@ -13,14 +13,14 @@ class TruckRequest extends FormRequest
 
         if ($this->isUpdateRoute()) {
             return [
-               'plate_number' => ['sometimes','string','regex:/^TRK-\d{4}$/',Rule::unique('trucks', 'plate_number')->ignore($userId)],
+               'plate_number' => ['sometimes','string','min:6','max:6',Rule::unique('trucks', 'plate_number')->ignore($userId)],
                'capacity' => 'sometimes|numeric|min:1',
                'truck_type' => 'sometimes|integer|in:1,2,3,4,5',
                'status' => 'sometimes', 'in:0,1,2',
             ];
         }
         return [
-            'plate_number' => ['required','string','regex:/^TRK-\d{4}$/','unique:trucks,plate_number'. $this->id],
+            'plate_number' => ['required','string','min:6','max:6','unique:trucks,plate_number'. $this->id],
             'capacity' => 'required|numeric|min:1',
             'truck_type' => 'required|integer|in:1,2,3,4,5',
         ];

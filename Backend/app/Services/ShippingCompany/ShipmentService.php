@@ -124,4 +124,15 @@ class ShipmentService
         $shipment->rate($data['rating'], $data['comment'] ?? null, $userModel->id);
         return true;
     }
+
+    public function changeShipmentStatus($companyId ,$shipmentId ,$status)
+    {
+        $shipment = Shipment::where('id' , $shipmentId)->where('shipping_company_id' , $companyId)->first();
+        if(!$shipment)
+        {
+            throw new ModelNotFoundException(__('messages.shipment_not_found',['id' => $shipmentId]));
+        }
+        $shipment->update(['shipment_status' => $status]);
+        return $shipment;
+    }
 }

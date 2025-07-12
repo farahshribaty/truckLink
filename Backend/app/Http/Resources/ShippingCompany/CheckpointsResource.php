@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\ShippingCompany;
 
+use App\Enums\CheckPointStatus;
 use App\Http\Resources\Admin\CityResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -22,6 +23,8 @@ class CheckpointsResource extends JsonResource
             if ($city?->id === $request?->factoryAddress?->city_id) {
                 return [
                     'checkpoint_id' => $this->id,
+                    'checkpoint_status' => $this->status,
+                    'checkpoint_status_text' => CheckPointStatus::getLabel($this->status),
                     'lat' => $request->factoryAddress->latitude,
                     'long' => $request->factoryAddress->longitude,
                     'city' => new CityResource($this->whenLoaded('city')),
@@ -33,6 +36,8 @@ class CheckpointsResource extends JsonResource
             if ($city?->id === $request?->receiver_city_id) {
                 return [
                     'checkpoint_id' => $this->id,
+                    'checkpoint_status' => $this->status,
+                    'checkpoint_status_text' => CheckPointStatus::getLabel($this->status),
                     'lat' => $request->receiver_latitude,
                     'long' => $request->receiver_longitude,
                     'city' => new CityResource($this->whenLoaded('city')),
@@ -51,6 +56,8 @@ class CheckpointsResource extends JsonResource
                 return array_merge($branchData, [
                     'completed_at' => $this->completed_at,
                     'checkpoint_id' => $this->id,
+                    'checkpoint_status' => $this->status,
+                    'checkpoint_status_text' => CheckPointStatus::getLabel($this->status),
                 ]);
             }
         
@@ -62,6 +69,8 @@ class CheckpointsResource extends JsonResource
                 'city' => new CityResource($this->whenLoaded('city')),
                 'completed_at' => $this->completed_at,
                 'checkpoint_id' => $this->id,
+                'checkpoint_status' => $this->status,
+                'checkpoint_status_text' => CheckPointStatus::getLabel($this->status),
             ];
         }
 

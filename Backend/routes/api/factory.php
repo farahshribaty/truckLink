@@ -11,6 +11,7 @@ use App\Http\Controllers\CityController;
 use App\Http\Controllers\Factory\ClarificationReplyController;
 use App\Http\Controllers\Factory\CompanyController;
 use App\Http\Controllers\Factory\ShipmentController;
+use App\Http\Controllers\Factory\TripController;
 use App\Http\Controllers\ShippingCompany\AuthController;
 use App\Http\Controllers\ShippingCompany\ClarificationController;
 use App\Http\Controllers\WhatsappController;
@@ -98,6 +99,9 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
     });
     Route::get('get-companies',[CompanyController::class, 'getAllCompanies']);
     
+    Route::prefix('trips')->group(function(){
+        Route::get('details/{tripId}' , [TripController::class , 'getTripDetails'])->name('factory.trip');
+    }); 
 
     // Employee management
     Route::prefix('employee')->group(function () {

@@ -123,6 +123,8 @@ return [
     'shipment_not_found'               => 'الشحنة ذات المعرف :id غير موجودة, او لا تنتمي لشركتك',
     'shipment_origin_mismatch'         => 'لا يمكن تحميل الشحنة :id لأن مدينة المصنع لا تطابق المدينة الحالية للرحلة.',
     'shipment_destination_invalid'     => 'مدينة استلام الشحنة :id غير موجودة ضمن نقاط التوقف القادمة.',
+    'shipment_status_changed'          => 'تم تحديث الشحنة بنجاح.',
+    'shipment_status_change_failed'    => 'فشل في تحديث حالة الشحنة',
     ##################################################Trips#####################################################
     'trip_fetched'                     => 'تم جلب الرحلة بنجاح.',
     'trips_fetched'                    => 'تم جلب الرحلات بنجاح.',
@@ -153,6 +155,11 @@ return [
     'trip_type_partial_receiver_checkpoints_missing' => 'يجب أن تحتوي نقاط التوقف على جميع مدن المستقبل.',
     'no_checkpoints_found_for_trip'    => 'لا يوجد نقاط توقف مرتبطة بهذه الرحلة.',
     'Link_sent'                        => 'تم ارسال لينك التتبع',
+    'checkpoint_status_pending'        => 'قيد الانتظار',
+    'checkpoint_status_arrived'        => 'تم الوصول',
+    'checkpoint_status_completed'      => 'مكتملة', 
+    'checkpoint_status_cancelled'      => 'ملغاة', 
+    'checkpoint_status_suspended'      => 'معلقة', 
     #################################################Invoices#####################################################
     'invoice_status_changed'           => 'تم تحديث حالة الفاتورة بنجاح',
     'invoice_status_change_failed'     => 'فشل في تحديث حالة الفاتورة',

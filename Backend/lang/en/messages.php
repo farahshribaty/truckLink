@@ -148,6 +148,8 @@ return [
   'shipment_origin_mismatch'        => 'Cannot load shipment :id because its origin city does not match the current trip location.',
   'shipment_destination_invalid'    => 'Destination city of shipment :id is not among the upcoming checkpoints.',
   'no_checkpoints_found_for_trip'   => 'No checkpoints found for this trip.',
+  'shipment_status_changed'         => 'Shipment Status updated successfully',
+  'shipment_status_change_failed'   => 'Failed to update the shipment status',
 #################################################Trips#####################################################
   'trip_fetched'                    => 'Trip fetched successfully.',
   'trips_fetched'                   => 'Trips fetched successfully.',
@@ -177,6 +179,11 @@ return [
   'trip_type_partial_factory_city_mismatch' => 'All shipments must share the same factory city.',
   'trip_type_partial_receiver_checkpoints_missing' => 'Checkpoints must include all receiver cities.',
   'Link_sent'                       => 'Tracking Link Sent',
+  'checkpoint_status_pending'       => 'Pending',
+  'checkpoint_status_arrived'       => 'Arrived', 
+  'checkpoint_status_completed'     => 'Completed', 
+  'checkpoint_status_cancelled'     => 'Cancelled', 
+  'checkpoint_status_suspended'     => 'Suspended', 
 #################################################Invoices#####################################################
   'invoice_status_changed'         => 'Invoice status updated successfully',
   'invoice_status_change_failed'   => 'Failed to change invoice status',
