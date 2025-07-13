@@ -47,7 +47,7 @@ Route::post('/custom-broadcasting/auth', function (Request $request) {
     $socketId = $request->input('socket_id'); // like "605200.2859494"
 
     // For private channel use socket_auth, not presence_auth
-    $authResponse = $pusher->socket_auth($socketId, $channelName);
+    $authResponse = $pusher->socket_auth($channelName , $socketId);
 
     // Decode the auth response and handle potential JSON decode errors
     $authData = json_decode($authResponse, true);
