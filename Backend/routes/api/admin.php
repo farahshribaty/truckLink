@@ -15,7 +15,7 @@ use App\Http\Controllers\Admin\ShipmentController;
 
 Route::prefix('admin/factories')->middleware(['smart.auth:api'])->group(function () {
     // Get all factories with filtering
-    Route::get('/', [AdminFactoryManagementController::class, 'getAllFactories'])->name('admin.factories');
+    Route::get('/', [AdminFactoryManagementController::class, 'getAllFactoriesNoFileFilter'])->name('admin.factories');
     Route::get('all-shipment-request/{factoryId}', [AdminFactoryManagementController::class, 'getFactoryRequests']);
     Route::get('all-shipments/{factoryId}', [AdminFactoryManagementController::class, 'getFactoryShipments']);
     Route::get('/pending-verification', [FactoryVerificationController::class, 'getPendingVerifications']);

@@ -7,6 +7,7 @@ use App\Http\Resources\ShippingCompany\ShipmentRequestResource;
 use App\Http\Resources\ShippingCompany\ShipmentResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\DB;
 
 class FactoryResource extends JsonResource
 {
@@ -18,7 +19,7 @@ class FactoryResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return [
+        $data = [
             'id' => $this->id,
             'factory_name' => $this->factory_name,
             'factory_image' => $this->factory_image,
@@ -41,6 +42,16 @@ class FactoryResource extends JsonResource
                 $this->getVerificationMessage()
             ),
         ];
+        $isRejected = false;
+        if (isset($this->id)) {
+            $rejection = DB::table('factory_rejections')
+                ->where('factory_id', $this->id)
+                ->orderBy('rejected_at', 'desc')
+                ->first();
+            $isRejected = $rejection ? true : false;
+        }
+        $data['is_rejected'] = $isRejected;
+        return $data;
     }
     public function getVerificationMessage(): string
     {

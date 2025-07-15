@@ -114,9 +114,22 @@ class FactoriesManagementService
 
     public function getAllFactories(FactoryFilter $filter)
     {
-        $factories = Factory::with(['user' => fn($q) => $q->with([
-                'files' => fn($q) => $q->where('file_type', FileType::Commercial_Register->value),
-            ]),'mainAddress.city'])->withCount(['shipments', 'shipmentRequests']);
+        $factories = Factory::with([
+            'user.files',
+            'mainAddress.city'
+        ])->withCount(['shipments', 'shipmentRequests']);
+        return $filter->apply($factories)->paginate($filter->perPage());
+    }
+
+    /**
+     * Get all factories with all user files (no file type filter), filterable and paginated.
+     */
+    public function getAllFactoriesNoFileFilter(FactoryFilter $filter)
+    {
+        $factories = Factory::with([
+            'user.files',
+            'mainAddress.city'
+        ])->withCount(['shipments', 'shipmentRequests']);
         return $filter->apply($factories)->paginate($filter->perPage());
     }
 

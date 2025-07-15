@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Pusher\Pusher;
 
-Route::prefix('driver')->name('driver.trips')->group(function () {
+Route::prefix('driver')->group(function () {
     Route::middleware('verify.trip')->group(function () {
         Route::get('/trip', [TripController::class, 'show']);
         Route::get('/trip/shipments', [TripController::class, 'tripShipments']);

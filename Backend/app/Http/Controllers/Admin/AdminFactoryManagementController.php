@@ -299,4 +299,18 @@ class AdminFactoryManagementController extends Controller
 
         return ResponseHelper::success($result['message'], $result['data']);
     }
+
+    /**
+     * API: Get all factories (no file type filter), filterable by account_status, paginated, etc.
+     */
+    public function getAllFactoriesNoFileFilter(Request $request): JsonResponse
+    {
+        try {
+            $filter = new FactoryFilter($request);
+            $factories = $this->factoriesManagementService->getAllFactoriesNoFileFilter($filter);
+            return ResponseHelper::success('messages.factories_fetched', FactoryResource::collection($factories)->resource);
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.factories_fetch_failed', errors: $e->getMessage());
+        }
+    }
 }

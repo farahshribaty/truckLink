@@ -56,7 +56,7 @@ Route::prefix('shipping-company')->group(function () {
             Route::post('/update-request', [DocumentController::class, 'updateRequest']);
             Route::post('/delete-request', [DocumentController::class, 'deleteRequest']);
             Route::get('/download/{file}', [DocumentController::class, 'download'])->name('shipping.documents.download');
-
+            Route::get('/{id}/view', [DocumentController::class, 'viewDocument']);
         });
         Route::prefix('factory/documents')->group(function () {
             Route::get('/{fileId}/view', [FactoryDocumentController::class, 'viewDocument']);

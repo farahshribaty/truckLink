@@ -54,6 +54,15 @@ class FactoryVerificationService
                     'error_type' => 'factory_admin_not_found'
                 ];
             }
+            // تحقق أن حالة الحساب ACTIVE فقط
+            if ($admin->account_status !== AccountStatus::ACTIVE->value) {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'messages.cannot_verify_non_active_factory',
+                    'error_type' => 'cannot_verify_non_active_factory'
+                ];
+            }
             
             $verificationRequest = DB::table('verification_requests')
                 ->where('factory_id', $factoryId)
@@ -91,8 +100,13 @@ class FactoryVerificationService
                 DB::table('factory_rejections')->insert($rejectionData);
                 $this->sendRejectionNotification($admin, $notes, $isUpdate);
                 
-                $admin->account_status = AccountStatus::ACTIVE->value;
+                // Set account status to pending
+                $admin->account_status = AccountStatus::PENDING->value;
                 $admin->save();
+                // Delete all commercial register files for this user
+                FactoryFile::where('factory_user_id', $admin->id)
+                    ->where('file_type', FileType::Commercial_Register->value)
+                    ->delete();
             }
             
             DB::table('verification_requests')
