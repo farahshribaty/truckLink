@@ -19,9 +19,9 @@ class PendingVerificationFilter
     {
         return $this->applyAccountStatusFilter(
             $this->applyDateFilter(
-                $this->applyUpdateFilter(
-                    $this->applySearchFilter(
-                        $this->applySortFilter($query)
+            $this->applyUpdateFilter(
+                $this->applySearchFilter(
+                    $this->applySortFilter($query)
                     )
                 )
             )

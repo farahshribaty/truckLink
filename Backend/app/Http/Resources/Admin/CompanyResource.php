@@ -7,13 +7,14 @@ use App\Http\Resources\ShippingCompany\BranchResource;
 use App\Http\Resources\ShippingCompany\FileResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\DB;
 
 class CompanyResource extends JsonResource
 {
 
     public function toArray(Request $request): array
     {
-        return [
+        $data = [
             'id' => $this->resource['id'],
             'company_name' => $this->resource['company_name'],
             'company_email' => $this->resource['company_email'],
@@ -33,6 +34,17 @@ class CompanyResource extends JsonResource
             $this->getVerificationMessage()
             ),
         ];
+        // إضافة is_rejected بدون حذف أي شيء
+        $isRejected = false;
+        if (isset($this->id)) {
+            $rejection = DB::table('shipping_company_rejections')
+                ->where('shipping_company_id', $this->id)
+                ->orderBy('rejected_at', 'desc')
+                ->first();
+            $isRejected = $rejection ? true : false;
+        }
+        $data['is_rejected'] = $isRejected;
+        return $data;
         
         
     }

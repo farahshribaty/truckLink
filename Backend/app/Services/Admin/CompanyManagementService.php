@@ -87,7 +87,7 @@ class CompanyManagementService
         }
     }
 
-    public function rejectVerificationRequest(int $requestId): void
+    public function rejectVerificationRequest(int $requestId, ?string $notes = null): void
     {
         DB::beginTransaction();
         try {
@@ -110,6 +110,16 @@ class CompanyManagementService
 
             $company = $request->shippingCompany;
             $company->user->update(['account_status' => AccountStatus::PENDING->value]);
+
+            // إضافة سجل رفض جديد
+            DB::table('shipping_company_rejections')->insert([
+                'shipping_company_id' => $company->id,
+                'notes' => $notes,
+                'rejected_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
             DB::commit();
         } catch (\Throwable $e) {
             DB::rollBack();
