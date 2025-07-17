@@ -360,22 +360,21 @@ class FactoryDocumentController extends Controller
         try {
             // Check authorization
             $file = FactoryFile::findOrFail($fileId);
-            
-            $user = Auth::guard('factory')->user();
+            $user = \Auth::guard('factory')->user();
             if (!$this->canAccessFile($user, $file)) {
                 return ResponseHelper::error('messages.document_access_denied', null, ['error_type' => 'document_access_denied'], 403);
             }
-            
-            Log::info("Document view requested: {$fileId} by user {$user->id}");
-            $result = $this->documentService->getDocumentForDownload($fileId);
-            
-            if (!$result['success']) {return ResponseHelper::error($result['message'],null,
-                    ['error_type' => $result['error_type'] ?? 'document_view_failed', 'error' => $result['error'] ?? null]);
+            \Log::info("Document view requested: {$fileId} by user {$user->id}");
+            // استخدم منطق فك التشفير الجديد
+            $result = $this->documentService->getDocumentForView($fileId);
+            if (!$result['success']) {
+                return ResponseHelper::error($result['message'], null, [
+                    'error_type' => $result['error_type'] ?? 'document_view_failed',
+                    'error' => $result['error'] ?? null
+                ]);
             }
-            
             $filePath = $result['file_path'];
             $contentType = $result['content_type'];
-            
             return response()->file(
                 $filePath,
                 [
@@ -388,7 +387,7 @@ class FactoryDocumentController extends Controller
                 ]
             );
         } catch (Exception $e) {
-            return ResponseHelper::error('messages.document_view_failed',null,['error_type' => 'document_view_failed', 'error' => $e->getMessage()]);
+            return \App\Helpers\ResponseHelper::error('messages.document_view_failed', null, ['error_type' => 'document_view_failed', 'error' => $e->getMessage()]);
         }
     }
     

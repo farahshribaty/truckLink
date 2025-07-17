@@ -1,111 +1,82 @@
-<?php
-
-/*
- * This file is part of the Symfony package.
- *
- * (c) Fabien Potencier <fabien@symfony.com>
- *
- * For the full copyright and license information, please view the LICENSE
- * file that was distributed with this source code.
- */
-
-namespace Symfony\Component\Mime\Crypto;
-
-use Symfony\Component\Mime\Exception\RuntimeException;
-use Symfony\Component\Mime\Part\SMimePart;
-
-/**
- * @author Sebastiaan Stok <s.stok@rollerscapes.net>
- *
- * @internal
- */
-abstract class SMime
-{
-    protected function normalizeFilePath(string $path): string
-    {
-        if (!file_exists($path)) {
-            throw new RuntimeException(\sprintf('File does not exist: "%s".', $path));
-        }
-
-        return 'file://'.str_replace('\\', '/', realpath($path));
-    }
-
-    protected function iteratorToFile(iterable $iterator, $stream): void
-    {
-        foreach ($iterator as $chunk) {
-            fwrite($stream, $chunk);
-        }
-    }
-
-    protected function convertMessageToSMimePart($stream, string $type, string $subtype): SMimePart
-    {
-        rewind($stream);
-
-        $headers = '';
-
-        while (!feof($stream)) {
-            $buffer = fread($stream, 78);
-            $headers .= $buffer;
-
-            // Detect ending of header list
-            if (preg_match('/(\r\n\r\n|\n\n)/', $headers, $match)) {
-                $headersPosEnd = strpos($headers, $headerBodySeparator = $match[0]);
-
-                break;
-            }
-        }
-
-        $headers = $this->getMessageHeaders(trim(substr($headers, 0, $headersPosEnd)));
-
-        fseek($stream, $headersPosEnd + \strlen($headerBodySeparator));
-
-        return new SMimePart($this->getStreamIterator($stream), $type, $subtype, $this->getParametersFromHeader($headers['content-type']));
-    }
-
-    protected function getStreamIterator($stream): iterable
-    {
-        while (!feof($stream)) {
-            yield str_replace("\n", "\r\n", str_replace("\r\n", "\n", fread($stream, 16372)));
-        }
-    }
-
-    private function getMessageHeaders(string $headerData): array
-    {
-        $headers = [];
-        $headerLines = explode("\r\n", str_replace("\n", "\r\n", str_replace("\r\n", "\n", $headerData)));
-        $currentHeaderName = '';
-
-        // Transform header lines into an associative array
-        foreach ($headerLines as $headerLine) {
-            // Empty lines between headers indicate a new mime-entity
-            if ('' === $headerLine) {
-                break;
-            }
-
-            // Handle headers that span multiple lines
-            if (!str_contains($headerLine, ':')) {
-                $headers[$currentHeaderName] .= ' '.trim($headerLine);
-                continue;
-            }
-
-            $header = explode(':', $headerLine, 2);
-            $currentHeaderName = strtolower($header[0]);
-            $headers[$currentHeaderName] = trim($header[1]);
-        }
-
-        return $headers;
-    }
-
-    private function getParametersFromHeader(string $header): array
-    {
-        $params = [];
-
-        preg_match_all('/(?P<name>[a-z-0-9]+)=(?P<value>"[^"]+"|(?:[^\s;]+|$))(?:\s+;)?/i', $header, $matches);
-
-        foreach ($matches['value'] as $pos => $paramValue) {
-            $params[$matches['name'][$pos]] = trim($paramValue, '"');
-        }
-
-        return $params;
-    }
-}
+ved: ['12673']\n",
+      "   [Method: rrf]\n",
+      "    Precision@1000: 0.0100\n",
+      "    Recall@1000: 1.6667\n",
+      "    AP: 0.1841\n",
+      "    NDCG@1000: 0.6143\n",
+      "     Top 5 Retrieved: ['12673', '1815421', '1319455', '1546068', '2189553']\n",
+      "     Relevant Retrieved: ['12673']\n",
+      "   [Method: borda]\n",
+      "    Precision@1000: 0.0110\n",
+      "    Recall@1000: 1.8333\n",
+      "    AP: 0.1324\n",
+      "    NDCG@1000: 0.5490\n",
+      "     Top 5 Retrieved: ['12673', '1815421', '1319455', '1546068', '2189553']\n",
+      "     Relevant Retrieved: ['12673']\n",
+      "\n",
+      " Query ID: 418014\n",
+      " Query: public housing hong kong\n",
+      " Relevant docs: 7\n",
+      "   [Method: weighted_sum]\n",
+      "    Precision@1000: 0.0070\n",
+      "    Recall@1000: 1.0000\n",
+      "    AP: 0.2092\n",
+      "    NDCG@1000: 0.6004\n",
+      "     Top 5 Retrieved: ['418014', '504440', '1431641', '417770', '881552']\n",
+      "     Relevant Retrieved: ['418014']\n",
+      "   [Method: rrf]\n",
+      "    Precision@1000: 0.0070\n",
+      "    Recall@1000: 1.0000\n",
+      "    AP: 0.2166\n",
+      "    NDCG@1000: 0.6285\n",
+      "     Top 5 Retrieved: ['418014', '504440', '1431641', '417770', '881552']\n",
+      "     Relevant Retrieved: ['418014']\n",
+      "   [Method: borda]\n",
+      "    Precision@1000: 0.0060\n",
+      "    Recall@1000: 0.8571\n",
+      "    AP: 0.2393\n",
+      "    NDCG@1000: 0.6753\n",
+      "     Top 5 Retrieved: ['418014', '504440', '1431641', '417770', '881552']\n",
+      "     Relevant Retrieved: ['418014']\n",
+      "\n",
+      " Query ID: 129417\n",
+      " Query: canadian rockies\n",
+      " Relevant docs: 29\n",
+      "   [Method: weighted_sum]\n",
+      "    Precision@1000: 0.0260\n",
+      "    Recall@1000: 0.8966\n",
+      "    AP: 0.2034\n",
+      "    NDCG@1000: 0.6521\n",
+      "     Top 5 Retrieved: ['129417', '2437651', '2407571', '1280841', '2245111']\n",
+      "     Relevant Retrieved: ['129417', '2407571', '2245111']\n",
+      "   [Method: rrf]\n",
+      "    Precision@1000: 0.0250\n",
+      "    Recall@1000: 0.8621\n",
+      "    AP: 0.1888\n",
+      "    NDCG@1000: 0.6568\n",
+      "     Top 5 Retrieved: ['129417', '2437651', '2407571', '1280841', '2245111']\n",
+      "     Relevant Retrieved: ['129417', '2407571', '2245111']\n",
+      "   [Method: borda]\n",
+      "    Precision@1000: 0.0250\n",
+      "    Recall@1000: 0.8621\n",
+      "    AP: 0.2103\n",
+      "    NDCG@1000: 0.6896\n",
+      "     Top 5 Retrieved: ['129417', '2437651', '2407571', '1280841', '2245111']\n",
+      "     Relevant Retrieved: ['129417', '2407571', '2245111']\n",
+      "\n",
+      " Query ID: 88916\n",
+      " Query: laura ingalls wilder\n",
+      " Relevant docs: 6\n",
+      "   [Method: weighted_sum]\n",
+      "    Precision@1000: 0.0060\n",
+      "    Recall@1000: 1.0000\n",
+      "    AP: 0.0551\n",
+      "    NDCG@1000: 0.2827\n",
+      "     Top 5 Retrieved: ['392726', '2002188', '76424', '392742', '243663']\n",
+      "     Relevant Retrieved: []\n",
+      "   [Method: rrf]\n",
+      "    Precision@1000: 0.0100\n",
+      "    Recall@1000: 1.6667\n",
+      "    AP: 0.1108\n",
+      "    NDCG@1000: 0.3665\n",
+      "     Top 5 Retrieve

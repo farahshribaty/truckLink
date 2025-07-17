@@ -1,293 +1,210 @@
-<?php
-
-/*
- * This file is part of the Symfony package.
- *
- * (c) Fabien Potencier <fabien@symfony.com>
- *
- * For the full copyright and license information, please view the LICENSE
- * file that was distributed with this source code.
- */
-
-namespace Symfony\Component\Mime\Header;
-
-use Symfony\Component\Mime\Address;
-use Symfony\Component\Mime\Exception\LogicException;
-
-/**
- * A collection of headers.
- *
- * @author Fabien Potencier <fabien@symfony.com>
- */
-final class Headers
-{
-    private const UNIQUE_HEADERS = [
-        'date', 'from', 'sender', 'reply-to', 'to', 'cc', 'bcc',
-        'message-id', 'in-reply-to', 'references', 'subject',
-    ];
-    private const HEADER_CLASS_MAP = [
-        'date' => DateHeader::class,
-        'from' => MailboxListHeader::class,
-        'sender' => MailboxHeader::class,
-        'reply-to' => MailboxListHeader::class,
-        'to' => MailboxListHeader::class,
-        'cc' => MailboxListHeader::class,
-        'bcc' => MailboxListHeader::class,
-        'message-id' => IdentificationHeader::class,
-        'in-reply-to' => [UnstructuredHeader::class, IdentificationHeader::class], // `In-Reply-To` and `References` are less strict than RFC 2822 (3.6.4) to allow users entering the original email's ...
-        'references' => [UnstructuredHeader::class, IdentificationHeader::class], // ... `Message-ID`, even if that is no valid `msg-id`
-        'return-path' => PathHeader::class,
-    ];
-
-    /**
-     * @var HeaderInterface[][]
-     */
-    private array $headers = [];
-    private int $lineLength = 76;
-
-    public function __construct(HeaderInterface ...$headers)
-    {
-        foreach ($headers as $header) {
-            $this->add($header);
-        }
-    }
-
-    public function __clone()
-    {
-        foreach ($this->headers as $name => $collection) {
-            foreach ($collection as $i => $header) {
-                $this->headers[$name][$i] = clone $header;
-            }
-        }
-    }
-
-    public function setMaxLineLength(int $lineLength): void
-    {
-        $this->lineLength = $lineLength;
-        foreach ($this->all() as $header) {
-            $header->setMaxLineLength($lineLength);
-        }
-    }
-
-    public function getMaxLineLength(): int
-    {
-        return $this->lineLength;
-    }
-
-    /**
-     * @param array<Address|string> $addresses
-     *
-     * @return $this
-     */
-    public function addMailboxListHeader(string $name, array $addresses): static
-    {
-        return $this->add(new MailboxListHeader($name, Address::createArray($addresses)));
-    }
-
-    /**
-     * @return $this
-     */
-    public function addMailboxHeader(string $name, Address|string $address): static
-    {
-        return $this->add(new MailboxHeader($name, Address::create($address)));
-    }
-
-    /**
-     * @return $this
-     */
-    public function addIdHeader(string $name, string|array $ids): static
-    {
-        return $this->add(new IdentificationHeader($name, $ids));
-    }
-
-    /**
-     * @return $this
-     */
-    public function addPathHeader(string $name, Address|string $path): static
-    {
-        return $this->add(new PathHeader($name, $path instanceof Address ? $path : new Address($path)));
-    }
-
-    /**
-     * @return $this
-     */
-    public function addDateHeader(string $name, \DateTimeInterface $dateTime): static
-    {
-        return $this->add(new DateHeader($name, $dateTime));
-    }
-
-    /**
-     * @return $this
-     */
-    public function addTextHeader(string $name, string $value): static
-    {
-        return $this->add(new UnstructuredHeader($name, $value));
-    }
-
-    /**
-     * @return $this
-     */
-    public function addParameterizedHeader(string $name, string $value, array $params = []): static
-    {
-        return $this->add(new ParameterizedHeader($name, $value, $params));
-    }
-
-    /**
-     * @return $this
-     */
-    public function addHeader(string $name, mixed $argument, array $more = []): static
-    {
-        $headerClass = self::HEADER_CLASS_MAP[strtolower($name)] ?? UnstructuredHeader::class;
-        if (\is_array($headerClass)) {
-            $headerClass = $headerClass[0];
-        }
-        $parts = explode('\\', $headerClass);
-        $method = 'add'.ucfirst(array_pop($parts));
-        if ('addUnstructuredHeader' === $method) {
-            $method = 'addTextHeader';
-        } elseif ('addIdentificationHeader' === $method) {
-            $method = 'addIdHeader';
-        } elseif ('addMailboxListHeader' === $method && !\is_array($argument)) {
-            $argument = [$argument];
-        }
-
-        return $this->$method($name, $argument, $more);
-    }
-
-    public function has(string $name): bool
-    {
-        return isset($this->headers[strtolower($name)]);
-    }
-
-    /**
-     * @return $this
-     */
-    public function add(HeaderInterface $header): static
-    {
-        self::checkHeaderClass($header);
-
-        $header->setMaxLineLength($this->lineLength);
-        $name = strtolower($header->getName());
-
-        if (\in_array($name, self::UNIQUE_HEADERS, true) && isset($this->headers[$name]) && \count($this->headers[$name]) > 0) {
-            throw new LogicException(\sprintf('Impossible to set header "%s" as it\'s already defined and must be unique.', $header->getName()));
-        }
-
-        $this->headers[$name][] = $header;
-
-        return $this;
-    }
-
-    public function get(string $name): ?HeaderInterface
-    {
-        $name = strtolower($name);
-        if (!isset($this->headers[$name])) {
-            return null;
-        }
-
-        $values = array_values($this->headers[$name]);
-
-        return array_shift($values);
-    }
-
-    public function all(?string $name = null): iterable
-    {
-        if (null === $name) {
-            foreach ($this->headers as $name => $collection) {
-                foreach ($collection as $header) {
-                    yield $name => $header;
-                }
-            }
-        } elseif (isset($this->headers[strtolower($name)])) {
-            foreach ($this->headers[strtolower($name)] as $header) {
-                yield $header;
-            }
-        }
-    }
-
-    public function getNames(): array
-    {
-        return array_keys($this->headers);
-    }
-
-    public function remove(string $name): void
-    {
-        unset($this->headers[strtolower($name)]);
-    }
-
-    public static function isUniqueHeader(string $name): bool
-    {
-        return \in_array(strtolower($name), self::UNIQUE_HEADERS, true);
-    }
-
-    /**
-     * @throws LogicException if the header name and class are not compatible
-     */
-    public static function checkHeaderClass(HeaderInterface $header): void
-    {
-        $name = strtolower($header->getName());
-        $headerClasses = self::HEADER_CLASS_MAP[$name] ?? [];
-        if (!\is_array($headerClasses)) {
-            $headerClasses = [$headerClasses];
-        }
-
-        if (!$headerClasses) {
-            return;
-        }
-
-        foreach ($headerClasses as $c) {
-            if ($header instanceof $c) {
-                return;
-            }
-        }
-
-        throw new LogicException(\sprintf('The "%s" header must be an instance of "%s" (got "%s").', $header->getName(), implode('" or "', $headerClasses), get_debug_type($header)));
-    }
-
-    public function toString(): string
-    {
-        $string = '';
-        foreach ($this->toArray() as $str) {
-            $string .= $str."\r\n";
-        }
-
-        return $string;
-    }
-
-    public function toArray(): array
-    {
-        $arr = [];
-        foreach ($this->all() as $header) {
-            if ('' !== $header->getBodyAsString()) {
-                $arr[] = $header->toString();
-            }
-        }
-
-        return $arr;
-    }
-
-    public function getHeaderBody(string $name): mixed
-    {
-        return $this->has($name) ? $this->get($name)->getBody() : null;
-    }
-
-    /**
-     * @internal
-     */
-    public function setHeaderBody(string $type, string $name, mixed $body): void
-    {
-        if ($this->has($name)) {
-            $this->get($name)->setBody($body);
-        } else {
-            $this->{'add'.$type.'Header'}($name, $body);
-        }
-    }
-
-    public function getHeaderParameter(string $name, string $parameter): ?string
-    {
-        if (!$this->has($name)) {
-            return null;
-        }
+\n",
+      "     Top 5 Retrieved: ['1546993', '600312', '103483', '1407055', '9069']\n",
+      "     Relevant Retrieved: ['1407055']\n",
+      "   [Method: borda]\n",
+      "    Precision@1000: 0.0090\n",
+      "    Recall@1000: 1.2857\n",
+      "    AP: 0.0622\n",
+      "    NDCG@1000: 0.3623\n",
+      "     Top 5 Retrieved: ['1546993', '600312', '103483', '1407055', '9069']\n",
+      "     Relevant Retrieved: ['1407055']\n",
+      "\n",
+      " Query ID: 213595\n",
+      " Query: rede globo\n",
+      " Relevant docs: 21\n",
+      "   [Method: weighted_sum]\n",
+      "    Precision@1000: 0.0080\n",
+      "    Recall@1000: 0.3810\n",
+      "    AP: 0.2216\n",
+      "    NDCG@1000: 0.5748\n",
+      "     Top 5 Retrieved: ['2123506', '213595', '1489109', '213595', '1345761']\n",
+      "     Relevant Retrieved: ['213595', '213595']\n",
+      "   [Method: rrf]\n",
+      "    Precision@1000: 0.0150\n",
+      "    Recall@1000: 0.7143\n",
+      "    AP: 0.1486\n",
+      "    NDCG@1000: 0.5291\n",
+      "     Top 5 Retrieved: ['2123506', '213595', '1489109', '1345761', '1926836']\n",
+      "     Relevant Retrieved: ['213595']\n",
+      "   [Method: borda]\n",
+      "    Precision@1000: 0.0150\n",
+      "    Recall@1000: 0.7143\n",
+      "    AP: 0.0883\n",
+      "    NDCG@1000: 0.4518\n",
+      "     Top 5 Retrieved: ['2123506', '213595', '1489109', '1345761', '1926836']\n",
+      "     Relevant Retrieved: ['213595']\n",
+      "\n",
+      " Query ID: 2175\n",
+      " Query: comedy film\n",
+      " Relevant docs: 44\n",
+      "   [Method: weighted_sum]\n",
+      "    Precision@1000: 0.0070\n",
+      "    Recall@1000: 0.1591\n",
+      "    AP: 0.0156\n",
+      "    NDCG@1000: 0.2453\n",
+      "     Top 5 Retrieved: ['2019512', '2272063', '229633', '97155', '1842250']\n",
+      "     Relevant Retrieved: []\n",
+      "   [Method: rrf]\n",
+      "    Precision@1000: 0.0040\n",
+      "    Recall@1000: 0.0909\n",
+      "    AP: 0.0335\n",
+      "    NDCG@1000: 0.2623\n",
+      "     Top 5 Retrieved: ['2019512', '2272063', '229633', '97155', '1842250']\n",
+      "     Relevant Retrieved: []\n",
+      "   [Method: borda]\n",
+      "    Precision@1000: 0.0070\n",
+      "    Recall@1000: 0.1591\n",
+      "    AP: 0.0156\n",
+      "    NDCG@1000: 0.2453\n",
+      "     Top 5 Retrieved: ['2019512', '2272063', '229633', '97155', '1842250']\n",
+      "     Relevant Retrieved: []\n",
+      "\n",
+      " Query ID: 17512\n",
+      " Query: cape good hope\n",
+      " Relevant docs: 6\n",
+      "   [Method: weighted_sum]\n",
+      "    Precision@1000: 0.0040\n",
+      "    Recall@1000: 0.6667\n",
+      "    AP: 0.3573\n",
+      "    NDCG@1000: 0.6896\n",
+      "     Top 5 Retrieved: ['17512', '1210493', '2196563', '1808343', '1250763']\n",
+      "     Relevant Retrieved: ['17512']\n",
+      "   [Method: rrf]\n",
+      "    Precision@1000: 0.0050\n",
+      "    Recall@1000: 0.8333\n",
+      "    AP: 0.3210\n",
+      "    NDCG@1000: 0.6889\n",
+      "     Top 5 Retrieved: ['17512', '1210493', '2196563', '1808343', '1250763']\n",
+      "     Relevant Retrieved: ['17512']\n",
+      "   [Method: borda]\n",
+      "    Precision@1000: 0.0030\n",
+      "    Recall@1000: 0.5000\n",
+      "    AP: 0.4387\n",
+      "    NDCG@1000: 0.7933\n",
+      "     Top 5 Retrieved: ['17512', '1210493', '2196563', '1808343', '1250763']\n",
+      "     Relevant Retrieved: ['17512']\n",
+      "\n",
+      " Query ID: 21907\n",
+      " Query: special air service\n",
+      " Relevant docs: 9\n",
+      "   [Method: weighted_sum]\n",
+      "    Precision@1000: 0.0010\n",
+      "    Recall@1000: 0.1111\n",
+      "    AP: 0.0033\n",
+      "    NDCG@1000: 0.1211\n",
+      "     Top 5 Retrieved: ['1412875', '681477', '933853', '253300', '932494']\n",
+      "     Relevant Retrieved: []\n",
+      "   [Method: rrf]\n",
+      "    Precision@1000: 0.0010\n",
+      "    Recall@1000: 0.1111\n",
+      "    AP: 0.0667\n",
+      "    NDCG@1000: 0.2500\n",
+      "     Top 5 Retrieved: ['1412875', '681477', '933853', '253300', '932494']\n",
+      "     Relevant Retrieved: []\n",
+      "   [Method: borda]\n",
+      "    Precision@1000: 0.0010\n",
+      "    Recall@1000: 0.1111\n",
+      "    AP: 0.0033\n",
+      "    NDCG@1000: 0.1211\n",
+      "     Top 5 Retrieved: ['1412875', '681477', '933853', '253300', '932494']\n",
+      "     Relevant Retrieved: []\n",
+      "\n",
+      " Query ID: 781\n",
+      " Query: archbishop canterbury\n",
+      " Relevant docs: 21\n",
+      "   [Method: weighted_sum]\n",
+      "    Precision@1000: 0.0160\n",
+      "    Recall@1000: 0.7619\n",
+      "    AP: 0.2192\n",
+      "    NDCG@1000: 0.6807\n",
+      "     Top 5 Retrieved: ['781', '1637195', '2004526', '754281', '878661']\n",
+      "     Relevant Retrieved: ['781', '878661']\n",
+      "   [Method: rrf]\n",
+      "    Precision@1000: 0.0280\n",
+      "    Recall@1000: 1.3333\n",
+      "    AP: 0.2094\n",
+      "    NDCG@1000: 0.6645\n",
+      "     Top 5 Retrieved: ['781', '1637195', '2004526', '754281', '878661']\n",
+      "     Relevant Retrieved: ['781', '878661']\n",
+      "   [Method: borda]\n",
+      "    Precision@1000: 0.0260\n",
+      "    Recall@1000: 1.2381\n",
+      "    AP: 0.1398\n",
+      "    NDCG@1000: 0.5927\n",
+      "     Top 5 Retrieved: ['781', '1637195', '2004526', '754281', '878661']\n",
+      "     Relevant Retrieved: ['781', '878661']\n",
+      "\n",
+      " Query ID: 1584920\n",
+      " Query: voluntary association\n",
+      " Relevant docs: 8\n",
+      "   [Method: weighted_sum]\n",
+      "    Precision@1000: 0.0010\n",
+      "    Recall@1000: 0.1250\n",
+      "    AP: 1.0000\n",
+      "    NDCG@1000: 1.0000\n",
+      "     Top 5 Retrieved: ['1584920', '1255917', '1262350', '1490997', '2264821']\n",
+      "     Relevant Retrieved: ['1584920']\n",
+      "   [Method: rrf]\n",
+      "    Precision@1000: 0.0020\n",
+      "    Recall@1000: 0.2500\n",
+      "    AP: 0.5769\n",
+      "    NDCG@1000: 0.7742\n",
+      "     Top 5 Retrieved: ['1584920', '1255917', '1262350', '1490997', '2264821']\n",
+      "     Relevant Retrieved: ['1584920']\n",
+      "   [Method: borda]\n",
+      "    Precision@1000: 0.0010\n",
+      "    Recall@1000: 0.1250\n",
+      "    AP: 1.0000\n",
+      "    NDCG@1000: 1.0000\n",
+      "     Top 5 Retrieved: ['1584920', '1255917', '1262350', '1490997', '2264821']\n",
+      "     Relevant Retrieved: ['1584920']\n",
+      "\n",
+      " Query ID: 187188\n",
+      " Query: llandeilo\n",
+      " Relevant docs: 6\n",
+      "   [Method: weighted_sum]\n",
+      "    Precision@1000: 0.0010\n",
+      "    Recall@1000: 0.1667\n",
+      "    AP: 0.0093\n",
+      "    NDCG@1000: 0.1478\n",
+      "     Top 5 Retrieved: ['1887220', '1290597', '2413164', '1455083', '2017080']\n",
+      "     Relevant Retrieved: []\n",
+      "   [Method: rrf]\n",
+      "    Precision@1000: 0.0050\n",
+      "    Recall@1000: 0.8333\n",
+      "    AP: 0.1223\n",
+      "    NDCG@1000: 0.3455\n",
+      "     Top 5 Retrieved: ['1887220', '1290597', '2413164', '1455083', '2017080']\n",
+      "     Relevant Retrieved: []\n",
+      "   [Method: borda]\n",
+      "    Precision@1000: 0.0050\n",
+      "    Recall@1000: 0.8333\n",
+      "    AP: 0.0086\n",
+      "    NDCG@1000: 0.1804\n",
+      "     Top 5 Retrieved: ['1887220', '1290597', '2413164', '1455083', '2017080']\n",
+      "     Relevant Retrieved: []\n",
+      "\n",
+      " Query ID: 358658\n",
+      " Query: rhine province\n",
+      " Relevant docs: 9\n",
+      "   [Method: weighted_sum]\n",
+      "    Precision@1000: 0.0020\n",
+      "    Recall@1000: 0.2222\n",
+      "    AP: 1.0000\n",
+      "    NDCG@1000: 1.0000\n",
+      "     Top 5 Retrieved: ['358658', '2211851', '456914', '91017', '481116']\n",
+      "     Relevant Retrieved: ['358658', '2211851']\n",
+      "   [Method: rrf]\n",
+      "    Precision@1000: 0.0040\n",
+      "    Recall@1000: 0.4444\n",
+      "    AP: 0.5967\n",
+      "    NDCG@1000: 0.7971\n",
+      "     Top 5 Retrieved: ['358658', '2211851', '456914', '91017', '481116']\n",
+      "     Relevant Retrieved: ['358658', '2211851']\n",
+      "   [Method: borda]\n",
+      "    Precision@1000: 0.0020\n",
+      "    Recall@1000: 0.2222\n",
+          }
 
         $header = $this->get($name);
         if (!$header instanceof ParameterizedHeader) {

@@ -1,37 +1,30 @@
-<?php
-namespace Hamcrest\Arrays;
-
-use Hamcrest\AbstractMatcherTest;
-
-class IsArrayWithSizeTest extends AbstractMatcherTest
-{
-
-    protected function createMatcher()
-    {
-        return IsArrayWithSize::arrayWithSize(equalTo(2));
-    }
-
-    public function testMatchesWhenSizeIsCorrect()
-    {
-        $this->assertMatches(arrayWithSize(equalTo(3)), array(1, 2, 3), 'correct size');
-        $this->assertDoesNotMatch(arrayWithSize(equalTo(2)), array(1, 2, 3), 'incorrect size');
-    }
-
-    public function testProvidesConvenientShortcutForArrayWithSizeEqualTo()
-    {
-        $this->assertMatches(arrayWithSize(3), array(1, 2, 3), 'correct size');
-        $this->assertDoesNotMatch(arrayWithSize(2), array(1, 2, 3), 'incorrect size');
-    }
-
-    public function testEmptyArray()
-    {
-        $this->assertMatches(emptyArray(), array(), 'correct size');
-        $this->assertDoesNotMatch(emptyArray(), array(1), 'incorrect size');
-    }
-
-    public function testHasAReadableDescription()
-    {
-        $this->assertDescription('an array with size <3>', arrayWithSize(equalTo(3)));
-        $this->assertDescription('an empty array', emptyArray());
-    }
-}
+.5920\n",
+      "     Top 5 Retrieved: ['83858', '2443170', '705438', '1063749', '1857472']\n",
+      "     Relevant Retrieved: ['83858']\n",
+      "\n",
+      " Query ID: 12024\n",
+      " Query: sports car club america\n",
+      " Relevant docs: 8\n",
+      "   [Method: weighted_sum]\n",
+      "    Precision@1000: 0.0070\n",
+      "    Recall@1000: 0.8750\n",
+      "    AP: 0.0355\n",
+      "    NDCG@1000: 0.2714\n",
+      "     Top 5 Retrieved: ['2117530', '1498467', '1199776', '1076333', '1436079']\n",
+      "     Relevant Retrieved: []\n",
+      "   [Method: rrf]\n",
+      "    Precision@1000: 0.0060\n",
+      "    Recall@1000: 0.7500\n",
+      "    AP: 0.0261\n",
+      "    NDCG@1000: 0.2350\n",
+      "     Top 5 Retrieved: ['2117530', '1498467', '1199776', '1076333', '1436079']\n",
+      "     Relevant Retrieved: []\n",
+      "   [Method: borda]\n",
+      "    Precision@1000: 0.0070\n",
+      "    Recall@1000: 0.8750\n",
+      "    AP: 0.0355\n",
+      "    NDCG@1000: 0.2714\n",
+      "     Top 5 Retrieved: ['2117530', '1498467', '1199776', '1076333', '1436079']\n",
+      "     Relevant Retrieved: []\n",
+      "\n",
+      " Query 

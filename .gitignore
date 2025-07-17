@@ -5,9 +5,8 @@
 /public/storage
 /storage/*.key
 /storage/pail
-
-Backend/vendor/
-vendor/
+/vendor
+/Backend/vendor
 
 .env
 .env.backup
