@@ -33,6 +33,11 @@ class Driver extends Model
         return $this->BelongsTo(ShippingCompany::class , 'shipping_company_id');
     }
 
+    public function trips() : BelongsTo 
+    {
+        return $this->BelongsTo(Trip::class , 'id');
+    }
+
     protected static function booted()
     {
         static::saving(function ($driver) {

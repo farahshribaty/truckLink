@@ -7,6 +7,7 @@ use App\Http\Controllers\Factory\FactoryDocumentController;
 use App\Http\Controllers\ShippingCompany\AuthController;
 use App\Http\Controllers\ShippingCompany\BranchesController;
 use App\Http\Controllers\ShippingCompany\ClarificationController;
+use App\Http\Controllers\ShippingCompany\DashboardController;
 use App\Http\Controllers\ShippingCompany\DocumentController;
 use App\Http\Controllers\ShippingCompany\DriverController;
 use App\Http\Controllers\ShippingCompany\EmployeeController;
@@ -23,7 +24,8 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('shipping-company')->group(function () {
     Route::post('register', [AuthController::class, 'register']);
     Route::post('login', [AuthController::class, 'login']);
-
+    Route::get('dashboard' , [DashboardController::class , 'index']);
+    
     Route::get('materials-dropdown', [TransferredMaterialController::class, 'getDropdownOptions']);
     Route::post('forgot-password', [AuthController::class, 'forgetPassword']);
     Route::post('reset-password', [AuthController::class, 'resetPassword'])->name('password.reset');

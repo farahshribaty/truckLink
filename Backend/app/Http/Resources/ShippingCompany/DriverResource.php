@@ -30,6 +30,7 @@ class DriverResource extends JsonResource
             'is_available'          => $this->is_available,
             'created_at'            => $this->created_at?->diffForHumans(),
             'updated_at'            => $this->updated_at?->diffForHumans(),
+            'totalTrips'            => $this->trips()->count()
         ];
     }
 
