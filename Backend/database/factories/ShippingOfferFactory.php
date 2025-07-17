@@ -17,14 +17,14 @@ class ShippingOfferFactory extends Factory
 
         $branchIds = $shippingCompany?->branches->pluck('id')->toArray() ?? [];
         
-        $shipmentRequest = ShipmentRequest::inRandomOrder()->first();
+        $shipmentRequest = $overrides['shipment_request'] ?? ShipmentRequest::inRandomOrder()->first();
         $isPartial = $shipmentRequest?->shipping_type === ShippingType::PARTIAL->value;
         if ($isPartial) {
             logger("✅ Partial offer - will have valid_until");
         } else {
             logger("❌ Not partial - valid_until will be null");
         }
-        $toCityId = $shipmentRequest?->to_city_id;
+        $toCityId = $shipmentRequest?->receiver_city_id;
         $cityBranches = $shippingCompany?->branches
         ->where('city_id', $toCityId)
         ->pluck('id')
