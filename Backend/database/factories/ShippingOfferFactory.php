@@ -24,7 +24,7 @@ class ShippingOfferFactory extends Factory
         } else {
             logger("❌ Not partial - valid_until will be null");
         }
-        $toCityId = $shipmentRequest?->receiver_city_id;
+        $toCityId = $shipmentRequest?->to_city_id;
         $cityBranches = $shippingCompany?->branches
         ->where('city_id', $toCityId)
         ->pluck('id')

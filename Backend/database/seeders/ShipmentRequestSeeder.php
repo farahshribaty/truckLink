@@ -18,7 +18,7 @@ class ShipmentRequestSeeder extends Seeder
         $itemFactory = new ShipmentRequestItemFactory();
         $offerFactory = new ShippingOfferFactory();
 
-        for ($i = 0; $i < 80; $i++) {
+        for ($i = 0; $i < 10; $i++) {
             $shipment = ShipmentRequest::create($shipmentFactory->definition());
 
             // Add random items (1 to 5)
