@@ -50,4 +50,22 @@ class TripResource extends JsonResource
             'finalPrice' => round($this->shipments->pluck('invoice')->sum('amount_after_commission') ,2),
         ];
     }
+    public function toDashboardArray(): array
+    {
+        return [
+            'id' => $this->id, 
+            'status' => TripStatus::getLabel($this->status->value),
+            'createdAt' => $this->created_at?->format('Y-m-d'),
+            'estimatedDelivery' => $this->end_time?->format('Y-m-d'),
+            'totalDistance' => $this->total_distance,
+            'startTime' => $this->start_time?->format('H:i'),
+            'endTime' => $this->end_time?->format('H:i'),
+            'tripType' => TripType::getLabel((int)$this->type),
+            'fromCity' => CityResource::make($this->startCity),
+            'toCity' => CityResource::make($this->endCity),
+            'totalWeight' => round($this->shipments->sum('total_weight'), 2),
+            'totalVolume' => round($this->shipments->sum('total_volume'), 2),
+            'totalOrders' => $this->shipments->count(),
+        ];
+    }
 }

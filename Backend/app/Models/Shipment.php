@@ -61,4 +61,9 @@ class Shipment extends Model
         return $this->hasMany(ShipmentStatusLog::class);
     }
 
+    public function scopeForCompany($query, $companyId)
+    {
+        return $query->where('shipping_company_id', $companyId);
+    }
+
 }
