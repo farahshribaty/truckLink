@@ -24,7 +24,6 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('shipping-company')->group(function () {
     Route::post('register', [AuthController::class, 'register']);
     Route::post('login', [AuthController::class, 'login']);
-    Route::get('dashboard' , [DashboardController::class , 'index']);
     
     Route::get('materials-dropdown', [TransferredMaterialController::class, 'getDropdownOptions']);
     Route::post('forgot-password', [AuthController::class, 'forgetPassword']);
@@ -39,6 +38,7 @@ Route::prefix('shipping-company')->group(function () {
         Route::get('market-place', [ShippingOfferController::class, 'showMarketPlace']);
         Route::get('market-place/{id}', [ShippingOfferController::class, 'showRequestDetails'])->name('shipment.details');
         Route::post('/send/driver-link', [WhatsappController::class, 'sendToDriver']);
+        Route::get('dashboard' , [DashboardController::class , 'index']);
         
         Route::prefix('offers')->group(function () {
             Route::get('/', [ShippingOfferController::class, 'index']);
