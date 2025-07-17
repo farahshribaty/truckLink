@@ -10,11 +10,15 @@
           <p class="hero-subtitle">
             {{ $t('hero.subtitle') }}
           </p>
-          
-          <!-- <div class="hero-cta">
-            <button class="btn btn-primary btn-lg">{{ $t('hero.createAccount') || 'Create Account' }}</button>
-            <button class="btn btn-outline btn-lg">{{ $t('hero.learnMore') || 'Learn More' }}</button>
-          </div> -->
+
+          <div class="hero-cta">
+            <button class="btn btn-primary btn-lg" @click="onFactoryClick">
+              {{$t('hero.joinFactory')}}
+            </button>
+            <button class="btn btn-outline btn-lg" @click="onShippingClick">
+              {{$t('hero.joinShipping')}}
+            </button>
+          </div>
           
        
         </div>
@@ -72,6 +76,14 @@
       id: {
         type: String,
         default: 'hero'
+      }
+    },
+    methods: {
+      onFactoryClick() {
+        window.open('https://grad-trucklink-factory.8byteslab.com', '_blank');
+      },
+      onShippingClick() {
+        window.open('https://grad-trucklink-shipping-company.8byteslab.com', '_blank');
       }
     }
   }

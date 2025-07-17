@@ -1,98 +1,47 @@
-on@1000: 0.0120\n",
-      "    Recall@1000: 0.8571\n",
-      "    AP: 0.2958\n",
-      "    NDCG@1000: 0.6170\n",
-      "     Top 5 Retrieved: ['203809', '1643139', '850217', '1018358', '1018341']\n",
-      "     Relevant Retrieved: ['203809', '850217']\n",
-      "   [Method: borda]\n",
-      "    Precision@1000: 0.0090\n",
-      "    Recall@1000: 0.6429\n",
-      "    AP: 0.3099\n",
-      "    NDCG@1000: 0.5974\n",
-      "     Top 5 Retrieved: ['203809', '1643139', '850217', '1018358', '1018341']\n",
-      "     Relevant Retrieved: ['203809', '850217']\n",
-      "\n",
-      " Query ID: 23005\n",
-      " Query: regions france\n",
-      " Relevant docs: 91\n",
-      "   [Method: weighted_sum]\n",
-      "    Precision@1000: 0.0320\n",
-      "    Recall@1000: 0.3516\n",
-      "    AP: 0.0844\n",
-      "    NDCG@1000: 0.4791\n",
-      "     Top 5 Retrieved: ['1283537', '195434', '348444', '344944', '89772']\n",
-      "     Relevant Retrieved: ['89772']\n",
-      "   [Method: rrf]\n",
-      "    Precision@1000: 0.0150\n",
-      "    Recall@1000: 0.1648\n",
-      "    AP: 0.1065\n",
-      "    NDCG@1000: 0.4319\n",
-      "     Top 5 Retrieved: ['1283537', '195434', '348444', '344944', '89772']\n",
-      "     Relevant Retrieved: ['89772']\n",
-      "   [Method: borda]\n",
-      "    Precision@1000: 0.0320\n",
-      "    Recall@1000: 0.3516\n",
-      "    AP: 0.0844\n",
-      "    NDCG@1000: 0.4791\n",
-      "     Top 5 Retrieved: ['1283537', '195434', '348444', '344944', '89772']\n",
-      "     Relevant Retrieved: ['89772']\n",
-      "\n",
-      " Query ID: 5326\n",
-      " Query: georgian architecture\n",
-      " Relevant docs: 32\n",
-      "   [Method: weighted_sum]\n",
-      "    Precision@1000: 0.0030\n",
-      "    Recall@1000: 0.0938\n",
-      "    AP: 0.0196\n",
-      "    NDCG@1000: 0.2055\n",
-      "     Top 5 Retrieved: ['1058698', '1619077', '1346609', '1532612', '2445463']\n",
-      "     Relevant Retrieved: []\n",
-      "   [Method: rrf]\n",
-      "    Precision@1000: 0.0030\n",
-      "    Recall@1000: 0.0938\n",
-      "    AP: 0.0525\n",
-      "    NDCG@1000: 0.2790\n",
-      "     Top 5 Retrieved: ['1058698', '1619077', '1346609', '1532612', '2445463']\n",
-      "     Relevant Retrieved: []\n",
-      "   [Method: borda]\n",
-      "    Precision@1000: 0.0020\n",
-      "    Recall@1000: 0.0625\n",
-      "    AP: 0.0276\n",
-      "    NDCG@1000: 0.2152\n",
-      "     Top 5 Retrieved: ['1058698', '1619077', '1346609', '1532612', '2445463']\n",
-      "     Relevant Retrieved: []\n",
-      "\n",
-      " Query ID: 98483\n",
-      " Query: artistic gymnastics\n",
-      " Relevant docs: 24\n",
-      "   [Method: weighted_sum]\n",
-      "    Precision@1000: 0.0160\n",
-      "    Recall@1000: 0.6667\n",
-      "    AP: 0.0685\n",
-      "    NDCG@1000: 0.3861\n",
-      "     Top 5 Retrieved: ['726411', '876017', '87094', '2154842', '1983640']\n",
-      "     Relevant Retrieved: []\n",
-      "   [Method: rrf]\n",
-      "    Precision@1000: 0.0260\n",
-      "    Recall@1000: 1.0833\n",
-      "    AP: 0.1087\n",
-      "    NDCG@1000: 0.4672\n",
-      "     Top 5 Retrieved: ['726411', '876017', '87094', '2154842', '1983640']\n",
-      "     Relevant Retrieved: []\n",
-      "   [Method: borda]\n",
-      "    Precision@1000: 0.0150\n",
-      "    Recall@1000: 0.6250\n",
-      "    AP: 0.0601\n",
-      "    NDCG@1000: 0.3778\n",
-      "     Top 5 Retrieved: ['726411', '876017', '87094', '2154842', '1983640']\n",
-      "     Relevant Retrieved: []\n",
-      "\n",
-      " Query ID: 21138\n",
-      " Query: haredi judaism\n",
-      " Relevant docs: 17\n",
-      "   [Method: weighted_sum]\n",
-      "    Precision@1000: 0.0090\n",
-      "    Recall@1000: 0.5294\n",
-      "    AP: 0.3556\n",
-      "    NDCG@1000: 0.7505\n",
-      "
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Enums\AccountStatus;
+use App\Helpers\ResponseHelper;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class FactoryVerificationMiddleware
+{
+    /**
+     * Handle an incoming request.
+     *
+     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = auth('factory')->user();
+        
+        if (!$user) {
+            return ResponseHelper::error(
+                'Access denied - Factory authentication required',
+                null,
+                ['error_type' => 'factory_auth_required'],
+                401
+            );
+        }
+        
+        // Check if the user is verified
+        if ($user->account_status !== AccountStatus::VERIFIED->value) {
+            return ResponseHelper::error(
+                'Access denied - Factory account must be verified',
+                null,
+                [
+                    'error_type' => 'factory_not_verified',
+                    'account_status' => $user->account_status,
+                    'account_status_label' => AccountStatus::tryFrom($user->account_status)?->label() ?? 'Unknown'
+                ],
+                403
+            );
+        }
+        
+        return $next($request);
+    }
+}

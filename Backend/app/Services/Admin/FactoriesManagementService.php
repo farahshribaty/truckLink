@@ -675,45 +675,12 @@ class FactoriesManagementService
                 'full_storage_path' => storage_path('app/' . $file->file_path)
             ]);
             
-            $filePath = null;
-            $fileExists = false;
+            // Determine the disk for the file
+            $disk = $this->determineDiskForFile($file);
             
-            if (Storage::exists($file->file_path)) {
-                $filePath = storage_path('app/' . $file->file_path);
-                $fileExists = true;
-                Log::info("File found in default storage");
-            } 
-            else if (Storage::disk('public')->exists($file->file_path)) {
-                $filePath = storage_path('app/public/' . $file->file_path);
-                $fileExists = true;
-                Log::info("File found in public disk");
-            }
-            else if (str_starts_with($file->file_path, 'public/') && 
-                     Storage::exists(substr($file->file_path, 7))) {
-                $filePath = storage_path('app/' . substr($file->file_path, 7));
-                $fileExists = true;
-                Log::info("File found by removing public/ prefix");
-            }
-            else if (!str_starts_with($file->file_path, 'storage/') && 
-                     Storage::exists('storage/' . $file->file_path)) {
-                $filePath = storage_path('app/storage/' . $file->file_path);
-                $fileExists = true;
-                Log::info("File found with storage/ prefix");
-            }
-            else if (str_starts_with($file->file_path, '/') && 
-                     file_exists(public_path(substr($file->file_path, 1)))) {
-                $filePath = public_path(substr($file->file_path, 1));
-                $fileExists = true;
-                Log::info("File found using public_path");
-            }
-            else if (file_exists(public_path($file->file_path))) {
-                $filePath = public_path($file->file_path);
-                $fileExists = true;
-                Log::info("File found directly in public path");
-            }
-            
-            if (!$fileExists) {
-                Log::warning("File not found in any location: {$file->file_path}");
+            // Check if file exists in storage
+            if (!Storage::disk($disk)->exists($file->file_path)) {
+                Log::warning("File not found in storage: {$file->file_path} on disk {$disk}");
                 
                 return [
                     'success' => false,
@@ -724,12 +691,18 @@ class FactoriesManagementService
                 ];
             }
             
-            Log::info("File found at: {$filePath}");
+            // فك التشفير مثل طريقة المصنع
+            $decrypted = \App\Traits\HasFiles::decryptFile($file->file_path, $disk);
+            $extension = pathinfo($file->file_path, PATHINFO_EXTENSION);
+            $tmpPath = sys_get_temp_dir() . '/admin_factory_file_' . $file->id . '_' . uniqid() . '.' . $extension;
+            file_put_contents($tmpPath, $decrypted);
+            
+            Log::info("File decrypted and saved to temporary path: {$tmpPath}");
             
             return [
                 'success' => true,
-                'file_path' => $filePath,
-                'content_type' => $this->getContentTypeByExtension(pathinfo($file->file_path, PATHINFO_EXTENSION))
+                'file_path' => $tmpPath,
+                'content_type' => $this->getContentTypeByExtension($extension)
             ];
         } catch (Exception $e) {
             Log::error("Error finding document for view: " . $e->getMessage(), [
@@ -763,45 +736,12 @@ class FactoriesManagementService
                 'full_storage_path' => storage_path('app/' . $file->file_path)
             ]);
             
-            $filePath = null;
-            $fileExists = false;
+            // Determine the disk for the file
+            $disk = $this->determineDiskForFile($file);
             
-            if (Storage::exists($file->file_path)) {
-                $filePath = storage_path('app/' . $file->file_path);
-                $fileExists = true;
-                Log::info("File found in default storage");
-            } 
-            else if (Storage::disk('public')->exists($file->file_path)) {
-                $filePath = storage_path('app/public/' . $file->file_path);
-                $fileExists = true;
-                Log::info("File found in public disk");
-            }
-            else if (str_starts_with($file->file_path, 'public/') && 
-                     Storage::exists(substr($file->file_path, 7))) {
-                $filePath = storage_path('app/' . substr($file->file_path, 7));
-                $fileExists = true;
-                Log::info("File found by removing public/ prefix");
-            }
-            else if (!str_starts_with($file->file_path, 'storage/') && 
-                     Storage::exists('storage/' . $file->file_path)) {
-                $filePath = storage_path('app/storage/' . $file->file_path);
-                $fileExists = true;
-                Log::info("File found with storage/ prefix");
-            }
-            else if (str_starts_with($file->file_path, '/') && 
-                     file_exists(public_path(substr($file->file_path, 1)))) {
-                $filePath = public_path(substr($file->file_path, 1));
-                $fileExists = true;
-                Log::info("File found using public_path");
-            }
-            else if (file_exists(public_path($file->file_path))) {
-                $filePath = public_path($file->file_path);
-                $fileExists = true;
-                Log::info("File found directly in public path");
-            }
-            
-            if (!$fileExists) {
-                Log::warning("File not found in any location: {$file->file_path}");
+            // Check if file exists in storage
+            if (!Storage::disk($disk)->exists($file->file_path)) {
+                Log::warning("File not found in storage: {$file->file_path} on disk {$disk}");
                 
                 return [
                     'success' => false,
@@ -812,15 +752,20 @@ class FactoriesManagementService
                 ];
             }
             
-            Log::info("File found at: {$filePath}");
-            
+            // فك التشفير مثل طريقة المصنع
+            $decrypted = \App\Traits\HasFiles::decryptFile($file->file_path, $disk);
             $extension = pathinfo($file->file_path, PATHINFO_EXTENSION);
+            $tmpPath = sys_get_temp_dir() . '/admin_factory_file_download_' . $file->id . '_' . uniqid() . '.' . $extension;
+            file_put_contents($tmpPath, $decrypted);
+            
+            Log::info("File decrypted and saved to temporary path: {$tmpPath}");
+            
             $fileTypeLabel = $file->file_type_label ?? 'document';
             $filename = Str::slug($fileTypeLabel) . '_' . $file->id . '.' . $extension;
             
             return [
                 'success' => true,
-                'file_path' => $filePath,
+                'file_path' => $tmpPath,
                 'filename' => $filename,
                 'content_type' => $this->getContentTypeByExtension($extension)
             ];
@@ -839,6 +784,28 @@ class FactoriesManagementService
         }
     }
     
+    /**
+     * Determine the storage disk for a file.
+     *
+     * @param FactoryFile $file
+     * @return string
+     */
+    private function determineDiskForFile(FactoryFile $file): string
+    {
+        // If path starts with 'public/', it's likely stored in the public disk
+        if (str_starts_with($file->file_path, 'public/')) {
+            return 'public';
+        }
+        
+        // Check if file is a commercial record, which uses the public disk
+        if ($file->isCommercialRegister()) {
+            return 'public';
+        }
+        
+        // Default to local disk for greater security
+        return 'local';
+    }
+
     /**
      * Get content type by file extension.
      *

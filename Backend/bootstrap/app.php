@@ -20,7 +20,7 @@ return Application::configure()
             'role.guard' => \App\Http\Middleware\EnsureUserIsAuthorized::class,
             'smart.auth' => \App\Http\Middleware\SmartAuth::class,
             'verify.trip' => \App\Http\Middleware\VerifyTripAccess::class,
-
+            'factory.verified' => \App\Http\Middleware\FactoryVerificationMiddleware::class,
         ]);
     })
     ->withExceptions(
