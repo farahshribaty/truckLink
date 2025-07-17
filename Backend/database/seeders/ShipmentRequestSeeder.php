@@ -30,7 +30,7 @@ class ShipmentRequestSeeder extends Seeder
             }
 
             // Add random offers (1 to 3)
-            for ($k = 0; $k < 3; $k++) {
+            for ($k = 0; $k < rand(1,2); $k++) {
                 ShippingOffer::create(array_merge(
                     $offerFactory->definition(),
                     ['shipment_request_id' => $shipment->id]
