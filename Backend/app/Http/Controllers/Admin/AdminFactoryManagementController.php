@@ -161,7 +161,17 @@ class AdminFactoryManagementController extends Controller
                 );
             }
             
-            return response()->file($result['file_path']);
+            return response()->file(
+                $result['file_path'],
+                [
+                    'Content-Type' => $result['content_type'],
+                    'Content-Disposition' => 'inline',
+                    'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                    'Pragma' => 'no-cache',
+                    'Expires' => '0',
+                    'X-Content-Type-Options' => 'nosniff'
+                ]
+            );
         } catch (\Exception $e) {
             return ResponseHelper::error(
                 'messages.document_view_failed', 
@@ -184,7 +194,17 @@ class AdminFactoryManagementController extends Controller
                 );
             }
             
-            return response()->download($result['file_path'], $result['filename']);
+            return response()->download(
+                $result['file_path'],
+                $result['filename'],
+                [
+                    'Content-Type' => $result['content_type'],
+                    'Content-Disposition' => 'attachment; filename="' . $result['filename'] . '"',
+                    'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                    'Pragma' => 'no-cache',
+                    'Expires' => '0'
+                ]
+            );
         } catch (\Exception $e) {
             return ResponseHelper::error(
                 'messages.document_download_failed', 
