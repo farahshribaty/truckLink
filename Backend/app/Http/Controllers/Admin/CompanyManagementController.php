@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Filters\CompanyFilter;
 use App\Filters\GeneralFilter;
 use App\Filters\OfferFilter;
-use App\Filters\ShipmentRequestFilter;
 use App\Filters\ShipmentsFilter;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
@@ -15,7 +14,6 @@ use App\Http\Resources\Admin\VerificationRequestsResource;
 use App\Http\Resources\ShippingCompany\CompanyInfoResource;
 use App\Http\Resources\ShippingCompany\ShipmentResource;
 use App\Http\Resources\ShippingCompany\ShippingOfferResource;
-use App\Models\ShippingOffer;
 use App\Services\Admin\CompanyManagementService;
 use App\Services\ShippingCompany\ShipmentService;
 use App\Services\ShippingCompany\ShippingOfferService;
@@ -47,20 +45,15 @@ class CompanyManagementController extends Controller
         }
     }
 
-    public function showVerificationDocuments($companyId)
+    public function viewCompanyDocument($fileId)
     {
-        try {
-            $documents = $this->service->getDecryptedDocuments($companyId);
-            return ResponseHelper::success('messages.verification_documents_fetched', $documents);
-        } catch (\Throwable $e) {
-            return ResponseHelper::error('messages.failed_to_fetch_documents', errors: $e->getMessage());
-        }
+        return $this->service->getDecryptedDocuments($fileId);
     }
 
-    public function acceptVerificationRequest($requestId)
+    public function acceptVerificationRequest($companyId)
     {
         try {
-            $this->service->approveVerificationRequest($requestId);
+            $this->service->approveVerificationRequest($companyId);
             return ResponseHelper::success('messages.verification_accepted');
         } catch (\Throwable $e) {
             return ResponseHelper::error('messages.verification_accept_failed', errors: $e->getMessage());

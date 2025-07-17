@@ -16,7 +16,8 @@ class ShipmentRequestFactory extends Factory
     {
         return [
             'factory_id' => \App\Models\Factory::inRandomOrder()->value('id'),
-            'shipping_company_id' => \App\Models\ShippingCompany::inRandomOrder()->value('id'),
+            'shipping_company_id' => $this->faker->boolean(50) 
+                ? \App\Models\ShippingCompany::inRandomOrder()->value('id') : null,
             'factory_address_id' => \App\Models\FactoryAddress::inRandomOrder()->value('id'),
             'customs_document_id' => \App\Models\FactoryFile::inRandomOrder()->value('id'),
             'shipping_type' => $this->faker->numberBetween(0,1),
