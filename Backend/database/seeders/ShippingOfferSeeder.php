@@ -14,7 +14,7 @@ class ShippingOfferSeeder extends Seeder
 
         $factory = new \Database\Factories\ShippingOfferFactory();
 
-        for ($i = 0; $i < rand(1, 2); $i++) {
+        for ($i = 0; $i < rand(1, 3); $i++) {
             $factory->create([
                 'shipment_request_id' => $shipmentRequestId,
             ]);
