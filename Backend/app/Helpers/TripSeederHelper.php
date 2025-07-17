@@ -5,6 +5,7 @@ namespace App\Helpers;
 use App\Enums\ShipmentStatus;
 use App\Models\Factory;
 use App\Models\ShippingCompany;
+use App\Models\ShippingOffer;
 use App\Models\Trip;
 use App\Models\TripCheckpoint;
 use App\Services\ShippingCompany\TripCodeService;
@@ -104,12 +105,12 @@ class TripSeederHelper
 
             $offers = [];
 
+            $offerFactory = new ShippingOfferFactory();
             for ($offerIndex = 0; $offerIndex < rand(2, 5); $offerIndex++) {
-                $offers[] = (new ShippingOfferFactory())->create([
-                    'shipment_request_id' => $shipmentRequest->id,
-                    'shipping_company_id' => $company->id,
-                    'status' => 0, 
-                ]);
+                $offers[] = ShippingOffer::create($offerFactory->definition([
+                    'shipment_request' => $shipmentRequest,
+                    'shipping_company_id' => $shipment->shipping_company_id, 
+                ]));
             }
 
             $acceptedOffer = $offers[array_rand($offers)];
