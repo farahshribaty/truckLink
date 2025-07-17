@@ -83,14 +83,16 @@ class FactorySeeder extends Seeder
         ]);
         
         // Create factory address
-        FactoryAddress::create([
+        for ($j = 0; $j < 20; $j++){
+            FactoryAddress::create([
             'factory_id' => $factory->id,
-            'city_id' => $city->id,
+            'city_id' =>  \App\Models\City::inRandomOrder()->value('id'),
             'address' => 'Verified Industrial Zone, Building 123, Street 45',
             'latitude' => 24.7136,
             'longitude' => 46.6753,
             'is_main' => true,
         ]);
+        }
         
         // Create a sample commercial record image
         $this->createSampleCommercialRecordImage($user);
@@ -154,15 +156,16 @@ class FactorySeeder extends Seeder
         ]);
         
         // Create factory address
-        FactoryAddress::create([
-            'factory_id' => $factory->id,
-            'city_id' => $city->id,
-            'address' => 'Pending Industrial Zone, Building 456, Street 78',
-            'latitude' => 24.8136,
-            'longitude' => 46.7753,
-            'is_main' => true,
-        ]);
-        
+        for ($j = 0; $j < 5; $j++){
+            FactoryAddress::create([
+                'factory_id' => $factory->id,
+                'city_id' =>  \App\Models\City::inRandomOrder()->value('id'),
+                'address' => 'Pending Industrial Zone, Building 456, Street 78',
+                'latitude' => 24.8136,
+                'longitude' => 46.7753,
+                'is_main' => true,
+            ]);
+        }
         // Create a sample commercial record image
         $this->createSampleCommercialRecordImage($user);
         
