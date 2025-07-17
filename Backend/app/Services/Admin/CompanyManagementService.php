@@ -2,20 +2,21 @@
 
 namespace App\Services\Admin;
 
+use Exception;
+use App\Traits\HasFiles;
 use App\Enums\AccountStatus;
-use App\Enums\FileType;
 use App\Enums\RequestStatus;
 use App\Filters\CompanyFilter;
 use App\Filters\GeneralFilter;
 use App\Models\ShippingCompany;
 use App\Models\ShippingCompanyFile;
 use App\Models\VerificationRequest;
-use App\Services\ShippingCompany\FileService;
-use App\Traits\HasFiles;
-use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Response;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 class CompanyManagementService
 {
@@ -37,28 +38,43 @@ class CompanyManagementService
         return $request;
     }
     
-    public function getDecryptedDocuments(int $companyId): array
+    public function getDecryptedDocuments(int $fileId)
     {
-        $company = ShippingCompany::findOrFail($companyId);
+        $file = ShippingCompanyFile::find($fileId);
 
-        $files = ShippingCompanyFile::where('shipping_company_id', $company->id)
-            ->whereIn('file_type', [FileType::Commercial_Register->value,FileType::License->value,])->get();
+        if (!Storage::exists($file->file_path)) {
+            throw new \Exception('File not found at: ' . $file->file_path);
+        }
+    
+        $encryptedContent = Storage::get($file->file_path);
+    
+        try {
+            $decrypted = Crypt::decrypt($encryptedContent);
+        } catch (\Exception $e) {
+            throw new \Exception('Decryption failed: ' . $e->getMessage());
+        }
+    
+        $extension = strtolower(pathinfo($file->file_path, PATHINFO_EXTENSION));
+        $mime = match($extension) {
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'gif' => 'image/gif',
+            'pdf' => 'application/pdf',
+            default => 'application/octet-stream',
+        };
 
-        return $files->map(function ($file) {
-            return [
-                'type'     => $file->file_type,
-                'content'  => base64_encode($this->decryptFile($file->file_path)),
-                'filename' => basename($file->file_path),
-            ];
-        })->toArray();
+        return Response::make($decrypted, 200, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'inline; filename="' . basename($file->file_path) . '"'
+        ]);
     }
 
-    public function approveVerificationRequest(int $requestId): void
+    public function approveVerificationRequest(int $companyId): void
     {
         DB::beginTransaction();
 
         try {
-            $request = VerificationRequest::where('id' , $requestId)->whereNotNull('company_id')->with('shippingCompany.user')->first();
+            $request = VerificationRequest::where('company_id' , $companyId)->with('shippingCompany.user')->first();
             if(!$request)
             {
                 throw new ModelNotFoundException(__('messages.request_not_found'));
@@ -87,11 +103,11 @@ class CompanyManagementService
         }
     }
 
-    public function rejectVerificationRequest(int $requestId, ?string $notes = null): void
+    public function rejectVerificationRequest(int $companyId, ?string $notes = null): void
     {
         DB::beginTransaction();
         try {
-            $request = VerificationRequest::where('id' , $requestId)->whereNotNull('company_id')->with('shippingCompany.user')->first();
+            $request = VerificationRequest::where('company_id' , $companyId)->with('shippingCompany.user')->first();
 
             if(!$request || !$request->shippingCompany)
             {

@@ -22,7 +22,7 @@ class ShippingOfferRequest extends FormRequest
             'shipment_request_id' => ['required', 'exists:shipment_requests,id'],
             'estimated_cost' => ['required', 'numeric', 'min:0'],
             'estimated_time' => ['required', 'date_format:Y-m-d H:i:s'],
-            'valid_until' => ['required', 'date_format:Y-m-d H:i:s'],
+            'valid_until' => ['nullable', 'date_format:Y-m-d H:i:s'],
             'notes' => ['nullable', 'string'],
             'receiver_branch_ids' => ['nullable', 'array', 'min:1'],
             'receiver_branch_ids.*' => ['exists:branches,id'],
