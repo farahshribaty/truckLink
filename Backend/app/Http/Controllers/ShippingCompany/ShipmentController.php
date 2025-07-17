@@ -102,14 +102,11 @@ class ShipmentController extends Controller
     {
         try {
             $companyId = auth('shipping')->user()->shippingCompany->id;
-            $shipments = Shipment::where('shipping_company_id', $companyId)->get();
-            $ratings = $shipments->map(function($shipment) {
-                return [
-                    'shipment_id' => $shipment->id,
-                    'average_rating' => $shipment->averageRating(),
-                ];
-            });
-            return ResponseHelper::success('messages.company_shipments_ratings_fetched', $ratings);
+            $shipments = Shipment::where('shipping_company_id', $companyId)
+                ->with(['shipmentRequest.factory', 'ratings.user'])
+                ->get();
+                
+            return ResponseHelper::success('messages.company_shipments_ratings_fetched', \App\Http\Resources\ShipmentRatingResource::collection($shipments));
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.company_shipments_ratings_fetch_failed', errors: $e->getMessage());
         }
