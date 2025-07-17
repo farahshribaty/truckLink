@@ -104,7 +104,7 @@ class TripSeederHelper
 
             $offers = [];
 
-            for ($offerIndex = 0; $offerIndex < rand(1, 3); $offerIndex++) {
+            for ($offerIndex = 0; $offerIndex < rand(2, 5); $offerIndex++) {
                 $offers[] = (new ShippingOfferFactory())->create([
                     'shipment_request_id' => $shipmentRequest->id,
                     'shipping_company_id' => $company->id,
