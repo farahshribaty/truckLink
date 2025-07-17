@@ -140,20 +140,15 @@ class FactoryDocumentService
                 }
             }
             
-            // Create a sanitized file name with randomness for security
-            $extension = $file->getClientOriginalExtension();
-            $safeFilename = time() . '_' . Str::random(10) . '.' . $extension;
-            
             // Create a unique path based on the file type
+            $extension = $file->getClientOriginalExtension();
             $folderName = $this->getFolderNameFromFileType($fileType);
             $path = 'factory_files/' . $factoryUserId . '/' . $folderName;
-            
-            // Choose the appropriate disk (use public disk for commercial records)
             $disk = $isCommercialRegister ? 'public' : 'local';
-            
-            // Store the file encrypted (like shipping company)
+
+            // استخدم التشفير مثل شركة الشحن
             $fullPath = \App\Traits\HasFiles::storeEncryptedFile($file, $path, $disk);
-            
+
             if (!$fullPath) {
                 return ResponseHelper::error(
                     'messages.document_storage_failed',
@@ -170,16 +165,15 @@ class FactoryDocumentService
                 'uploaded_at' => now(),
             ]);
             
-            // Log successful upload
             $fileTypeLabel = $fileRecord->file_type_label;
-            Log::info("Document uploaded successfully. ID: {$fileRecord->id}, Path: {$fullPath}, Type: {$fileTypeLabel}");
+            \Log::info("Document uploaded successfully. ID: {$fileRecord->id}, Path: {$fullPath}, Type: {$fileTypeLabel}");
             
             return ResponseHelper::success(
                 'messages.document_uploaded',
                 $fileRecord
             );
         } catch (Exception $e) {
-            Log::error("Error uploading document: " . $e->getMessage());
+            \Log::error("Error uploading document: " . $e->getMessage());
             
             return ResponseHelper::error(
                 'messages.document_upload_failed',
@@ -716,5 +710,38 @@ class FactoryDocumentService
                 'Expires' => '0'
             ]
         );
+    }
+
+    /**
+     * Get a factory document for view (decrypt before viewing).
+     *
+     * @param int $fileId
+     * @return array
+     */
+    public function getDocumentForView(int $fileId): array
+    {
+        try {
+            $file = FactoryFile::findOrFail($fileId);
+            $disk = $this->determineDiskForFile($file);
+            $extension = pathinfo($file->file_path, PATHINFO_EXTENSION);
+            $contentType = $this->getContentTypeByExtension($extension);
+            // فك التشفير
+            $decrypted = \App\Traits\HasFiles::decryptFile($file->file_path, $disk);
+            $tmpPath = sys_get_temp_dir() . '/factory_file_' . $file->id . '_' . uniqid() . '.' . $extension;
+            file_put_contents($tmpPath, $decrypted);
+            return [
+                'success' => true,
+                'file_path' => $tmpPath,
+                'content_type' => $contentType,
+            ];
+        } catch (Exception $e) {
+            \Log::error("Error viewing document: " . $e->getMessage());
+            return [
+                'success' => false,
+                'message' => 'messages.document_view_failed',
+                'error_type' => 'document_view_failed',
+                'error' => $e->getMessage()
+            ];
+        }
     }
 }
