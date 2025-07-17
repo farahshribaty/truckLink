@@ -24,6 +24,12 @@ class ShippingOfferFactory extends Factory
         } else {
             logger("❌ Not partial - valid_until will be null");
         }
+        $toCityId = $shipmentRequest?->receiver_city_id;
+        $cityBranches = $shippingCompany?->branches
+        ->where('city_id', $toCityId)
+        ->pluck('id')
+        ->toArray() ?? [];
+
         return [
             'shipment_request_id' => $shipmentRequest?->id,
             'shipping_company_id' => $shippingCompany?->id,
@@ -32,8 +38,8 @@ class ShippingOfferFactory extends Factory
             'status' => $this->faker->numberBetween(0,2),
             'valid_until' => $isPartial ? now()->addDays(rand(1, 5)) : null,
             'notes' => $this->faker->optional()->sentence,
-            'receiver_branch_ids' => count($branchIds) > 0 
-            ? $this->faker->randomElements($branchIds, rand(1, min(3, count($branchIds)))) 
+            'receiver_branch_ids' => count($cityBranches) > 0
+            ? $this->faker->randomElements($cityBranches, rand(1, min(3, count($cityBranches))))
             : [],
             'delivery_branch_id' => count($branchIds) > 0 
                 ? $this->faker->randomElement($branchIds) 

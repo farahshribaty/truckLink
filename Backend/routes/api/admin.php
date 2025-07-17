@@ -60,7 +60,7 @@ Route::prefix('admin/companies')->middleware(['smart.auth:api'])->group(function
     Route::get('verification-documents/{companyId}', [CompanyManagementController::class, 'showVerificationDocuments']);
     Route::post('verification-requests/{id}/accept', [CompanyManagementController::class, 'acceptVerificationRequest']);
     Route::post('verification-requests/{id}/reject', [CompanyManagementController::class, 'rejectVerificationRequest']);
-
+    Route::get('/documents/{fileId}/view', [CompanyManagementController::class, 'viewCompanyDocument']);
     Route::prefix('invoice')->group(function() {
         Route::post('change-status/{invoiceId}' , [ShipmentController::class , 'changeInvoiceStatus']);
     });

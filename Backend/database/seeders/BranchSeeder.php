@@ -15,25 +15,22 @@ class BranchSeeder extends Seeder
      */
     public function run(): void
     {
-        $cities = City::pluck('id')->toArray();
+        $cities = City::all(); 
 
         ShippingCompany::all()->each(function ($company) use ($cities) {
-            $cityOne = fake()->randomElement($cities);
-            $cityTwo = fake()->randomElement($cities);
+            foreach ($cities as $city) {
+                Branch::factory()->create([
+                    'shipping_company_id' => $company->id,
+                    'city_id' => $city->id,
+                    'is_main' => true,
+                ]);
 
-            $isFirstMain = fake()->boolean();
-
-            Branch::factory()->create([
-                'shipping_company_id' => $company->id,
-                'city_id' => $cityOne,
-                'is_main' => $isFirstMain,
-            ]);
-
-            Branch::factory()->create([
-                'shipping_company_id' => $company->id,
-                'city_id' => $cityTwo,
-                'is_main' => !$isFirstMain || $cityOne === $cityTwo ? false : fake()->boolean(50),
-            ]);
+                Branch::factory()->create([
+                    'shipping_company_id' => $company->id,
+                    'city_id' => $city->id,
+                    'is_main' => false,
+                ]);
+            }
         });
     }
 }
