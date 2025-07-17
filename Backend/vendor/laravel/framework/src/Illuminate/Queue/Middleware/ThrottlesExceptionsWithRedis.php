@@ -1,66 +1,41 @@
-<?php
-
-namespace Illuminate\Queue\Middleware;
-
-use Illuminate\Container\Container;
-use Illuminate\Contracts\Redis\Factory as Redis;
-use Illuminate\Redis\Limiters\DurationLimiter;
-use Illuminate\Support\InteractsWithTime;
-use Throwable;
-
-class ThrottlesExceptionsWithRedis extends ThrottlesExceptions
-{
-    use InteractsWithTime;
-
-    /**
-     * The Redis factory implementation.
-     *
-     * @var \Illuminate\Contracts\Redis\Factory
-     */
-    protected $redis;
-
-    /**
-     * The rate limiter instance.
-     *
-     * @var \Illuminate\Redis\Limiters\DurationLimiter
-     */
-    protected $limiter;
-
-    /**
-     * Process the job.
-     *
-     * @param  mixed  $job
-     * @param  callable  $next
-     * @return mixed
-     */
-    public function handle($job, $next)
-    {
-        $this->redis = Container::getInstance()->make(Redis::class);
-
-        $this->limiter = new DurationLimiter(
-            $this->redis, $this->getKey($job), $this->maxAttempts, $this->decaySeconds
-        );
-
-        if ($this->limiter->tooManyAttempts()) {
-            return $job->release($this->limiter->decaysAt - $this->currentTime());
-        }
-
-        try {
-            $next($job);
-
-            $this->limiter->clear();
-        } catch (Throwable $throwable) {
-            if ($this->whenCallback && ! call_user_func($this->whenCallback, $throwable)) {
-                throw $throwable;
-            }
-
-            if ($this->reportCallback && call_user_func($this->reportCallback, $throwable)) {
-                report($throwable);
-            }
-
-            $this->limiter->acquire();
-
-            return $job->release($this->retryAfterMinutes * 60);
-        }
-    }
-}
+,
+      "    Recall@1000: 0.8889\n",
+      "    AP: 0.2324\n",
+      "    NDCG@1000: 0.6171\n",
+      "     Top 5 Retrieved: ['243139', '529337', '1011295', '2002775', '1052846']\n",
+      "     Relevant Retrieved: ['243139', '2002775']\n",
+      "   [Method: rrf]\n",
+      "    Precision@1000: 0.0100\n",
+      "    Recall@1000: 1.1111\n",
+      "    AP: 0.2167\n",
+      "    NDCG@1000: 0.6463\n",
+      "     Top 5 Retrieved: ['243139', '529337', '1011295', '2002775', '1052846']\n",
+      "     Relevant Retrieved: ['243139', '2002775']\n",
+      "   [Method: borda]\n",
+      "    Precision@1000: 0.0070\n",
+      "    Recall@1000: 0.7778\n",
+      "    AP: 0.2634\n",
+      "    NDCG@1000: 0.6950\n",
+      "     Top 5 Retrieved: ['243139', '529337', '1011295', '2002775', '1052846']\n",
+      "     Relevant Retrieved: ['243139', '2002775']\n",
+      "\n",
+      " Query ID: 113048\n",
+      " Query: bandai\n",
+      " Relevant docs: 13\n",
+      "   [Method: weighted_sum]\n",
+      "    Precision@1000: 0.0090\n",
+      "    Recall@1000: 0.6923\n",
+      "    AP: 0.5669\n",
+      "    NDCG@1000: 0.7487\n",
+      "     Top 5 Retrieved: ['895072', '113048', '83439', '895072', '1621986']\n",
+      "     Relevant Retrieved: ['895072', '113048', '83439', '895072']\n",
+      "   [Method: rrf]\n",
+      "    Precision@1000: 0.0150\n",
+      "    Recall@1000: 1.1538\n",
+      "    AP: 0.3825\n",
+      "    NDCG@1000: 0.7057\n",
+      "     Top 5 Retrieved: ['895072', '113048', '83439', '1621986', '880918']\n",
+      "     Relevant Retrieved: ['895072', '113048', '83439']\n",
+      "   [Method: borda]\n",
+      "    Precision@1000: 0.0150\n",
+  

@@ -1,31 +1,22 @@
-<?php
-
-namespace Illuminate\Process\Exceptions;
-
-use Illuminate\Contracts\Process\ProcessResult;
-use Symfony\Component\Process\Exception\ProcessTimedOutException as SymfonyTimeoutException;
-use Symfony\Component\Process\Exception\RuntimeException;
-
-class ProcessTimedOutException extends RuntimeException
-{
-    /**
-     * The process result instance.
-     *
-     * @var \Illuminate\Contracts\Process\ProcessResult
-     */
-    public $result;
-
-    /**
-     * Create a new exception instance.
-     *
-     * @param  \Symfony\Component\Process\Exception\ProcessTimedOutException  $original
-     * @param  \Illuminate\Contracts\Process\ProcessResult  $result
-     * @return void
-     */
-    public function __construct(SymfonyTimeoutException $original, ProcessResult $result)
-    {
-        $this->result = $result;
-
-        parent::__construct($original->getMessage(), $original->getCode(), $original);
-    }
-}
+  Top 5 Retrieved: ['1282373', '2000692', '1630087', '2019623', '1982354']\n",
+      "     Relevant Retrieved: ['1282373', '2000692']\n",
+      "   [Method: rrf]\n",
+      "    Precision@1000: 0.0150\n",
+      "    Recall@1000: 0.8333\n",
+      "    AP: 0.2469\n",
+      "    NDCG@1000: 0.6763\n",
+      "     Top 5 Retrieved: ['1282373', '2000692', '1630087', '2019623', '1982354']\n",
+      "     Relevant Retrieved: ['1282373', '2000692']\n",
+      "   [Method: borda]\n",
+      "    Precision@1000: 0.0160\n",
+      "    Recall@1000: 0.8889\n",
+      "    AP: 0.1800\n",
+      "    NDCG@1000: 0.6041\n",
+      "     Top 5 Retrieved: ['1282373', '2000692', '1630087', '2019623', '1982354']\n",
+      "     Relevant Retrieved: ['1282373', '2000692']\n",
+      "\n",
+      " Query ID: 605568\n",
+      " Query: upper carniola\n",
+      " Relevant docs: 22\n",
+      "   [Method: weighted_sum]\n",
+      "  
