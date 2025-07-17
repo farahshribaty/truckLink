@@ -17,10 +17,12 @@ class PendingVerificationFilter
 
     public function apply(Builder $query): Builder
     {
-        return $this->applyDateFilter(
+        return $this->applyAccountStatusFilter(
+            $this->applyDateFilter(
             $this->applyUpdateFilter(
                 $this->applySearchFilter(
                     $this->applySortFilter($query)
+                    )
                 )
             )
         );
@@ -87,6 +89,17 @@ class PendingVerificationFilter
             'created_desc' => $query->orderBy('created_at', 'desc'),
             default => $query->orderBy('created_at', 'desc'),
         };
+    }
+
+    protected function applyAccountStatusFilter(Builder $query): Builder
+    {
+        $accountStatus = $this->request->query('account_status');
+        if ($accountStatus !== null && $accountStatus !== '') {
+            $query->whereHas('user', function($q) use ($accountStatus) {
+                $q->where('account_status', $accountStatus);
+            });
+        }
+        return $query;
     }
 
     public function perPage(): int

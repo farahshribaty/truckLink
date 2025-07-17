@@ -58,7 +58,11 @@ class CompanyManagementService
         DB::beginTransaction();
 
         try {
-            $request = VerificationRequest::where('id' , $requestId)->with('shippingCompany.user')->first();
+            $request = VerificationRequest::where('id' , $requestId)->whereNotNull('company_id')->with('shippingCompany.user')->first();
+            if(!$request)
+            {
+                throw new ModelNotFoundException(__('messages.request_not_found'));
+            }
 
             if ($request->status !== RequestStatus::Pending->value) {
                 throw new \DomainException(__('messages.invalid_verification_status'));
@@ -72,9 +76,49 @@ class CompanyManagementService
 
             $company = $request->shippingCompany;
             $company->user->update(['account_status' => AccountStatus::VERIFIED->value]);
-
+            $company->update(['is_available' => true]);
             // Optional: event or notification
             // event(new VerificationApproved($request));
+
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
+    }
+
+    public function rejectVerificationRequest(int $requestId, ?string $notes = null): void
+    {
+        DB::beginTransaction();
+        try {
+            $request = VerificationRequest::where('id' , $requestId)->whereNotNull('company_id')->with('shippingCompany.user')->first();
+
+            if(!$request || !$request->shippingCompany)
+            {
+                throw new ModelNotFoundException(__('messages.request_not_found'));
+            }
+
+            if ($request->status !== RequestStatus::Pending->value) {
+                throw new \DomainException(__('messages.invalid_verification_status'));
+            }
+
+            $request->update([
+                'status' => RequestStatus::Rejected->value,
+                'is_update' => true,
+                'processed_at' => now(),
+            ]);
+
+            $company = $request->shippingCompany;
+            $company->user->update(['account_status' => AccountStatus::PENDING->value]);
+
+            // إضافة سجل رفض جديد
+            DB::table('shipping_company_rejections')->insert([
+                'shipping_company_id' => $company->id,
+                'notes' => $notes,
+                'rejected_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
 
             DB::commit();
         } catch (\Throwable $e) {

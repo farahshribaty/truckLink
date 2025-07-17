@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\FactoryFile>
  */
-class FileFactory extends Factory
+class FactoryFileFactory extends Factory
 {
     /**
      * Define the model's default state.

@@ -114,7 +114,22 @@ class FactoriesManagementService
 
     public function getAllFactories(FactoryFilter $filter)
     {
-        $factories = Factory::with(['user','files','mainAddress.city'])->withCount(['shipments', 'shipmentRequests']);
+        $factories = Factory::with([
+            'user.files',
+            'mainAddress.city'
+        ])->withCount(['shipments', 'shipmentRequests']);
+        return $filter->apply($factories)->paginate($filter->perPage());
+    }
+
+    /**
+     * Get all factories with all user files (no file type filter), filterable and paginated.
+     */
+    public function getAllFactoriesNoFileFilter(FactoryFilter $filter)
+    {
+        $factories = Factory::with([
+            'user.files',
+            'mainAddress.city'
+        ])->withCount(['shipments', 'shipmentRequests']);
         return $filter->apply($factories)->paginate($filter->perPage());
     }
 
@@ -134,8 +149,21 @@ class FactoriesManagementService
         if (!$factory) {
             throw new ModelNotFoundException(__('messages.factory_not_found'));
         }
-        
-        return $factory;
+    
+        $user = optional($factory->user);
+    
+        $user->loadMissing([
+            'factory',
+            'addresses.city',
+            'commercialRecords',
+            'employees' => fn($q) => $q->where('is_admin', false),
+        ]);
+    
+        $user->setRelation('mainAddress', $factory->mainAddress);
+        $user->factory->setRelation('orders_number', $factory->orders_number);
+        $user->factory->setRelation('requests_number', $factory->requests_number);
+    
+        return $user;
     }
 
     public function allShipmentRequests(int $factoryId , FactoryShipmentRequestFilter $filter)

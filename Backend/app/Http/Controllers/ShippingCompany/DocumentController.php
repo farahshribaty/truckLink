@@ -66,4 +66,29 @@ class DocumentController extends Controller
             ->header('Content-Type', $mime)
             ->header('Content-Disposition', 'attachment; filename="document.'.$file->extension.'"');
     }
+
+    public function viewDocument($id)
+    {
+        $file = ShippingCompanyFile::findOrFail($id);
+        $user = auth('shipping')->user();
+        // Ensure the user belongs to the same company
+        if ($file->shipping_company_id !== $user->shippingCompany->id) {
+            return ResponseHelper::error('messages.document_access_denied', null, ['error_type' => 'document_access_denied'], 403);
+        }
+        $result = $this->documentService->getDocumentForView($id);
+        if (!$result['success']) {
+            return ResponseHelper::error('messages.document_view_failed', null, ['error_type' => 'document_view_failed']);
+        }
+        return response()->file(
+            $result['file_path'],
+            [
+                'Content-Type' => $result['content_type'],
+                'Content-Disposition' => 'inline',
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                'Pragma' => 'no-cache',
+                'Expires' => '0',
+                'X-Content-Type-Options' => 'nosniff'
+            ]
+        );
+    }
 }

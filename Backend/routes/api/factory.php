@@ -9,8 +9,12 @@ use App\Http\Controllers\Factory\FactoryProfileController;
 use App\Http\Controllers\Factory\FactoryOfferController;
 use App\Http\Controllers\CityController;
 use App\Http\Controllers\Factory\ClarificationReplyController;
+use App\Http\Controllers\Factory\CompanyController;
 use App\Http\Controllers\Factory\ShipmentController;
+use App\Http\Controllers\Factory\TripController;
+use App\Http\Controllers\ShippingCompany\AuthController;
 use App\Http\Controllers\ShippingCompany\ClarificationController;
+use App\Http\Controllers\WhatsappController;
 
 /*
 |--------------------------------------------------------------------------
@@ -24,8 +28,6 @@ use App\Http\Controllers\ShippingCompany\ClarificationController;
 Route::get('/cities/select', [CityController::class, 'select']);
 Route::get('materials-dropdown', [TransferredMaterialController::class, 'getDropdownOptions']);
 
-
-// Factory Auth Routes (Public)
 Route::prefix('factory')->group(function () {
     Route::post('/register', [FactoryAuthController::class, 'register']);
     Route::post('/login', [FactoryAuthController::class, 'login']);
@@ -33,24 +35,19 @@ Route::prefix('factory')->group(function () {
     Route::post('/reset-password', [FactoryAuthController::class, 'resetPassword']);
 });
 
-// Factory Auth Routes (Protected)
 Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () {
     Route::post('/logout', [FactoryAuthController::class, 'logout']);
     
-    // Profile management
     Route::get('/profile', [FactoryAuthController::class, 'getProfile']);
     Route::post('/profile', [FactoryAuthController::class, 'updateProfile']);
     Route::post('/change-password', [FactoryAuthController::class, 'changePassword']);
     Route::delete('/account', [FactoryAuthController::class, 'deleteAccount']);
-    
-    // Verification status
-    Route::get('/verification-status', [FactoryAuthController::class, 'getVerificationStatus']);
-    
-    // Commercial record upload
-    Route::post('/commercial-record', [FactoryAuthController::class, 'uploadCommercialRecord']);
 
- 
-    // Address management
+    Route::get('/verification-status', [FactoryAuthController::class, 'getVerificationStatus']);
+
+    Route::post('/commercial-record', [FactoryAuthController::class, 'uploadCommercialRecord']);
+    Route::get('companies/{companyId}',[AuthController::class, 'publicProfile']);
+
     Route::prefix('address')->group(function () {
         Route::post('/', [FactoryAuthController::class, 'addAddress']);
         Route::post('/{addressId}', [FactoryAuthController::class, 'updateAddress']);
@@ -69,7 +66,7 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
 
         Route::get('product-images/{itemId}/view', [FactoryDocumentController::class, 'viewProductImage'])
         ->name('factory.product-images.view');
-    Route::get('product-images/{itemId}/download', [FactoryDocumentController::class, 'downloadProductImage'])
+        Route::get('product-images/{itemId}/download', [FactoryDocumentController::class, 'downloadProductImage'])
         ->name('factory.product-images.download');
 
     });
@@ -96,8 +93,15 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
         Route::get('{id}',[ShipmentController::class, 'show']);
         Route::post('store',[ShipmentController::class, 'store']);
         Route::get('from-company/{companyId}',[ShipmentController::class, 'shipmentsFromCompany']);
+        Route::post('{shipmentId}/rate', [ShipmentController::class, 'rateShipment']);
+        Route::get('/company/{companyId}/ratings', [ShipmentController::class, 'companyShipmentsRatings']);
 
     });
+    Route::get('get-companies',[CompanyController::class, 'getAllCompanies']);
+    
+    Route::prefix('trips')->group(function(){
+        Route::get('details/{tripId}' , [TripController::class , 'getTripDetails'])->name('factory.trip');
+    }); 
 
     // Employee management
     Route::prefix('employee')->group(function () {
@@ -119,6 +123,14 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
     Route::get('/shipment-requests/{requestId}/offers', [FactoryOfferController::class, 'getOffersForRequest']);
     Route::post('/offers/{offerId}/accept', [FactoryOfferController::class, 'acceptOffer']);
     Route::post('/offers/{offerId}/reject', [FactoryOfferController::class, 'rejectOffer']);
+
+    Route::post('/send/receiver-link', [WhatsappController::class, 'sendToCustomer']);
+
+    Route::post('/send-whatsapp', [WhatsappController::class, 'send']);
+    Route::post('/send-whatsapp/group', [WhatsappController::class, 'sendGroup']);
+    Route::post('/send-whatsapp/create-instance', [WhatsappController::class, 'createInstance']);
+    Route::get('/send-whatsapp/QR', [WhatsappController::class, 'getQr']);
+    Route::get('/send-whatsapp/check-status', [WhatsappController::class, 'checkStatus']);
    
 });
 

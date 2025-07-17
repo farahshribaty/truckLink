@@ -123,6 +123,8 @@ return [
     'shipment_not_found'               => 'الشحنة ذات المعرف :id غير موجودة, او لا تنتمي لشركتك',
     'shipment_origin_mismatch'         => 'لا يمكن تحميل الشحنة :id لأن مدينة المصنع لا تطابق المدينة الحالية للرحلة.',
     'shipment_destination_invalid'     => 'مدينة استلام الشحنة :id غير موجودة ضمن نقاط التوقف القادمة.',
+    'shipment_status_changed'          => 'تم تحديث الشحنة بنجاح.',
+    'shipment_status_change_failed'    => 'فشل في تحديث حالة الشحنة',
     ##################################################Trips#####################################################
     'trip_fetched'                     => 'تم جلب الرحلة بنجاح.',
     'trips_fetched'                    => 'تم جلب الرحلات بنجاح.',
@@ -139,6 +141,7 @@ return [
     'trip_type_partial'                => 'رحلة جزئية',
     'trip_checkpoint_invalid'          => 'تم تقديم بيانات غير صالحة للتشيك بوينت.',
     'trip_status_pending'              => 'قيد الانتظار',
+    'trip_status_arrived_to_checkpoint'=> 'تم الوصول الى نقطة توقف',
     'trip_status_on_the_way'           => 'في الطريق',
     'trip_status_finished'             => 'مكتملة',
     'trip_status_cancelled'            => 'ملغاة',
@@ -151,6 +154,15 @@ return [
     'trip_type_partial_factory_city_mismatch' => 'يجب أن تشترك جميع الشحنات في نفس مدينة البداية.',
     'trip_type_partial_receiver_checkpoints_missing' => 'يجب أن تحتوي نقاط التوقف على جميع مدن المستقبل.',
     'no_checkpoints_found_for_trip'    => 'لا يوجد نقاط توقف مرتبطة بهذه الرحلة.',
+    'Link_sent'                        => 'تم ارسال لينك التتبع',
+    'checkpoint_status_pending'        => 'قيد الانتظار',
+    'checkpoint_status_arrived'        => 'تم الوصول',
+    'checkpoint_status_completed'      => 'مكتملة', 
+    'checkpoint_status_cancelled'      => 'ملغاة', 
+    'checkpoint_status_suspended'      => 'معلقة', 
+    #################################################Invoices#####################################################
+    'invoice_status_changed'           => 'تم تحديث حالة الفاتورة بنجاح',
+    'invoice_status_change_failed'     => 'فشل في تحديث حالة الفاتورة',
 
     // المصادقة
     'login_success' => 'تم تسجيل الدخول بنجاح',
@@ -213,7 +225,9 @@ return [
     'factory_activated_successfully' => 'تم تفعيل المصنع بنجاح',
     'factory_deactivated_successfully' => 'تم تعطيل المصنع بنجاح',
     'factories_fetched_successfully' => 'تم جلب المصانع بنجاح',
-
+    'request_not_found' => 'طلب التحقق غير موجود',
+    'verification_accept_failed' => 'فشل في قبول طلب التحقق',
+    'invalid_verification_status' => 'هذا الطلب تم قبوله او رفضه مسبقا',
     
     // Users/Employees
     'user_blocked_success' => 'تم حظر المستخدم بنجاح',

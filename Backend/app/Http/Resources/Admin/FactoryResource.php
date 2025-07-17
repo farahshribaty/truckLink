@@ -7,6 +7,7 @@ use App\Http\Resources\ShippingCompany\ShipmentRequestResource;
 use App\Http\Resources\ShippingCompany\ShipmentResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\DB;
 
 class FactoryResource extends JsonResource
 {
@@ -18,7 +19,7 @@ class FactoryResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return [
+        $data = [
             'id' => $this->id,
             'factory_name' => $this->factory_name,
             'factory_image' => $this->factory_image,
@@ -29,15 +30,28 @@ class FactoryResource extends JsonResource
             'created_at' => $this->created_at->format('Y-m-d H:m:s'),
             'user' => $this->whenLoaded('user', function () {
                 return [
+                    'id' => $this->user->id,
                     'account_status' => $this->user->account_status,
                     'account_status_label' => AccountStatus::getLabel((int) $this->user->account_status),
                 ];}),
-            'commercial_records' => FactoryFileResource::collection($this->whenLoaded('files')),
+            'commercial_records' => $this->whenLoaded('user', function () {
+                return FactoryFileResource::collection($this->user->files);
+            }),
             'address' =>  FactoryAddressResource::make($this->whenLoaded('mainAddress')),
             'verification_message' => $this->when(request()->routeIs('admin.factories'), 
                 $this->getVerificationMessage()
             ),
         ];
+        $isRejected = false;
+        if (isset($this->id)) {
+            $rejection = DB::table('factory_rejections')
+                ->where('factory_id', $this->id)
+                ->orderBy('rejected_at', 'desc')
+                ->first();
+            $isRejected = $rejection ? true : false;
+        }
+        $data['is_rejected'] = $isRejected;
+        return $data;
     }
     public function getVerificationMessage(): string
     {

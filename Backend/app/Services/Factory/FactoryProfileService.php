@@ -5,22 +5,24 @@ namespace App\Services\Factory;
 use App\Models\Factory;
 use App\Enums\AccountStatus;
 use App\Filters\FactoryFilter;
+use App\Models\FactoryUser;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class FactoryProfileService
 {
-    public function getPublicFactoryDetails(int $factoryId): Factory
+    public function getPublicFactoryDetails(int $factoryId): FactoryUser
     {
-        $factory = Factory::with(['addresses.city', 'user'])->where('active_status', true)
-            ->whereHas('user', function ($query) {$query->where('account_status', AccountStatus::VERIFIED->value);
-            })
-            ->find($factoryId);
+        $factory = Factory::with('user') 
+        ->findOrFail($factoryId);
 
         if (!$factory) {
             throw new ModelNotFoundException(__('messages.factory_not_found'));
         }
+        $user = $factory->user;
 
-        return $factory;
+        $user->load(['factory','addresses.city','commercialRecords','employees']);
+
+        return $user;
     }
 
     public function getPublicFactoryList(FactoryFilter $filter)

@@ -87,4 +87,41 @@ class DocumentService
             'is_update' => false,
         ]);
     }
+
+    /**
+     * Decrypt a file and save it temporarily for viewing.
+     * Returns ['success'=>true, 'file_path'=>..., 'content_type'=>...]
+     */
+    public function getDocumentForView($fileId)
+    {
+        $file = ShippingCompanyFile::findOrFail($fileId);
+        $extension = $file->file_extension ?? pathinfo($file->file_path, PATHINFO_EXTENSION);
+        $mime = $file->mime_type ?? $this->getContentTypeByExtension($extension);
+        $decrypted = $this->decryptFile($file->file_path);
+        $tmpPath = sys_get_temp_dir() . '/shipping_company_file_' . $file->id . '_' . uniqid() . '.' . $extension;
+        file_put_contents($tmpPath, $decrypted);
+        return [
+            'success' => true,
+            'file_path' => $tmpPath,
+            'content_type' => $mime,
+        ];
+    }
+
+    private function getContentTypeByExtension($extension)
+    {
+        $contentTypes = [
+            'pdf' => 'application/pdf',
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'gif' => 'image/gif',
+            'svg' => 'image/svg+xml',
+            'doc' => 'application/msword',
+            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'xls' => 'application/vnd.ms-excel',
+            'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'txt' => 'text/plain',
+        ];
+        return $contentTypes[strtolower($extension)] ?? 'application/octet-stream';
+    }
 }

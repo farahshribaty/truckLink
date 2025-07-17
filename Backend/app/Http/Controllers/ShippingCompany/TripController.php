@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\ShippingCompany;
 
+use App\Enums\TripStatus;
 use App\Filters\ShipmentsFilter;
 use App\Filters\TripFilter;
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\ShippingCompany\TripRequest;
+use App\Http\Requests\ShippingCompany\UpdateTripStatusRequest;
 use App\Http\Resources\ShippingCompany\ShipmentResource;
 use App\Http\Resources\ShippingCompany\TripResource;
 use App\Models\Trip;
@@ -13,6 +15,7 @@ use App\Services\ShippingCompany\TripService;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Validation\ValidationException;
 
 class TripController
@@ -70,12 +73,12 @@ class TripController
         }
     }
 
-    public function changeStatus($id, $status)
+    public function changeStatus(UpdateTripStatusRequest $updateRequest , $tripId)
     {
         try {
             $company = auth('shipping')->user()->shippingCompany;
-            $statusLabel = $this->tripService->changeAccountStatus($company, $id, $status);
-            return ResponseHelper::success($statusLabel);
+            $trip = $this->tripService->changeTripStatusWithEffects($company ,$tripId, $updateRequest->enum('status' , TripStatus::class) , $updateRequest->checkpoint_id);
+            return ResponseHelper::success(data:TripResource::make($trip));
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.trip_status_update_failed', errors: $e->getMessage());
         }

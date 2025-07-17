@@ -4,15 +4,17 @@ namespace App\Http\Resources\Admin;
 
 use App\Enums\AccountStatus;
 use App\Http\Resources\ShippingCompany\BranchResource;
+use App\Http\Resources\ShippingCompany\FileResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\DB;
 
 class CompanyResource extends JsonResource
 {
 
     public function toArray(Request $request): array
     {
-        return [
+        $data = [
             'id' => $this->resource['id'],
             'company_name' => $this->resource['company_name'],
             'company_email' => $this->resource['company_email'],
@@ -22,14 +24,27 @@ class CompanyResource extends JsonResource
             'founding_date' => $this->resource['founding_date'],
             'orders_number' => $this->shipments_number ?? 0,
             'offers_number' => $this->offers_number ?? 0,
+            'average_rating' => round($this->averageRating(), 1) ?? 0.0,
+            'rating_count' => $this->shipmentRatings()->count(),
             'account_status' => $this->user->account_status,
             'account_status_text' => AccountStatus::getLabel((int)$this->user->account_status),
             'branches' => BranchResource::collection($this->whenLoaded('branches')),
-            'files' => $this->files,
+            'files' => FileResource::collection($this->whenLoaded('files')),
             'verification_message' => $this->when(request()->routeIs('admin.companies'), 
             $this->getVerificationMessage()
             ),
         ];
+        // إضافة is_rejected بدون حذف أي شيء
+        $isRejected = false;
+        if (isset($this->id)) {
+            $rejection = DB::table('shipping_company_rejections')
+                ->where('shipping_company_id', $this->id)
+                ->orderBy('rejected_at', 'desc')
+                ->first();
+            $isRejected = $rejection ? true : false;
+        }
+        $data['is_rejected'] = $isRejected;
+        return $data;
         
         
     }

@@ -8,25 +8,20 @@ use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\CompanyManagementController;
 use App\Http\Controllers\Admin\ShipmentRequestController;
 use App\Http\Controllers\TransferredMaterialController;
-
+use App\Http\Controllers\Admin\AdminCityController;
+use App\Http\Controllers\Admin\ShippingOfferController;
+use App\Http\Controllers\Admin\TripController;
+use App\Http\Controllers\Admin\ShipmentController;
 
 Route::prefix('admin/factories')->middleware(['smart.auth:api'])->group(function () {
     // Get all factories with filtering
-    Route::get('/', [AdminFactoryManagementController::class, 'getAllFactories'])->name('admin.factories');
+    Route::get('/', [AdminFactoryManagementController::class, 'getAllFactoriesNoFileFilter'])->name('admin.factories');
     Route::get('all-shipment-request/{factoryId}', [AdminFactoryManagementController::class, 'getFactoryRequests']);
     Route::get('all-shipments/{factoryId}', [AdminFactoryManagementController::class, 'getFactoryShipments']);
-
-
-    // Get pending verification requests
     Route::get('/pending-verification', [FactoryVerificationController::class, 'getPendingVerifications']);
-    
-    // Get factory details
     Route::get('/{factoryId}', [AdminFactoryManagementController::class, 'getFactoryDetails']);
-    
-    // Verify factory
     Route::post('/{factoryId}/verify', [FactoryVerificationController::class, 'verifyFactory']);
     
-    // Block/unblock users
     Route::post('/users/{userId}/block', [AdminFactoryManagementController::class, 'blockUser']);
     Route::post('/users/{userId}/unblock', [AdminFactoryManagementController::class, 'unblockUser']);
 
@@ -35,7 +30,7 @@ Route::prefix('admin/factories')->middleware(['smart.auth:api'])->group(function
     Route::get('/export/csv', [AdminFactoryManagementController::class, 'exportFactoriesData']);
     Route::get('{id}/statistics', [AdminFactoryManagementController::class, 'getFactoryStatistics']);
     Route::get('/commercial-record/pending-updates', [FactoryVerificationController::class, 'getPendingCommercialRecordUpdates']);
-        // Factory documents
+
     Route::get('/{factoryId}/commercial-records', [FactoryVerificationController::class, 'getFactoryCommercialRecords']);
     Route::get('/documents/{fileId}/view', [AdminFactoryManagementController::class, 'viewFactoryDocument']);
     Route::get('/documents/{fileId}/download', [AdminFactoryManagementController::class, 'downloadFactoryDocument']);
@@ -44,21 +39,17 @@ Route::prefix('admin/factories')->middleware(['smart.auth:api'])->group(function
     // Route::get('/users', [AdminFactoryManagementController::class, 'getAllFactoryUsers']);
     // Route::get('/users/{userId}', [AdminFactoryManagementController::class, 'getFactoryUserDetails']);
     
-    // Factory employees
     Route::get('/{factoryId}/employees', [AdminFactoryManagementController::class, 'getFactoryEmployees']);
     
-    // Factory notifications
     Route::get('/{factoryId}/notifications', [AdminFactoryManagementController::class, 'getFactoryNotifications']);
     Route::post('/{factoryId}/notifications', [AdminFactoryManagementController::class, 'sendFactoryNotification']);
     Route::post('/users/{userId}/notifications', [AdminFactoryManagementController::class, 'sendEmployeeNotification']);
-    
-    // Factory addresses
     Route::get('/{factoryId}/addresses', [AdminFactoryManagementController::class, 'getFactoryAddresses']);
 });
 
 Route::prefix('admin/companies')->middleware(['smart.auth:api'])->group(function () {
     Route::get('/', [CompanyManagementController::class , 'getAllCompanies'])->name('admin.companies');;
-    Route::get('{companyId}', [CompanyManagementController::class , 'getCompanyDetails']);
+    Route::get('details/{companyId}', [CompanyManagementController::class , 'getCompanyDetails']);
     Route::post('{companyId}/edit-profile', [CompanyManagementController::class , 'updateCompanyProfile']);
     Route::get('{companyId}/offers', [CompanyManagementController::class , 'getCompanyOffers']);
     Route::get('{companyId}/offers/{offerId}', [CompanyManagementController::class , 'getCompanyOffer']);
@@ -68,11 +59,18 @@ Route::prefix('admin/companies')->middleware(['smart.auth:api'])->group(function
     Route::get('pending-verification/{id}', [CompanyManagementController::class, 'verificationsRequest']);
     Route::get('verification-documents/{companyId}', [CompanyManagementController::class, 'showVerificationDocuments']);
     Route::post('verification-requests/{id}/accept', [CompanyManagementController::class, 'acceptVerificationRequest']);
+    Route::post('verification-requests/{id}/reject', [CompanyManagementController::class, 'rejectVerificationRequest']);
+
+    Route::prefix('invoice')->group(function() {
+        Route::post('change-status/{invoiceId}' , [ShipmentController::class , 'changeInvoiceStatus']);
+    });
 });
 
 Route::prefix('admin/shipment-requests')->middleware(['smart.auth:api'])->group(function () {
-    Route::get('/marketplace', [ShipmentRequestController::class, 'getMarketPlace']);
-    Route::get('/marketplace/{id}', [ShipmentRequestController::class, 'showRequestDetails']);
+    Route::get('/', [ShipmentRequestController::class, 'index']);
+    Route::get('/details/{id}', [ShipmentRequestController::class, 'show']);
+    Route::get('/marketplace', [ShipmentRequestController::class, 'index']);
+
 });
 
 
@@ -101,5 +99,32 @@ Route::prefix('admin/auth')->group(function () {
 Route::prefix('/admin')->middleware(['smart.auth:api'])->group(function () {
     Route::apiResource('materials', TransferredMaterialController::class);
     Route::post('/materials/{materialId}', [TransferredMaterialController::class, 'update']);
+    Route::get('/cities', [AdminCityController::class, 'index']);
+    Route::post('/cities', [AdminCityController::class, 'store']);
+    Route::match(['put', 'patch'], '/cities/{id}', [AdminCityController::class, 'update']);
+    Route::delete('/cities/{id}', [AdminCityController::class, 'destroy']);
+    Route::get('/all-cities', [AdminCityController::class, 'allCities']);
+});
 
+Route::prefix('admin/offers')->middleware(['smart.auth:api'])->group(function () {
+    Route::get('/', [ShippingOfferController::class, 'index']);
+    Route::get('/{offerId}', [ShippingOfferController::class, 'show']);
+    Route::get('/by-shipment-request/{shipmentRequestId}', [ShippingOfferController::class, 'getByShipmentRequest']);
+    Route::post('/', [ShippingOfferController::class, 'store']);
+    Route::put('/{offerId}', [ShippingOfferController::class, 'update']);
+    Route::patch('/{offerId}', [ShippingOfferController::class, 'update']);
+    Route::delete('/{offerId}', [ShippingOfferController::class, 'destroy']);
+});
+
+Route::prefix('admin/trips')->name('admin.trips.')->middleware(['smart.auth:api'])->group(function () {
+    Route::get('/', [TripController::class, 'index']);
+    Route::get('/{id}', [TripController::class, 'show']);
+});
+
+Route::prefix('admin/shipments')->middleware(['smart.auth:api'])->group(function () {
+    Route::get('/', [ShipmentController::class, 'index']);
+    Route::get('/{id}', [ShipmentController::class, 'show']);
+    Route::get('/{id}/ratings', [ShipmentController::class, 'ratings']);
+    Route::get('/{id}/average-rating', [ShipmentController::class, 'averageRating']);
+    Route::get('/company/{companyId}/ratings', [ShipmentController::class, 'companyShipmentsRatings']);
 });

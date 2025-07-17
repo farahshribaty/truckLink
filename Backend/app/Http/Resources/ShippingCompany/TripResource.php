@@ -12,6 +12,10 @@ class TripResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $isDriver = request()->routeIs('driver.*');
+        $isFactoryOrReceiver = request()->routeIs('factory.*') || request()->routeIs('receiver.*');
+        $isAdminOrShipping = request()->routeIs('admin.*') || request()->routeIs('shipping_company.*');
+
         return [
             'id' => $this->id,
             'truck' => new TruckResource($this->whenLoaded('truck')),
@@ -29,16 +33,20 @@ class TripResource extends JsonResource
             'estimated_time' => $this->estimated_time,
             'type' => $this->type,
             'type_text' => TripType::getLabel((int)$this->type),
-            'status' => $this->status,
-            'status_text' => TripStatus::getLabel((int)$this->status),
-            'shipments' => ShipmentResource::collection($this->whenLoaded('shipments')),
+            'status' => $this->status->value,
+            'status_text' => TripStatus::getLabel($this->status->value),
+            'public_code' => $isFactoryOrReceiver || $isAdminOrShipping ? $this->public_code : null,
+            'private_code' => $isDriver || $isAdminOrShipping ? $this->private_code : null,            'shipments' => ShipmentResource::collection($this->whenLoaded('shipments')),
+            'lat' => $this->lat,
+            'long' => $this->long,
             'checkpoints' => CheckpointsResource::collection($this->checkpoints->load('city', 'trip.shipments.shipmentRequest.factoryAddress.city')),
             'created_at' => $this->created_at?->format('Y-m-d H:i:s'),
             'updated_at' => $this->updated_at?->format('Y-m-d H:i:s'),
             'totalVolume' => $this->shipments->sum('total_volume'),
             'totalWeight' => $this->shipments->sum('total_weight'),
-            'totalPrice' => $this->shipments->pluck('invoice')->sum('amount'),
-            'commission' => $this->shipments->pluck('invoice')->sum('commission_value'),
+            'totalOrders' => $this->shipments->count(),
+            'totalPrice' => round($this->shipments->pluck('invoice')->sum('amount') ,2),
+            'commission' => round($this->shipments->pluck('invoice')->sum('commission_value') , 2),
             'finalPrice' => round($this->shipments->pluck('invoice')->sum('amount_after_commission') ,2),
         ];
     }

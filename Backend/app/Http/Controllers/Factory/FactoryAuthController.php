@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Factory\FactoryAuthService;
 use App\Helpers\ResponseHelper;
 use App\Enums\AccountStatus;
+use Illuminate\Support\Facades\Log;
 use App\Http\Requests\Authentication\Factory\LoginRequest;
 use App\Http\Requests\Authentication\Factory\RegisterRequest;
 use App\Http\Requests\Authentication\Factory\ForgotPasswordRequest;
@@ -18,7 +19,9 @@ use App\Filters\VerificationRequestFilter;
 use App\Filters\EmployeeFilter;
 use App\Filters\FactoryAddressFilter;
 use App\Filters\FactoryFileFilter;
+use App\Http\Resources\Admin\FactoryResource;
 use App\Http\Resources\Factory\FactoryProfileResource;
+use App\Http\Resources\Factory\FactoryUserResource;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -54,12 +57,13 @@ class FactoryAuthController extends Controller
      */
     public function login(LoginRequest $request): JsonResponse
     {
-        $credentials = $request->validated();
-        $result = $this->factoryAuthService->login($credentials['username'], $credentials['password']);
-        
-        return $result['success'] 
-            ? ResponseHelper::success($result['message'], $result['data'])
-            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
+        try {
+            $credentials = $request->validated();
+            [$user , $token] = $this->factoryAuthService->login($credentials['username'], $credentials['password']);
+            return ResponseHelper::success('messages.login_success' ,['user' => FactoryUserResource::make($user) , 'accessToken' => $token]);
+        } catch (Exception $e) {
+            return ResponseHelper::error('messages.login_failed' , $e->getMessage());
+        }
     }
     
     /**
@@ -129,9 +133,10 @@ class FactoryAuthController extends Controller
         try {
             $user = Auth::guard('factory')->user();
             $profile = $this->factoryAuthService->getFactoryProfile($user);  
-            return ResponseHelper::success('messages.profile_fetched' , FactoryProfileResource::make($profile));
+            return ResponseHelper::success('messages.profile_fetched', FactoryProfileResource::make($profile));
         } catch (Exception $e) {
-            ResponseHelper::error('messages.profile_fetch_failed' , errors: $e->getMessage());
+            Log::error('Factory profile error: ' . $e->getMessage());
+            return ResponseHelper::error('messages.profile_fetch_failed', errors: $e->getMessage());
         }
     }
     

@@ -151,8 +151,8 @@ class FactoryDocumentService
             // Choose the appropriate disk (use public disk for commercial records)
             $disk = $isCommercialRegister ? 'public' : 'local';
             
-            // Store the file
-            $fullPath = $file->storeAs($path, $safeFilename, $disk);
+            // Store the file encrypted (like shipping company)
+            $fullPath = \App\Traits\HasFiles::storeEncryptedFile($file, $path, $disk);
             
             if (!$fullPath) {
                 return ResponseHelper::error(

@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\Shipment;
 use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use App\Enums\ShipmentStatus;
 
 class ShipmentService
 {
@@ -91,5 +92,47 @@ class ShipmentService
             ->paginate($request->perPage ?? 5);
     }
 
+    /**
+     * Get shipment requests assigned to this shipping company.
+     */
+    public function getAssignedRequests(int $companyId, $filter)
+    {
+        $requests = \App\Models\ShipmentRequest::where('shipping_company_id', $companyId)
+            ->with(['factory', 'factoryAddress.city', 'receiverCity', 'items', 'customsDocument'])
+            ->orderByDesc('created_at');
+        return $filter->apply($requests)->paginate($filter->perPage());
+    }
 
+    public function rateShipment(Shipment $shipment, $user, array $data)
+    {
+        if ($shipment->shipment_status->value !== ShipmentStatus::DELIVERED->value) {
+            throw new Exception(__('messages.only_delivered_shipments_can_be_rated'));
+        }
+        if ($shipment->ratings()->where('user_id', $user->id)->exists()) {
+            throw new Exception(__('messages.shipment_already_rated'));
+        }
+        // Ensure user exists in users table
+        $userModel = \App\Models\User::where('email', $user->email)->first();
+        if (!$userModel) {
+            $userModel = \App\Models\User::create([
+                'user_name' => $user->name ?? $user->email,
+                'name' => $user->name ?? $user->email, 
+                'email' => $user->email,
+                'password' => bcrypt(uniqid()), 
+            ]);
+        }
+        $shipment->rate($data['rating'], $data['comment'] ?? null, $userModel->id);
+        return true;
+    }
+
+    public function changeShipmentStatus($companyId ,$shipmentId ,$status)
+    {
+        $shipment = Shipment::where('id' , $shipmentId)->where('shipping_company_id' , $companyId)->first();
+        if(!$shipment)
+        {
+            throw new ModelNotFoundException(__('messages.shipment_not_found',['id' => $shipmentId]));
+        }
+        $shipment->update(['shipment_status' => $status]);
+        return $shipment;
+    }
 }

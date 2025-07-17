@@ -2,17 +2,22 @@
 
 namespace api;
 
+use App\Events\TestReverbEvent;
+use App\Http\Controllers\Factory\FactoryDocumentController;
 use App\Http\Controllers\ShippingCompany\AuthController;
 use App\Http\Controllers\ShippingCompany\BranchesController;
 use App\Http\Controllers\ShippingCompany\ClarificationController;
 use App\Http\Controllers\ShippingCompany\DocumentController;
 use App\Http\Controllers\ShippingCompany\DriverController;
 use App\Http\Controllers\ShippingCompany\EmployeeController;
+use App\Http\Controllers\ShippingCompany\FactoryController;
 use App\Http\Controllers\ShippingCompany\ShipmentController;
 use App\Http\Controllers\ShippingCompany\ShippingOfferController;
 use App\Http\Controllers\ShippingCompany\TripController;
 use App\Http\Controllers\ShippingCompany\TruckController;
 use App\Http\Controllers\TransferredMaterialController;
+use App\Http\Controllers\WhatsappController;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('shipping-company')->group(function () {
@@ -31,6 +36,7 @@ Route::prefix('shipping-company')->group(function () {
         Route::post('updateProfile', [AuthController::class, 'updateProfile']);
         Route::get('market-place', [ShippingOfferController::class, 'showMarketPlace']);
         Route::get('market-place/{id}', [ShippingOfferController::class, 'showRequestDetails'])->name('shipment.details');
+        Route::post('/send/driver-link', [WhatsappController::class, 'sendToDriver']);
         
         Route::prefix('offers')->group(function () {
             Route::get('/', [ShippingOfferController::class, 'index']);
@@ -50,14 +56,28 @@ Route::prefix('shipping-company')->group(function () {
             Route::post('/update-request', [DocumentController::class, 'updateRequest']);
             Route::post('/delete-request', [DocumentController::class, 'deleteRequest']);
             Route::get('/download/{file}', [DocumentController::class, 'download'])->name('shipping.documents.download');
-
+            Route::get('/{id}/view', [DocumentController::class, 'viewDocument']);
         });
+        Route::prefix('factory/documents')->group(function () {
+            Route::get('/{fileId}/view', [FactoryDocumentController::class, 'viewDocument']);
+        });
+
 
         Route::prefix('shipments')->group(function () {
             Route::get('', [ShipmentController::class, 'index']);
             Route::get('{id}', [ShipmentController::class, 'show']);
             Route::post('store', [ShipmentController::class, 'store']);
             Route::get('to-factory/{factoryId}',[ShipmentController::class, 'shipmentsToFactory']);
+            Route::get('{id}/average-rating', [ShipmentController::class, 'averageRating']);
+            Route::get('all/ratings', [ShipmentController::class, 'allShipmentsRatings']);
+            Route::post('change-status', [ShipmentController::class, 'changeStatus']);
+        });
+        Route::prefix('requests')->group(function () {
+            Route::get('assigned-requests', [ShipmentController::class, 'assignedRequests']);
+        });
+
+        Route::prefix('invoice')->group(function() {
+            Route::post('change-status/{invoiceId}' , [ShipmentController::class , 'changeInvoiceStatus']);
         });
 
         Route::prefix('branches')->group(function () {
@@ -96,13 +116,18 @@ Route::prefix('shipping-company')->group(function () {
             Route::post('/{truckId}/{status}', [TruckController::class, 'changeStatus']);
         });
 
-        Route::prefix('trips')->group(function () {
+        Route::prefix('trips')->name('shipping_company.trips.')->group(function () {
             Route::get('/', [TripController::class, 'index']);
             Route::get('/{id}', [TripController::class, 'show']);
             Route::post('/', [TripController::class, 'store']);
             Route::post('/{tripId}', [TripController::class, 'update'])->name('trip.update');
-            Route::post('/{tripId}/{status}', [TripController::class, 'changeStatus']);
+            Route::post('/{tripId}', [TripController::class, 'changeStatus']);
             Route::get('shipments/{tripId}', [TripController::class, 'tripShipments']);
+        });
+
+        Route::prefix('factories')->group(function () {
+            Route::get('/', [FactoryController::class, 'index']);
+            Route::get('/{id}', [FactoryController::class, 'show']);
         });
     });
     
@@ -111,5 +136,11 @@ Route::prefix('shipping-company')->group(function () {
         
         
     });
+
+    Route::post('/send-whatsapp', [WhatsappController::class, 'send']);
+    Route::post('/send-whatsapp/group', [WhatsappController::class, 'sendGroup']);
+    Route::post('/send-whatsapp/create-instance', [WhatsappController::class, 'createInstance']);
+    Route::get('/send-whatsapp/QR', [WhatsappController::class, 'getQr']);
+    Route::get('/send-whatsapp/check-status', [WhatsappController::class, 'checkStatus']);
 
 }); 

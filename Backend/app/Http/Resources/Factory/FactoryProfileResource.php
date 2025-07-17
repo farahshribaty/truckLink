@@ -27,6 +27,7 @@ class FactoryProfileResource extends JsonResource
         'account_status_label' => $this->account_status_label,
         'verification_message' => $this->getVerificationMessage() ?? null,
         'block_reason' => $this->when($this->account_status === AccountStatus::BLOCKED->value, $this->block_reason),
+        'factory_image' => optional($this->factory)->factory_image ?? null,
         'factory' => new FactoryResource($this->whenLoaded('factory')),
         ],
         'addresses' => FactoryAddressResource::collection($this->whenLoaded('addresses')),

@@ -21,6 +21,7 @@ class ShipmentRequest extends Model
      */
     protected $fillable = [
         'factory_id',
+        'shipping_company_id',
         'factory_address_id',
         'customs_document_id',
         'shipping_type',
@@ -241,7 +242,7 @@ class ShipmentRequest extends Model
      */
     public function isPartial()
     {
-        return $this->shipping_type === ShippingType::Partial->value;
+        return $this->shipping_type === ShippingType::PARTIAL->value;
     }
 
     /**
@@ -251,7 +252,7 @@ class ShipmentRequest extends Model
      */
     public function isFull()
     {
-        return $this->shipping_type === ShippingType::Full->value;
+        return $this->shipping_type === ShippingType::DOOR_TO_DOOR->value;
     }
 
     /**
@@ -447,7 +448,12 @@ class ShipmentRequest extends Model
         return number_format($this->total_volume, 2) . ' m³';
     }
 
-
-
+    /**
+     * Get the shipping company associated with the shipment request.
+     */
+    public function shippingCompany()
+    {
+        return $this->belongsTo(ShippingCompany::class, 'shipping_company_id');
+    }
 
 }

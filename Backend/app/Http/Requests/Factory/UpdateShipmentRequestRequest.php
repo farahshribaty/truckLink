@@ -18,12 +18,12 @@ class UpdateShipmentRequestRequest extends FormRequest
     public function authorize()
     {
         // First check if user is authenticated
-        if (!auth()->check()) {
+        if (!auth('factory')->check()) {
             Log::info('Update shipment request unauthorized: User not authenticated');
             return false;
         }
 
-        $user = auth()->user();
+        $user = auth('factory')->user();
         
         // Ensure user is a factory user
         if (!$user->is_factory) {
@@ -89,8 +89,8 @@ class UpdateShipmentRequestRequest extends FormRequest
                 'sometimes',
                 'integer',
                 Rule::in([
-                    ShippingType::Full->value,
-                    ShippingType::Partial->value,
+                    ShippingType::DOOR_TO_DOOR->value,
+                    ShippingType::PARTIAL->value,
                     ShippingType::Both->value
                 ])
             ],
@@ -116,6 +116,7 @@ class UpdateShipmentRequestRequest extends FormRequest
             'shipments.*.weight' => 'required|numeric|min:0.01|max:99999.99',
             'shipments.*.volume' => 'required|numeric|min:0.01|max:99999.99',
             'shipments.*.delete' => 'sometimes|boolean',
+            'shipping_company_id' => 'nullable|exists:shipping_companies,id',
         ];
     }
 

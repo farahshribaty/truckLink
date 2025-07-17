@@ -13,6 +13,7 @@ enum AccountStatus: int
     case AVAILABLE = 6;
     case UNAVAILABLE = 7;
     case UNACTIVE = 8;
+    case REJECT = 9;
 
     public function label(): string
     {
@@ -26,6 +27,7 @@ enum AccountStatus: int
             self::AVAILABLE => 'Available',
             self::UNAVAILABLE => 'Unavailable',
             self::UNACTIVE => 'Unactive',
+            self::REJECT => 'REJECT',
 
         };
     }

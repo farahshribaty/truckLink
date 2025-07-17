@@ -28,7 +28,7 @@ class ShipmentResource extends JsonResource
             'total_volume' => $this->total_volume ?? 0,
             'payment_status' => $this->payment_status,
             'shipment_status' => $this->shipment_status,
-            'shipment_status_text' => ShipmentStatus::getLabel((int)$this->shipment_status),
+            'shipment_status_text' => ShipmentStatus::getLabel($this->shipment_status->value),
             'delivered_at' => $this->delivered_at?->format('Y-m-d H:m:s'), 
             'is_late' => $this->isLate(),
             'trip_id' => $this->trip_id,
@@ -36,7 +36,7 @@ class ShipmentResource extends JsonResource
             'shipment_request' => ShipmentRequestResource::make($this->whenLoaded('shipmentRequest'))->additional(['withDetails' => $this->withDetails]),
             'offer' => ShippingOfferResource::make($this->whenLoaded('acceptedOffer'))->additional(['withDetails' => $this->withDetails]),
             'invoice' => InvoiceResource::make($this->whenLoaded('invoice'))->additional(['withDetails' => $this->withDetails]),
-
+            'average_rating' => $this->averageRating(),
         ];
     }
     protected function isLate(): bool

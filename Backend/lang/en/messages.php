@@ -148,6 +148,8 @@ return [
   'shipment_origin_mismatch'        => 'Cannot load shipment :id because its origin city does not match the current trip location.',
   'shipment_destination_invalid'    => 'Destination city of shipment :id is not among the upcoming checkpoints.',
   'no_checkpoints_found_for_trip'   => 'No checkpoints found for this trip.',
+  'shipment_status_changed'         => 'Shipment Status updated successfully',
+  'shipment_status_change_failed'   => 'Failed to update the shipment status',
 #################################################Trips#####################################################
   'trip_fetched'                    => 'Trip fetched successfully.',
   'trips_fetched'                   => 'Trips fetched successfully.',
@@ -164,6 +166,7 @@ return [
   'trip_type_partial'               => 'Partial trip',
   'trip_checkpoint_invalid'         => 'Invalid checkpoint data provided.',
   'trip_status_pending'             => 'Pending', 
+  'trip_status_arrived_to_checkpoint'=> 'Arrived to checkpoint',
   'trip_status_on_the_way'          => 'On the Way',
   'trip_status_finished'            => 'Finished',
   'trip_status_cancelled'           => 'Cancelled',
@@ -175,14 +178,23 @@ return [
   'trip_type_full_checkpoints_mismatch' => 'Checkpoints must include both the factory and receiver cities.',
   'trip_type_partial_factory_city_mismatch' => 'All shipments must share the same factory city.',
   'trip_type_partial_receiver_checkpoints_missing' => 'Checkpoints must include all receiver cities.',
+  'Link_sent'                       => 'Tracking Link Sent',
+  'checkpoint_status_pending'       => 'Pending',
+  'checkpoint_status_arrived'       => 'Arrived', 
+  'checkpoint_status_completed'     => 'Completed', 
+  'checkpoint_status_cancelled'     => 'Cancelled', 
+  'checkpoint_status_suspended'     => 'Suspended', 
+#################################################Invoices#####################################################
+  'invoice_status_changed'         => 'Invoice status updated successfully',
+  'invoice_status_change_failed'   => 'Failed to change invoice status',
 
   // Admin Management
   'super_admin_created' => 'Super admin created successfully',
   'super_admin_creation_failed' => 'Failed to create super admin',
   'admins_fetched' => 'Admins fetched successfully',
   'admins_fetch_failed' => 'Failed to fetch admins',
-  'admin_status_toggled' => 'Admin status updated successfully',
-  'admin_status_toggle_failed' => 'Failed to update admin status',
+  'admin_updated' => 'Admin updated successfully',
+  'admin_updating_failed' => 'Failed to update admin',
   'admin_deleted' => 'Admin deleted successfully',
   'admin_deletion_failed' => 'Failed to delete admin',
   'admin_not_found' => 'Admin not found',
@@ -218,7 +230,9 @@ return [
   'pending_verifications_fetched' => 'Pending verification requests fetched successfully',
   'fetch_verification_requests_failed' => 'Failed to fetch verification requests',
   'factories_fetched_successfully' => 'Factories fetched successfully',
-  
+  'request_not_found' => 'This verification request is not found',
+  'verification_accept_failed' => 'Failed to accept verification request',
+  'invalid_verification_status' => 'This request is either accepted or rejected before',
   // Users/Employees
   'user_blocked_success' => 'User blocked successfully',
   'user_block_failed' => 'Failed to block user',
@@ -449,7 +463,7 @@ return [
   'companies_fetch_failed' => 'Failed to fetch companies.',
   'company_fetch_failed' => 'Failed to fetch company details.',
   'company_account_verified' => 'Your account have been successfully verified',
-  'company_upload_commercial_record_required' => 'Please upload your factory commercial record to verify your account',
+  'company_upload_commercial_record_required' => 'Please upload your company commercial record to verify your account',
   'company_commercial_record_under_review' => 'Commercial record has been uploaded and your account is under review by administration',
 
 

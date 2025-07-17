@@ -90,7 +90,7 @@ class FactoryUser extends Authenticatable
 
     public function addresses()
     {
-        return $this->hasMany(FactoryAddress::class, 'factory_id', 'id');
+        return $this->hasManyThrough(FactoryAddress::class,Factory::class,'id','factory_id');
     }
     
     /**

@@ -5,6 +5,7 @@ namespace App\Services\ShippingCompany;
 use App\Enums\AccountStatus;
 use App\Enums\FileType;
 use App\Enums\RequestStatus;
+use App\Http\Resources\ShippingCompany\UserResource;
 use App\Models\ShippingCompany;
 use Illuminate\Support\Str;
 use App\Models\ShippingCompanyUser;
@@ -61,20 +62,18 @@ class AuthService{
             throw new Exception(__('messages.blocked_account'));
         }
 
-       
         $tokenResult = $user->createToken('shipping');
         $accessToken = $tokenResult->accessToken;
-        
+        $user->load('shippingCompany');
         return [
+            'user'        => UserResource::make($user),
             'accessToken' => $accessToken,
-            'user_name'    => $user->user_name,
-            'full_name'    => $user->first_name . ' ' . $user->last_name,
         ];
     }
 
     public function publicProfile($id)
     {
-        $company = ShippingCompany::with('materials','user','branches')->find($id);
+        $company = ShippingCompany::with('materials','user','branches')->withCount(['shipments as orders_number','offers as offers_number'])->find($id);
         if (!$company) {
             throw new ModelNotFoundException(__('messages.company_not_found'));
         }

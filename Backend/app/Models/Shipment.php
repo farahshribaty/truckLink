@@ -3,13 +3,15 @@
 namespace App\Models;
 
 use App\Enums\RequestStatus;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Enums\ShipmentStatus;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use willvincent\Rateable\Rateable;
 
 class Shipment extends Model
 {
-    use HasFactory;
+    use HasFactory , Rateable;
 
     protected $fillable = [
         'shipment_request_id',
@@ -24,8 +26,8 @@ class Shipment extends Model
     ];
    
     protected $casts = [
-        'shipment_status' => 'integer',
         'delivered_at' => 'datetime',
+        'shipment_status' => ShipmentStatus::class,
     ];
 
     public function shipmentRequest()
@@ -48,8 +50,15 @@ class Shipment extends Model
         return $this->hasOne(ShippingOffer::class, 'shipment_request_id', 'shipment_request_id')
                 ->where('status', RequestStatus::Accepted->value);
     }
+    
     public function trip()
     {
         return $this->belongsTo(Trip::class, 'trip_id');
     }
+
+    public function statusLogs()
+    {
+        return $this->hasMany(ShipmentStatusLog::class);
+    }
+
 }

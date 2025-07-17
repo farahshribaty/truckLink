@@ -20,23 +20,14 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class ShipmentRequestService
 {
-    public function store(FactoryUser $user, array $data): array
+    public function store(int $factoryId, array $data): array
     {
-        // Check if user has a factory
-        if (!$user->factory) {
-            return [
-                'success' => false,
-                'message' => 'messages.no_factory_associated',
-                'error_type' => 'no_factory_associated'
-            ];
-        }
-
         DB::beginTransaction();
         try {
             // Upload customs document to factory_files table
             $customsDocumentId = null;
             if (isset($data['customs_document']) && $data['customs_document'] instanceof UploadedFile) {
-                $customsFile = $this->uploadCustomsDocumentToFactoryFiles($user, $data['customs_document']);
+                $customsFile = $this->uploadCustomsDocumentToFactoryFiles($factoryId, $data['customs_document']);
                 $customsDocumentId = $customsFile->id;
             } else {
                 // Customs document is required
@@ -50,7 +41,8 @@ class ShipmentRequestService
             
             // Create shipment request
             $requestData = [
-                'factory_id' => $user->factory->id,
+                'factory_id' => $factoryId,
+                'shipping_company_id' => $data['shipping_company_id'] ?? null,
                 'factory_address_id' => $data['factory_address_id'],
                 'customs_document_id' => $customsDocumentId,
                 'shipping_type' => $data['shipping_type'],
@@ -99,21 +91,12 @@ class ShipmentRequestService
         }
     }
     
-    public function update(FactoryUser $user, int $id, array $data): array
+    public function update(int $factoryId, int $id, array $data): array
     {
-        // Check if user has a factory
-        if (!$user->factory) {
-            return [
-                'success' => false,
-                'message' => 'messages.no_factory_associated',
-                'error_type' => 'no_factory_associated'
-            ];
-        }
-
         DB::beginTransaction();
         try {
             $shipmentRequest = ShipmentRequest::where('id', $id)
-                ->where('factory_id', $user->factory->id)
+                ->where('factory_id', $factoryId)
                 ->with('items')
                 ->first();
                 
@@ -154,7 +137,7 @@ class ShipmentRequestService
                     }
                 }
                 
-                $customsFile = $this->uploadCustomsDocumentToFactoryFiles($user, $data['customs_document']);
+                $customsFile = $this->uploadCustomsDocumentToFactoryFiles($factoryId, $data['customs_document']);
                 $data['customs_document_id'] = $customsFile->id;
             }
             
@@ -175,6 +158,9 @@ class ShipmentRequestService
             
             // Update shipment request main data (without shipments)
             if (!empty($data)) {
+                if (array_key_exists('shipping_company_id', $data)) {
+                    $shipmentRequest->shipping_company_id = $data['shipping_company_id'];
+                }
                 $shipmentRequest->update($data);
                 Log::info('Updated main shipment request data');
             }
@@ -217,21 +203,12 @@ class ShipmentRequestService
         }
     }
     
-    public function delete(FactoryUser $user, int $id): array
+    public function delete(int $factoryId, int $id): array
     {
-        // Check if user has a factory
-        if (!$user->factory) {
-            return [
-                'success' => false,
-                'message' => 'messages.no_factory_associated',
-                'error_type' => 'no_factory_associated'
-            ];
-        }
-
         DB::beginTransaction();
         try {
             $shipmentRequest = ShipmentRequest::where('id', $id)
-                ->where('factory_id', $user->factory->id)
+                ->where('factory_id', $factoryId)
                 ->first();
                 
             if (!$shipmentRequest) {
@@ -292,7 +269,7 @@ class ShipmentRequestService
         }
     }
     
-    public function getById(FactoryUser $user, int $id): array
+    public function getById(int $factoryId, int $id): array
     {
         try {
             $query = ShipmentRequest::with([
@@ -302,23 +279,8 @@ class ShipmentRequestService
                 'factory',
                 'customsDocument',
             ]);
-            
-            // If the user is a factory user, they can only see their own requests
-            if ($user->is_factory) {
-                // Check if user has a factory
-                if (!$user->factory) {
-                    return [
-                        'success' => false,
-                        'message' => 'messages.no_factory_associated',
-                        'error_type' => 'no_factory_associated'
-                    ];
-                }
-                
-                $query->where('factory_id', $user->factory->id);
-            }
-            
+            $query->where('factory_id', $factoryId);
             $shipmentRequest = $query->find($id);
-
             if (!$shipmentRequest) {
                 return [
                     'success' => false,
@@ -326,7 +288,6 @@ class ShipmentRequestService
                     'error_type' => 'shipment_request_not_found'
                 ];
             }
-            
             return [
                 'success' => true,
                 'message' => 'messages.shipment_request_fetched_successfully',
@@ -346,14 +307,9 @@ class ShipmentRequestService
         }
     }
     
-    public function getAll(FactoryUser $user, FactoryShipmentRequestFilter $filter)
+    public function getAll(int $factoryId, FactoryShipmentRequestFilter $filter)
     {
         try {
-            // Check if user has a factory
-            if (!$user->factory) {
-                throw new Exception('messages.no_factory_associated');
-            }
-            
             // Create base query with relationships
             $query = ShipmentRequest::with([
                 'factory', 
@@ -362,12 +318,7 @@ class ShipmentRequestService
                 'items',
                 'customsDocument',
             ]);
-            
-            // Factory users can only see their own requests
-            if ($user->is_factory) {
-                $query->where('factory_id', $user->factory->id);
-            }
-            
+            $query->where('factory_id', $factoryId);
             return $filter->apply($query)->paginate($filter->perPage());
         } catch (Exception $e) {
             throw new Exception('messages.shipment_requests_fetch_failed: ' . $e->getMessage());
@@ -376,7 +327,9 @@ class ShipmentRequestService
     
     public function getMarketplace(FactoryMarketplaceFilter $filter)
     {
-            $query = ShipmentRequest::whereNull('accepted_offer_id')->with(['factory', 'factoryAddress.city', 'receiverCity']);
+            $query = ShipmentRequest::whereNull('accepted_offer_id')
+                ->whereNull('shipping_company_id')
+                ->with('factory', 'factoryAddress.city', 'receiverCity' , 'shipment');
             return $filter->apply($query)->paginate($filter->perPage());
     }
 
@@ -396,7 +349,7 @@ class ShipmentRequestService
     /**
      * Upload customs document to factory_files table using FileType enum.
      */
-    private function uploadCustomsDocumentToFactoryFiles(FactoryUser $user, UploadedFile $file): FactoryFile
+    private function uploadCustomsDocumentToFactoryFiles(int $factoryId, UploadedFile $file): FactoryFile
     {
         // Validate file extension
         $extension = strtolower($file->getClientOriginalExtension());
@@ -408,7 +361,7 @@ class ShipmentRequestService
         
         // Use the FactoryFile model's storeFile method to create the file record
         return FactoryFile::storeFile(
-            $user->id, 
+            $factoryId, 
             FileType::Shipment_Customs_Document->value,
             $file
         );
@@ -674,25 +627,12 @@ class ShipmentRequestService
 /**
      * Cancel an existing shipment request.
      */
-    public function cancel(FactoryUser $user, int $id): array
+    public function cancel(int $factoryId, int $id): array
     {
-        // Check if user has a factory
-        if (!$user->factory) {
-            Log::warning('Cancel shipment request failed: No factory associated', [
-                'user_id' => $user->id
-            ]);
-            
-            return [
-                'success' => false,
-                'message' => 'messages.no_factory_associated',
-                'error_type' => 'no_factory_associated'
-            ];
-        }
-
         DB::beginTransaction();
         try {
             $shipmentRequest = ShipmentRequest::where('id', $id)
-                ->where('factory_id', $user->factory->id)
+                ->where('factory_id', $factoryId)
                 ->with(['items.category', 'factoryAddress.city', 'receiverCity', 'customsDocument'])
                 ->first();
                 
@@ -700,7 +640,7 @@ class ShipmentRequestService
                 DB::rollBack();
                 Log::warning('Cancel shipment request failed: Request not found', [
                     'shipment_request_id' => $id,
-                    'factory_id' => $user->factory->id
+                    'factory_id' => $factoryId
                 ]);
                 
                 return [
@@ -736,7 +676,7 @@ class ShipmentRequestService
             
             Log::info('Shipment request cancelled successfully', [
                 'shipment_request_id' => $id,
-                'factory_id' => $user->factory->id
+                'factory_id' => $factoryId
             ]);
             
             return [

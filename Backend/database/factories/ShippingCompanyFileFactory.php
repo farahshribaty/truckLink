@@ -19,7 +19,7 @@ class ShippingCompanyFileFactory extends Factory
         return [
             'shipping_company_id' => \App\Models\ShippingCompany::factory(), 
             'file_type' => $this->faker->numberBetween(0, 5), 
-            'file_path' => 'uploads/' . $this->faker->uuid . '.png',
+            'file_path' => 'shipping_files/' . 'imagesn.png',
             'uploaded_at' => $this->faker->dateTimeThisYear(),
         ];
     }

@@ -19,11 +19,11 @@ class FactoryMarketplaceFilter
 
     public function apply(Builder $query): Builder
     {
-        // Always filter for pending requests and verified factories
-        $query->where('status', ShipmentRequestEnum::Pending->value)
-              ->whereHas('factory.user', function($q) {
-                  $q->where('account_status', AccountStatus::VERIFIED->value);
-              });
+        // // Always filter for pending requests and verified factories
+        // $query->where('status', ShipmentRequestEnum::Pending->value)
+        //       ->whereHas('factory.user', function($q) {
+        //           $q->where('account_status', AccountStatus::VERIFIED->value);
+        //       });
 
         return $this->applyTypeFilter(
             $this->applyExpressFilter(

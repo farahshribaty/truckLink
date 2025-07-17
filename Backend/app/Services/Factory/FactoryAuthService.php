@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Password;
 
 class FactoryAuthService
 {
@@ -36,130 +37,82 @@ class FactoryAuthService
     {
     }
 
-public function register(array $userData, array $factoryData, ?UploadedFile $commercialRecord = null): array
-{
-    try {
-        DB::beginTransaction();
+    public function register(array $userData, array $factoryData, ?UploadedFile $commercialRecord = null): array
+    {
+        try {
+            DB::beginTransaction();
+            
+            $this->validateUniqueUserData($userData);
+            
+            $userData = $this->prepareUserDataForRegistration($userData);
+            $user = FactoryUser::create($userData);
+            
+            $factoryData = $this->prepareFactoryData($factoryData, $user->id);
+            $factory = Factory::create($factoryData);
+            
+            if ($commercialRecord) {
+                $this->uploadCommercialRecord($user->id, $commercialRecord);
+            }
+            
+            $this->generateVerificationToken($user);
+            
+            // إنشاء token مع تسمية واضحة
+            $tokenResult = $user->createToken('FactoryUserToken');
+            $token = $tokenResult->accessToken;
         
-        $this->validateUniqueUserData($userData);
-        
-        $userData = $this->prepareUserDataForRegistration($userData);
-        $user = FactoryUser::create($userData);
-        
-        $factoryData = $this->prepareFactoryData($factoryData, $user->id);
-        $factory = Factory::create($factoryData);
-        
-        if ($commercialRecord) {
-            $this->uploadCommercialRecord($user->id, $commercialRecord);
+            
+            DB::commit();
+            
+            return [
+                'success' => true,
+                'message' => 'messages.factory_registered_success',
+                'data' => [
+                    'user' => new FactoryUserResource($user),
+                    'factory' => new FactoryResource($factory),
+                    'accessToken' => $token
+                ]
+            ];
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            return [
+                'success' => false,
+                'message' => 'messages.validation_failed',
+                'error_type' => 'validation_failed',
+                'errors' => $e->errors()
+            ];
+        } catch (Exception $e) {
+            DB::rollBack();
+            return [
+                'success' => false,
+                'message' => 'messages.factory_registration_failed',
+                'error_type' => 'factory_registration_failed',
+                'error' => $e->getMessage()
+            ];
         }
-        
-        $this->generateVerificationToken($user);
-        
-        // إنشاء token مع تسمية واضحة
-        $tokenResult = $user->createToken('FactoryUserToken');
-        $token = $tokenResult->accessToken;
-        
-        // debugging log
-        Log::info('Factory registration token created', [
-            'user_id' => $user->id,
-            'user_class' => get_class($user),
-            'token_name' => 'FactoryUserToken',
-            'token_id' => $tokenResult->token->id ?? 'unknown',
-            'token_length' => strlen($token),
-        ]);
-        
-        DB::commit();
-        
-        return [
-            'success' => true,
-            'message' => 'messages.factory_registered_success',
-            'data' => [
-                'user' => new FactoryUserResource($user),
-                'factory' => new FactoryResource($factory),
-                'accessToken' => $token
-            ]
-        ];
-    } catch (ValidationException $e) {
-        DB::rollBack();
-        return [
-            'success' => false,
-            'message' => 'messages.validation_failed',
-            'error_type' => 'validation_failed',
-            'errors' => $e->errors()
-        ];
-    } catch (Exception $e) {
-        DB::rollBack();
-        return [
-            'success' => false,
-            'message' => 'messages.factory_registration_failed',
-            'error_type' => 'factory_registration_failed',
-            'error' => $e->getMessage()
-        ];
     }
-}
 
-public function login(string $username, string $password): array
-{
-    try {
-        $user = $this->findUserByCredentials($username);
-        
-        if (!$user) {
-            return [
-                'success' => false,
-                'message' => 'messages.invalid_credentials',
-                'error_type' => 'user_not_found'
-            ];
-        }
-        
-        if (!Hash::check($password, $user->password)) {
-            return [
-                'success' => false,
-                'message' => 'messages.invalid_credentials',
-                'error_type' => 'invalid_password'
-            ];
-        }
-        
-        if ($user->account_status === AccountStatus::BLOCKED->value) {
-            $blockReason = $user->block_reason ?? 'messages.account_blocked';
-            return [
-                'success' => false,
-                'message' => $blockReason . ' ' . 'messages.contact_admin',
-                'error_type' => 'account_blocked'
-            ];
-        }
-        
-        $tokenResult = $user->createToken('FactoryUserToken');
-        $token = $tokenResult->accessToken;
-        
-        // debugging log
-        Log::info('Factory login token created', [
-            'user_id' => $user->id,
-            'user_class' => get_class($user),
-            'token_name' => 'FactoryUserToken',
-            'token_id' => $tokenResult->token->id ?? 'unknown',
-            'token_length' => strlen($token),
-        ]);
-        
-        $loginData = $this->prepareLoginData($user, $token);
-        
-        return [
-            'success' => true,
-            'message' => 'messages.login_success',
-            'data' => $loginData
-        ];
-    } catch (Exception $e) {
-        return [
-            'success' => false,
-            'message' => 'messages.login_failed',
-            'error_type' => 'login_failed',
-            'error' => $e->getMessage()
-        ];
+    public function login(string $username, string $password): array
+    {
+            $user = $this->findUserByCredentials($username);
+            
+            if (!$user) {
+                throw new ModelNotFoundException('messages.invalid_credentials');
+            }
+            
+            if (!Hash::check($password, $user->password) || $user->account_status === AccountStatus::BLOCKED->value) {
+                throw new ModelNotFoundException('messages.invalid_credentials');
+            }
+            
+            $tokenResult = $user->createToken('FactoryUserToken');
+            $token = $tokenResult->accessToken;
+            $user->load('factory');
+            // dd($user);
+            return [$user,$token];
+            // $loginData = $this->prepareLoginData($user, $token);
+            // return $loginData;
+
     }
-}
-    
-    /**
-     * Logout the current user.
-     */
+
     public function logout(FactoryUser $user): array
     {
         try {
@@ -180,9 +133,6 @@ public function login(string $username, string $password): array
         }
     }
     
-    /**
-     * Get verification status for factory user.
-     */
     public function getVerificationStatus(FactoryUser $user): array
     {
         try {
@@ -221,10 +171,7 @@ public function login(string $username, string $password): array
             ];
         }
     }
-    
-    /**
-     * Upload commercial record document for verification.
-     */
+
     public function uploadCommercialRecord(int $userId, UploadedFile $file): array
     {
         try {
@@ -273,6 +220,7 @@ public function login(string $username, string $password): array
                 $this->processCommercialRecordUpload($user, $isUpdate);
                 $verificationRequest = $this->createVerificationRequest($user->factory->id, $isUpdate);
             }
+            $user->update(['account_status' => AccountStatus::ACTIVE->value]);
             
             DB::commit();
             
@@ -298,9 +246,6 @@ public function login(string $username, string $password): array
         }
     }
     
-    /**
-     * Submit a verification request (after rejection).
-     */
     public function submitVerificationRequest(FactoryUser $user): array
     {
         try {
@@ -347,9 +292,6 @@ public function login(string $username, string $password): array
         }
     }
     
-    /**
-     * Get verification history for a factory user.
-     */
     public function getVerificationHistory(FactoryUser $user, VerificationRequestFilter $filter): array
     {
         try {
@@ -387,9 +329,6 @@ public function login(string $username, string $password): array
         }
     }
     
-    /**
-     * Delete document with verification cancellation handling.
-     */
     public function deleteDocument(int $fileId): array
     {
         try {
@@ -444,40 +383,29 @@ public function login(string $username, string $password): array
             ];
         }
     }
-    
-    /**
-     * Request password reset.
-     */
+
     public function forgotPassword(array $credentials): array
     {
         try {
-            $user = FactoryUser::where('email', $credentials['email'])->first();
-                
-            if (!$user) {
-                return [
-                    'success' => false,
-                    'message' => 'messages.user_not_found',
-                    'error_type' => 'user_not_found'
-                ];
-            }
-            
-            try {
-                $this->passwordResetService->sendResetLink($credentials['email'], 'factory');
-                
+            $status = Password::broker('factory_users')->sendResetLink([
+                'email' => $credentials['email']
+            ]);
+
+            if ($status === Password::RESET_LINK_SENT) {
                 return [
                     'success' => true,
                     'message' => 'messages.password_reset_link_sent',
-                    'data' => ['email' => $user->email]
+                    'data' => ['email' => $credentials['email']]
                 ];
-            } catch (Exception $e) {
+            } else {
                 return [
                     'success' => false,
                     'message' => 'messages.password_reset_link_failed',
                     'error_type' => 'email_send_failed',
-                    'data' => ['email' => $user->email]
+                    'data' => ['email' => $credentials['email']]
                 ];
             }
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             return [
                 'success' => false,
                 'message' => 'messages.password_reset_request_failed',
@@ -487,23 +415,37 @@ public function login(string $username, string $password): array
         }
     }
     
-    /**
-     * Reset factory user password.
-     */
     public function resetPassword(array $data): array
     {
         try {
-            $result = $this->passwordResetService->resetPassword($data, 'factory');
-            
-            $isSuccessMessage = str_contains($result['message'] ?? '', 'تم إعادة تعيين') || 
-                               str_contains($result['message'] ?? '', 'reset successfully');
-            
-            return [
-                'success' => $isSuccessMessage,
-                'message' => $result['message'] ?? ($isSuccessMessage ? 'messages.password_reset_success' : 'messages.password_reset_failed'),
-                'error_type' => $isSuccessMessage ? null : 'password_reset_failed'
-            ];
-        } catch (Exception $e) {
+            $status = Password::broker('factory_users')->reset(
+                [
+                    'email' => $data['email'],
+                    'password' => $data['password'],
+                    'token' => $data['token'],
+                ],
+                function ($user, $password) {
+                    $user->forceFill([
+                        'password' => Hash::make($password)
+                    ])->setRememberToken(\Illuminate\Support\Str::random(60));
+                    $user->save();
+                    event(new \Illuminate\Auth\Events\PasswordReset($user));
+                }
+            );
+
+            if ($status === Password::PASSWORD_RESET) {
+                return [
+                    'success' => true,
+                    'message' => 'messages.password_reset_success',
+                ];
+            } else {
+                return [
+                    'success' => false,
+                    'message' => 'messages.password_reset_failed',
+                    'error_type' => 'password_reset_failed',
+                ];
+            }
+        } catch (\Exception $e) {
             return [
                 'success' => false,
                 'message' => 'messages.password_reset_failed',
@@ -512,10 +454,7 @@ public function login(string $username, string $password): array
             ];
         }
     }
-    
-    /**
-     * Change user password.
-     */
+
     public function changePassword(FactoryUser $user, array $data): array
     {
         try {
@@ -544,9 +483,6 @@ public function login(string $username, string $password): array
         }
     }
     
-    /**
-     * Update user profile.
-     */
     public function updateProfile(FactoryUser $user, array $validatedData): array
     {
         try {
@@ -559,7 +495,7 @@ public function login(string $username, string $password): array
             $factoryData = null;
             if ($user->is_admin && $user->factory) {
                 $factoryData = array_intersect_key($validatedData, array_flip([
-                    'factory_name', 'address'
+                    'factory_name', 'address','factory_image'
                 ]));
             }
             
@@ -567,6 +503,10 @@ public function login(string $username, string $password): array
             
             if (!empty($userData)) {
                 $user->update($userData);
+            }
+
+            if (isset($factoryData['factory_image'])) {
+                $factoryData['factory_image'] = $factoryData['factory_image']->store('factory_images','public');
             }
             
             if (!empty($factoryData) && $user->is_admin && $user->factory) {
@@ -604,9 +544,6 @@ public function login(string $username, string $password): array
         }
     }
     
-    /**
-     * Delete user account.
-     */
     public function deleteAccount(FactoryUser $user): array
     {
         try {
@@ -1138,14 +1075,17 @@ public function login(string $username, string $password): array
         if (!$user->factory) {
             throw new ModelNotFoundException(__('messages.no_factory_associated'));
         }
-        
-        $factory = $user->load(['factory' => fn($q) => $q->withCount([
-            'shipments as shipments_count', 
-            'shipmentRequests as shipment_requests_count'
-        ]),'employees' ,'addresses.city', 'commercialRecords']);
-    
-        return $factory;
-
+        $factory = $user->factory->load(['addresses.city', 'employees']);
+        $userIds = $factory->employees->pluck('id')->push($factory->user_id);
+        $commercialRecords = FactoryFile::whereIn('factory_user_id', $userIds)
+            ->where('file_type', FileType::Commercial_Register->value)
+            ->orderBy('created_at', 'desc')
+            ->get();
+        $user->setRelation('factory', $factory);
+        $user->setRelation('addresses', $factory->addresses);
+        $user->setRelation('employees', $factory->employees);
+        $user->setRelation('commercialRecords', $commercialRecords);
+        return new \App\Http\Resources\Factory\FactoryProfileResource($user);
     }
 
     public function getFactoryStatistics(FactoryUser $user): array
@@ -1318,10 +1258,8 @@ public function login(string $username, string $password): array
         
         return [
             'user' => new FactoryUserResource($user),
-            'factory' => $factory ? new FactoryResource($factory) : null,
-            'addresses' => $addresses ? FactoryAddressResource::collection($addresses) : null,
+            'account_status' => $accountStatusInfo,
             'accessToken' => $token,
-            'account_status' => $accountStatusInfo
         ];
     }
 
