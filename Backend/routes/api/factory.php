@@ -10,6 +10,7 @@ use App\Http\Controllers\Factory\FactoryOfferController;
 use App\Http\Controllers\CityController;
 use App\Http\Controllers\Factory\ClarificationReplyController;
 use App\Http\Controllers\Factory\CompanyController;
+use App\Http\Controllers\Factory\DashboardController;
 use App\Http\Controllers\Factory\ShipmentController;
 use App\Http\Controllers\Factory\TripController;
 use App\Http\Controllers\ShippingCompany\AuthController;
@@ -37,6 +38,7 @@ Route::prefix('factory')->group(function () {
 
 Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () {
     Route::post('/logout', [FactoryAuthController::class, 'logout']);
+    Route::get('dashboard' , [DashboardController::class , 'index']);
     
     Route::get('/profile', [FactoryAuthController::class, 'getProfile']);
     Route::post('/profile', [FactoryAuthController::class, 'updateProfile']);

@@ -4,6 +4,7 @@ namespace App\Http\Resources\ShippingCompany;
 
 use App\Enums\RequestStatus;
 use App\Enums\ShipmentStatus;
+use App\Http\Resources\Admin\CityResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -46,5 +47,34 @@ class ShipmentResource extends JsonResource
     
         return is_null($this->delivered_at) && now()->timezone('UTC')->greaterThan($expectedDelivery->timezone('UTC'));
     }
+    public function toDashboardArray(): array
+    {
+        $shipmentRequest = $this->shipmentRequest;
+
+        $fromCity = $shipmentRequest?->factoryAddress?->city;
+        $toCity = $shipmentRequest?->receiverCity;
+
+        $totalAmount = $this->total_price ?? 0;
+        $commission = $this->commission_percentage ?? 0;
+        $totalAfterCommission = $totalAmount - ($totalAmount * $commission / 100);
+
+        return [
+            'id' => $this->id,
+            'status' => ucfirst($this->shipment_status->value ?? 'Unknown'),
+            'paymentStatus' => ucfirst($this->payment_status ?? 'Unpaid'),
+            'createdAt' => optional($this->created_at)->format('Y-m-d'),
+            'estimatedDelivery' => optional($this->delivered_at)->format('Y-m-d'),
+            'instantDelivery' => (bool)($shipmentRequest?->is_express),
+            'shipmentType' => $shipmentRequest?->shipping_type,
+            'fromCity' => CityResource::make($fromCity),
+            'toCity' => CityResource::make($toCity),
+            'totalAmount' => (float)$totalAmount,
+            'commission' => (float)$commission,
+            'totalAfterCommission' => round($totalAfterCommission, 2),
+            'weight' => (float)$this->total_weight,
+            'volume' => (float)$this->total_volume,
+        ];
+    }
+
 
 }

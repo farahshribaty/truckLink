@@ -5,6 +5,7 @@ namespace App\Http\Resources\Admin;
 use App\Enums\AccountStatus;
 use App\Http\Resources\ShippingCompany\BranchResource;
 use App\Http\Resources\ShippingCompany\FileResource;
+use App\Http\Resources\ShippingCompany\MaterialResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\DB;
@@ -60,5 +61,19 @@ class CompanyResource extends JsonResource
                 default => 'messages.company_commercial_record_under_review',
             }
         );
+    }
+
+    public function toDashboardArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->company_name,
+            'email' => $this->user->email,
+            'rating' => $this->shipmentRatings()->count(),
+            'logo' => $this->company_image, 
+            'registeredDate' => optional($this->created_at)->format('Y-m-d H:m:s'),
+            'totalOrders' => $this->shipments()->count(),
+            'supportedTypes' => MaterialResource::collection($this->whenLoaded('materials')), 
+        ];
     }
 }
