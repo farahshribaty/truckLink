@@ -36,12 +36,13 @@
               this.$i18n.locale = locale;
             }
             document.documentElement.lang = locale;
+            document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
             localStorage.setItem('userLanguage', locale);
+            window.location.reload();
           }
         } catch (e) {
           console.warn('Failed to change language:', e);
           localStorage.setItem('userLanguage', locale);
-          // Reload the page as a fallback
           window.location.reload();
         }
       },

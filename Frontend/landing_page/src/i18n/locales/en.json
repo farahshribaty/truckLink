@@ -13,6 +13,8 @@
       "subtitle": "An integrated solution that facilitates the process of transporting goods from factories to their final destination in a safe and efficient manner, with complete tracking of shipments and competitive offers from shipping companies.",
       "createAccount": "Create Account",
       "learnMore": "Learn More",
+      "joinFactory": "Join or Register as Factory",
+      "joinShipping": "Join or Register as Shipping Company",
       "stats": {
         "factories": "Factories",
         "shippingCompanies": "Shipping Companies",
@@ -109,7 +111,11 @@
       "title": "Download TruckLink App",
       "subtitle": "Get our mobile app for convenient tracking and management on the go",
       "android": "Download for Android",
-      "ios": "Download for iOS"
+      "ios": "Download for iOS",
+      "joinFactory": "Join or Register as Factory",
+      "joinShipping": "Join or Register as Shipping Company",
+      "joinTitle": "Join TruckLink Now",
+      "joinSubtitle": "Choose your account type and start your journey with us!"
     },
     "footer": {
       "about": "We are a leading platform connecting factories with shipping companies to facilitate the transportation of goods more effectively and reliably.",

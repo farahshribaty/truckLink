@@ -15,8 +15,6 @@
           </ul>
         </nav>
         <div class="auth-buttons">
-          <button class="btn btn-outline">{{ $t('header.login') }}</button>
-          <button class="btn btn-primary">{{ $t('header.register') }}</button>
         </div>
         <div class="mobile-menu-toggle" @click="toggleMobileMenu">
           <i class="fas fa-bars"></i>
@@ -30,8 +28,6 @@
           <li><a href="#faq" class="mobile-nav-link" @click="closeMobileMenu">{{ $t('header.faq') }}</a></li>
           <li><a href="#contact" class="mobile-nav-link" @click="closeMobileMenu">{{ $t('header.contact') }}</a></li>
           <li class="mobile-buttons">
-            <button class="btn btn-outline">{{ $t('header.login') }}</button>
-            <button class="btn btn-primary">{{ $t('header.register') }}</button>
           </li>
         </ul>
       </div>
