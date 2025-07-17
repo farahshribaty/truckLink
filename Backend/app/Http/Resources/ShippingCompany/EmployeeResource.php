@@ -13,6 +13,7 @@ class EmployeeResource extends JsonResource
             'id' => $this->id,
             'first_name' => $this->first_name,
             'last_name' =>$this->last_name,
+            'username' =>$this->user_name,
             'email' => $this->email,
             'phone' => $this->phone,
             'manager_id' => $this->manager_id,
