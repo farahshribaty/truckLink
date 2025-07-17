@@ -31,13 +31,13 @@ class DashboardService
         $employees = ShippingCompanyUser::where('manager_id' , $company_id)->count();
         $complaints = 10; 
 
-        $totalFactoryPaymentsPaid = round((float)Invoice::where('status', InvoiceStatus::Paid)->sum('amount'), 2);
-        $totalFactoryPaymentsUnpaid = round((float)Invoice::where('status', InvoiceStatus::Unpaid)->sum('amount'), 2);
+        $totalFactoryPaymentsPaid = (float)Invoice::where('status', InvoiceStatus::Paid)->sum('amount');
+        $totalFactoryPaymentsUnpaid = (float)Invoice::where('status', InvoiceStatus::Unpaid)->sum('amount');
         $totalEarnings = round(($totalFactoryPaymentsPaid + $totalFactoryPaymentsUnpaid) , 2);
 
-        $totalAdminPaymentsPaid = round((float)Invoice::where('commission_status', InvoiceStatus::Paid)->sum('commission_value') , 2);
-        $totalAdminPaymentsUnpaid = round((float)Invoice::where('commission_status', InvoiceStatus::Unpaid)->sum('commission_value') , 2);
-        $totalPayments =  (float) number_format($totalAdminPaymentsPaid + $totalAdminPaymentsUnpaid, 2, '.', '');
+        $totalAdminPaymentsPaid = (float)Invoice::where('commission_status', InvoiceStatus::Paid)->sum('commission_value');
+        $totalAdminPaymentsUnpaid = (float)Invoice::where('commission_status', InvoiceStatus::Unpaid)->sum('commission_value');
+        $totalPayments = $totalAdminPaymentsPaid + $totalAdminPaymentsUnpaid;
 
         $dashboardTopFactoriesCities = $this->getTopCities('factories');
         $dashboardTopReceiversCities = $this->getTopCities('receivers');
