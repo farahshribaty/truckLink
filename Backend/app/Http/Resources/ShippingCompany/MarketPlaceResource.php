@@ -16,7 +16,7 @@ class MarketPlaceResource extends JsonResource
             'id' => $this->id,
             'factoryName' => optional($this->factory)->factory_name,
             'factoryImage' => optional($this->factory)->factory_image, 
-            'createdAt' => $this->created_at?->format('Y-m-d H:i'),
+            'createdAt' => $this->created_at?->format('Y-m-d H:i:s'),
             'fromCity' => CityResource::make($this->factoryAddress->city),
             'toCity' => CityResource::make($this->receiverCity),
             'shippingType' => ShippingType::getLabel($this->shipping_type) ?? 'Unknown',
