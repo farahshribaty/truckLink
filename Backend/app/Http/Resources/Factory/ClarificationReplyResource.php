@@ -13,7 +13,7 @@ class ClarificationReplyResource extends JsonResource
             'id' => $this->id,
             'factory_id' => $this->factory_id,
             'shipment_request_id' => $this->shipment_request_id,
-            'reply' => $this->reply,
+            'text' => $this->reply,
             'image' => $this->image,
             'replied_at' => $this->replied_at?->diffForHumans(),
             'sender' => [

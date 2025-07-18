@@ -12,7 +12,7 @@ class ClarificationResource extends JsonResource
             'id' => $this->id,
             'shipment_request_id' => $this->shipment_request_id,
             'shipping_company_id' => $this->shipping_company_id,
-            'comment' => $this->comment,
+            'text' => $this->comment,
             'image' => $this->image,
             'created_at' => $this->created_at->diffForHumans(),
             'sender' => [

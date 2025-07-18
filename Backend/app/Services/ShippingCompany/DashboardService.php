@@ -5,74 +5,83 @@ namespace App\Services\ShippingCompany;
 use App\Enums\AccountStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\ShipmentStatus;
-use App\Http\Resources\Admin\CityResource;
 use App\Models\Factory;
 use App\Models\Driver;
-use App\Models\Invoice;
 use App\Models\Trip;
+use App\Models\Truck;
+use App\Models\Invoice;
 use App\Models\Shipment;
 use App\Models\ShipmentRequest;
 use App\Models\ShippingCompanyUser;
-use App\Models\Truck;
+use App\Http\Resources\Admin\CityResource;
 
 class DashboardService
 {
     public function getDashboardData()
     {
-        $totalRequests = ShipmentRequest::count();
-        $ordersCompleted = Shipment::where('shipment_status', ShipmentStatus::DELIVERED)->count();
-        $ordersNotCompleted = Shipment::where('shipment_status','!=', ShipmentStatus::DELIVERED)->count();
+        $company_id = auth('shipping')->user()->shippingCompany->id;
+        $totalRequests = ShipmentRequest::where('shipping_company_id' , $company_id)->count();
+        $ordersCompleted = Shipment::where('shipping_company_id' , $company_id)->where('shipment_status', ShipmentStatus::DELIVERED)->count();
+        $ordersNotCompleted = Shipment::where('shipping_company_id' , $company_id)->where('shipment_status','!=', ShipmentStatus::DELIVERED)->count();
 
         $factories = Factory::count();
-        $drivers = Driver::count();
-        $trucks = Truck::count();
-
-        $company_id = auth('shipping')->user()->id;
+        $drivers = Driver::where('shipping_company_id' , $company_id)->count();
+        $trucks = Truck::where('shipping_company_id', $company_id)->count();
         $employees = ShippingCompanyUser::where('manager_id' , $company_id)->count();
         $complaints = 10; 
 
-        $totalFactoryPaymentsPaid = (float)Invoice::where('status', InvoiceStatus::Paid)->sum('amount');
-        $totalFactoryPaymentsUnpaid = (float)Invoice::where('status', InvoiceStatus::Unpaid)->sum('amount');
+        $totalFactoryPaymentsPaid = (float)Invoice::whereHas('shipment', function($q) use($company_id) {
+            $q->where('shipping_company_id', $company_id);
+        })->where('status', InvoiceStatus::Paid)->sum('amount');
+
+        $totalFactoryPaymentsUnpaid = (float)Invoice::whereHas('shipment', function($q) use($company_id) {
+            $q->where('shipping_company_id', $company_id);
+        })->where('status', InvoiceStatus::Unpaid)->sum('amount');
+
         $totalEarnings = round(($totalFactoryPaymentsPaid + $totalFactoryPaymentsUnpaid) , 2);
+        $totalAdminPaymentsPaid = (float)Invoice::whereHas('shipment', function($q) use($company_id) {
+            $q->where('shipping_company_id', $company_id);
+        })->where('commission_status', InvoiceStatus::Paid)->sum('commission_value');
 
-        $totalAdminPaymentsPaid = (float)Invoice::where('commission_status', InvoiceStatus::Paid)->sum('commission_value');
-        $totalAdminPaymentsUnpaid = (float)Invoice::where('commission_status', InvoiceStatus::Unpaid)->sum('commission_value');
+        $totalAdminPaymentsUnpaid = (float)Invoice::whereHas('shipment', function($q) use($company_id) {
+            $q->where('shipping_company_id', $company_id);
+        })->where('commission_status', InvoiceStatus::Unpaid)->sum('commission_value');
+
         $totalPayments = $totalAdminPaymentsPaid + $totalAdminPaymentsUnpaid;
-
         $dashboardTopFactoriesCities = $this->getTopCities('factories');
         $dashboardTopReceiversCities = $this->getTopCities('receivers');
 
-        $marketplaceRequests = ShipmentRequest::latest()->take(5)->get();
-        $recentTrips = Trip::latest()->take(3)->get();
-        $driversData = Driver::where('account_status',AccountStatus::ACTIVE)->where('is_available', true)
+        $marketplaceRequests = ShipmentRequest::whereNull('shipping_company_id')->latest()->take(5)->orderBy('id' , 'desc')->get();
+        $recentTrips = Trip::where('shipping_company_id' , $company_id)->latest()->take(5)->get();
+        $driversData = Driver::where('shipping_company_id' , $company_id)->where('account_status',AccountStatus::ACTIVE)->where('is_available', true)
         ->withCount('trips')->take(5)->get();
         $factoriesData = Factory::latest()->take(5)->get();
 
         return [
             'dashboardStats' => [
-                'totalRequests' => $totalRequests,
-                'ordersCompleted' => $ordersCompleted,
-                'ordersNotCompleted' => $ordersNotCompleted,
-                'factories' => $factories,
-                'drivers' => $drivers,
-                'trucks' => $trucks,
-                'employees' => $employees,
-                'complaints' => $complaints,
+                'totalRequests'             => $totalRequests,
+                'ordersCompleted'           => $ordersCompleted,
+                'ordersNotCompleted'        => $ordersNotCompleted,
+                'factories'                 => $factories,
+                'drivers'                   => $drivers,
+                'trucks'                    => $trucks,
+                'employees'                 => $employees,
+                'complaints'                => $complaints,
             ],
             'dashboardPayments' => [
-                'totalEarnings' => $totalEarnings,
-                'totalFactoryPaymentsPaid' => $totalFactoryPaymentsPaid,
-                'totalFactoryPaymentsUnpaid' => $totalFactoryPaymentsUnpaid,
-                'totalAdminPaymentsPaid' => $totalAdminPaymentsPaid,
-                'totalAdminPaymentsUnpaid' => $totalAdminPaymentsUnpaid,
-                'totalPayments' => $totalPayments,
+                'totalEarnings'             => $totalEarnings,
+                'totalFactoryPaymentsPaid'  => $totalFactoryPaymentsPaid,
+                'totalFactoryPaymentsUnpaid'=> $totalFactoryPaymentsUnpaid,
+                'totalAdminPaymentsPaid'    => $totalAdminPaymentsPaid,
+                'totalAdminPaymentsUnpaid'  => $totalAdminPaymentsUnpaid,
+                'totalPayments'             => $totalPayments,
             ],
-            'dashboardTopFactoriesCities' => $dashboardTopFactoriesCities,
-            'dashboardTopReceiversCities' => $dashboardTopReceiversCities,
-            'marketplaceRequests' => $marketplaceRequests,
-            'recentTrips' => $recentTrips,
-            'drivers' => $driversData,
-            'factories' => $factoriesData,
+            'dashboardTopFactoriesCities'   => $dashboardTopFactoriesCities,
+            'dashboardTopReceiversCities'   => $dashboardTopReceiversCities,
+            'marketplaceRequests'           => $marketplaceRequests,
+            'recentTrips'                   => $recentTrips,
+            'drivers'                       => $driversData,
+            'factories'                     => $factoriesData,
         ];
     }
 
