@@ -6,6 +6,7 @@ use App\Enums\AccountStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Driver extends Model
@@ -33,9 +34,9 @@ class Driver extends Model
         return $this->BelongsTo(ShippingCompany::class , 'shipping_company_id');
     }
 
-    public function trips() : BelongsTo 
+    public function trips(): HasMany
     {
-        return $this->BelongsTo(Trip::class , 'id');
+        return $this->hasMany(Trip::class, 'driver_id');
     }
 
     protected static function booted()
