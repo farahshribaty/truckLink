@@ -45,7 +45,8 @@ class TripService
             $data['start_city_id'] = $checkpoints->first();
             $data['end_city_id'] = $checkpoints->last();
             $data['shipping_company_id'] = $company->id;
-            
+            $data['status'] = TripStatus::PENDING->value;
+
             $trip = Trip::create($data);
             Truck::where('id' , $data['truck_id'])->update(['is_available' => false]);
             Driver::where('id' , $data['driver_id'])->update(['is_available' => false]);
@@ -140,6 +141,8 @@ class TripService
 
             if ($newStatus === TripStatus::FINISHED) {
                 $trip->end_time = now();
+                $trip->driver()->update(['is_available' => true]);
+                $trip->truck()->update(['is_available' => true]);
             }
 
             $trip->save();

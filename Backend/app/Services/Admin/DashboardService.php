@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Services\Admin;
+
+use App\Enums\InvoiceStatus;
+use App\Enums\ShipmentStatus;
+use App\Http\Resources\Admin\CityResource;
+use App\Http\Resources\Admin\CompanyResource;
+use App\Models\Branch;
+use App\Models\City;
+use App\Models\Driver;
+use App\Models\Factory;
+use App\Models\FactoryAddress;
+use App\Models\Invoice;
+use App\Models\Shipment;
+use App\Models\ShipmentRequest;
+use App\Models\ShippingCompany;
+use App\Models\Trip;
+use Carbon\Carbon;
+
+class DashboardService
+{
+    public function getDashboardData()
+    {
+        $totalRequests = ShipmentRequest::count();
+        $ordersCompleted = Shipment::where('shipment_status' , ShipmentStatus::DELIVERED)->count();
+        $ordersNotCompleted = Shipment::where('shipment_status' ,'!=',ShipmentStatus::DELIVERED)->count();
+        $factories = Factory::count();
+        $drivers = Driver::count();
+        $companies = ShippingCompany::count();
+        $trips = Trip::count();
+        $complaints = 10;
+
+        $marketplaceRequests = ShipmentRequest::whereNull('accepted_offer_id')->whereNull('shipping_company_id')->latest()->orderBy('id' , 'desc')->take(5)->get();
+        $recentTrips = Trip::latest()->orderBy('id' , 'desc')->take(5)->get();
+        $dashboardEarnings = collect(range(1, 12))->map(function ($month) {
+            $total = Invoice::where('status' , InvoiceStatus::Paid->value)->whereMonth('issue_date', $month)
+                ->whereYear('issue_date', now()->year) ->sum('commission_value');
+        
+            return [
+                'month' => Carbon::create()->month($month)->format('M'), 
+                'earnings' => round($total, 2),
+            ];
+        });
+            
+        $dashboardTopCompanies = ShippingCompany::with(['user','materials','shipments.ratings','shipments.invoice'])
+        ->withCount('shipments')->get()->map(function ($company) {
+            $allRatings = $company->shipments->flatMap->ratings;
+            $avgRating = $allRatings->avg('rating') ?? 0;
+            $revenue = $company->shipments->flatMap->invoices->sum('commission_value');
+    
+            $company->average_rating = $avgRating;
+            $company->total_revenue = $revenue;
+    
+            return new CompanyResource($company);
+        })
+        ->sortByDesc(fn($r) => [$r->resource->average_rating, $r->resource->shipments_count])->take(5)
+        ->map(fn($company) => $company->toDashboardCard())->values();
+
+        $dashboardTopFactories = Factory::withCount(['shipmentRequests as requestsCount',
+            'shipmentRequests as ordersCount' => function ($q) {
+                $q->whereHas('shipment');
+            },])->orderByDesc('ordersCount')->orderByDesc('requestsCount')->take(5)->get();
+
+        $totalBranches = Branch::count();
+        $dashboardCompaniesCities = City::withCount('branches')->get()->filter(fn($city) => $city->branches_count > 0)
+        ->map(function ($city) use ($totalBranches) {
+            return [
+                'city' => CityResource::make($city),
+                'branch_count' => $city->branches_count,
+                'value' => $totalBranches? round(($city->branches_count / $totalBranches) * 100, 2): 0,
+            ];
+        });
+
+        $totalAdresses = FactoryAddress::count();
+        $dashboardFactoriesCities = City::withCount('addresses')->get()->filter(fn($city) => $city->addresses_count > 0)
+        ->map(function ($city) use ($totalAdresses) {
+            return [
+                'city' => CityResource::make($city),
+                'address_count' => $city->addresses_count,
+                'value' => $totalAdresses? round(($city->addresses_count / $totalAdresses) * 100, 2): 0,
+            ];
+        })->values();   
+        
+        $dashboardComplaintsStats = collect([
+            ['month' => 'Jan', 'solved' => 12, 'pending' => 8],
+            ['month' => 'Feb', 'solved' => 15, 'pending' => 6],
+            ['month' => 'Mar', 'solved' => 18, 'pending' => 9],
+            ['month' => 'Apr', 'solved' => 22, 'pending' => 7],
+            ['month' => 'May', 'solved' => 19, 'pending' => 11],
+            ['month' => 'Jun', 'solved' => 25, 'pending' => 5],
+            ['month' => 'Jul', 'solved' => 28, 'pending' => 8],
+            ['month' => 'Aug', 'solved' => 24, 'pending' => 12],
+            ['month' => 'Sep', 'solved' => 31, 'pending' => 6],
+            ['month' => 'Oct', 'solved' => 35, 'pending' => 4],
+            ['month' => 'Nov', 'solved' => 29, 'pending' => 9],
+            ['month' => 'Dec', 'solved' => 42, 'pending' => 3],
+        ]);
+        
+        return [
+            'dashboardStats' => [
+                'totalRequests'             => $totalRequests,
+                'ordersCompleted'           => $ordersCompleted,
+                'ordersNotCompleted'        => $ordersNotCompleted,
+                'factories'                 => $factories,
+                'drivers'                   => $drivers,
+                'companies'                 => $companies,
+                'trips'                     => $trips,
+                'complaints'                => $complaints,
+            ],
+            'dashboardEarnings'             => $dashboardEarnings,
+            'dashboardCompaniesCities'      => $dashboardCompaniesCities,
+            'dashboardFactoriesCities'      => $dashboardFactoriesCities,
+            'dashboardComplaintsStats'      => $dashboardComplaintsStats,
+            'marketplaceRequests'           => $marketplaceRequests,
+            'recentTrips'                   => $recentTrips,
+            'dashboardTopCompanies'         => $dashboardTopCompanies,
+            'dashboardTopFactories'         => $dashboardTopFactories,
+        ];
+    }
+    
+}

@@ -76,4 +76,19 @@ class CompanyResource extends JsonResource
             'supportedTypes' => MaterialResource::collection($this->whenLoaded('materials')), 
         ];
     }
+
+    public function toDashboardCard(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->company_name,
+            'email' => $this->user->email,
+            'rating' => round($this->average_rating ?? $this->averageRating(), 1),
+            'logo' => $this->company_image, 
+            'registeredDate' => optional($this->created_at)->format('Y-m-d H:m:s'),
+            'totalOrders' => $this->shipments()->count(),
+            'totalRevenue' => $this->total_revenue ?? 0,
+            'supportedTypes' => MaterialResource::collection($this->whenLoaded('materials')), 
+        ];
+    }
 }
