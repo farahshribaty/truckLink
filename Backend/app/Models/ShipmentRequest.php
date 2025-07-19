@@ -49,7 +49,7 @@ class ShipmentRequest extends Model
     ];
     protected $appends = [
         'customs_document_url',
-        'shipping_type_text',
+        // 'shipping_type_text',
         'status_text'
     ];
 

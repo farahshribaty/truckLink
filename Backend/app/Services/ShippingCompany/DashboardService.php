@@ -51,7 +51,7 @@ class DashboardService
         $dashboardTopFactoriesCities = $this->getTopCities('factories');
         $dashboardTopReceiversCities = $this->getTopCities('receivers');
 
-        $marketplaceRequests = ShipmentRequest::whereNull('shipping_company_id')->latest()->take(5)->orderBy('id' , 'desc')->get();
+        $marketplaceRequests = ShipmentRequest::whereNull('accepted_offer_id')->whereNull('shipping_company_id')->latest()->take(5)->orderBy('id' , 'desc')->get();
         $recentTrips = Trip::where('shipping_company_id' , $company_id)->latest()->take(5)->get();
         $driversData = Driver::where('shipping_company_id' , $company_id)->where('account_status',AccountStatus::ACTIVE)->where('is_available', true)
         ->withCount('trips')->take(5)->get();

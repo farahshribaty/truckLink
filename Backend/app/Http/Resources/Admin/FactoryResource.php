@@ -76,6 +76,8 @@ class FactoryResource extends JsonResource
             'logo'         => $this->factory_image,
             'created_at'   => $this->created_at?->format('Y-m-d H:m:s'), 
             'phone'        => $this->user->phone,
+            'requestsCount'=> $this->requestsCount,
+            'ordersCount'  => $this->ordersCount
         ];
     }
 }
