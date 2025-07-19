@@ -54,7 +54,7 @@ class AuthController extends Controller
     {
         $user = ShippingCompanyUser::with([
             'shippingCompany' => function ($q) {
-                $q->with(['branches.city','materials'])->withCount(['shipments as orders_number','offers as offers_number']);
+                $q->with(['branches.city','materials','files'])->withCount(['shipments as orders_number','offers as offers_number']);
             }])->find(auth('shipping')->id());
         return ResponseHelper::success(data: new UserResource($user));
     }

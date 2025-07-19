@@ -44,4 +44,16 @@ class PublicFactoryResource extends JsonResource
     {
         return data_get($this->additional, 'withDetails', false);
     }
+
+    public function toDashboardArray()
+    {
+        return [
+            'id'           => $this->id,
+            'factory_name' => $this->factory_name,
+            'email'        => $this->user->email,
+            'logo'         => $this->factory_image,
+            'created_at'   => $this->created_at?->format('Y-m-d H:m:s'), 
+            'phone'        => $this->user->phone,
+        ];
+    }
 }

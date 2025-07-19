@@ -327,8 +327,7 @@ class ShipmentRequestService
     
     public function getMarketplace(FactoryMarketplaceFilter $filter)
     {
-            $query = ShipmentRequest::whereNull('accepted_offer_id')
-                ->whereNull('shipping_company_id')
+            $query = ShipmentRequest::whereNull('accepted_offer_id')->whereNull('shipping_company_id')
                 ->with('factory', 'factoryAddress.city', 'receiverCity' , 'shipment');
             return $filter->apply($query)->paginate($filter->perPage());
     }
