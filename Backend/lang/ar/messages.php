@@ -657,4 +657,7 @@ return [
     'shipment_request_cannot_be_cancelled' => 'لا يمكن إلغاء طلب الشحن. الطلب إما تم قبوله أو له عروض مقبولة',
     'shipment_request_already_cancelled' => 'طلب الشحن ملغي بالفعل',
     'shipment_request_already_accepted' => 'طلب الشحن تم قبوله بالفعل ولا يمكن إلغاؤه',
+    'settings_fetched' => 'تم جلب الإعدادات بنجاح',
+    'settings_updated' => 'تم تحديث الإعداد بنجاح',
+    'settings_not_found' => 'الإعداد غير موجود',
 ];

@@ -637,4 +637,8 @@ return [
    'shipment_request_cannot_be_cancelled' => 'Cannot cancel shipment request. Request is either accepted or has accepted offers',
    'shipment_request_already_cancelled' => 'Shipment request is already cancelled',
    'shipment_request_already_accepted' => 'Shipment request is already accepted and cannot be cancelled',
+  // Settings
+  'settings_fetched' => 'Settings fetched successfully',
+  'settings_updated' => 'Setting updated successfully',
+  'settings_not_found' => 'Setting not found',
 ];

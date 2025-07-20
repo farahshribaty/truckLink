@@ -26,6 +26,7 @@ class DatabaseSeeder extends Seeder
             DriverSeeder::class,
             TruckSeeder::class,
             TripSeeder::class,
+            SettingsSeeder::class,
         ]);
     }
 }
