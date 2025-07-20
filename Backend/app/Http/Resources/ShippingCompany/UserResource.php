@@ -3,6 +3,7 @@
 namespace App\Http\Resources\ShippingCompany;
 
 use App\Enums\AccountStatus;
+use App\Enums\RequestStatus;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class UserResource extends JsonResource
@@ -32,6 +33,8 @@ class UserResource extends JsonResource
             match (true) {
                 $isVerified => 'messages.company_account_verified',
                 $this->shippingCompany?->files->isEmpty() => 'messages.company_upload_commercial_record_required',
+                $this->shippingCompany?->files && $this->shippingCompany?->verificationRequest?->status === RequestStatus::Rejected->value 
+                => 'messages.company_verificationRequest_rejected',
                 default => 'messages.company_commercial_record_under_review',
             }
         );

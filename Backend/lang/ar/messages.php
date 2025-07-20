@@ -398,6 +398,7 @@ return [
     'token_invalid' => 'رمز إعادة التعيين غير صالح',
     'token_expired' => 'رمز إعادة التعيين منتهي الصلاحية',
     'token_invalid_or_expired' => 'رمز إعادة التعيين غير صالح أو منتهي الصلاحية',
+    'factory_verificationRequest_rejected' => ' تم رفض طلب التحقق , يرجى اعادة رفع السجل التجاري لتفعيل حسابك',
 
     //company managment
     'not_processed' => 'لم تتم المعالجة بعد',
@@ -407,6 +408,7 @@ return [
     'company_account_verified' => 'تم تفعيل حسابك بنجاح',
     'company_upload_commercial_record_required' => 'يرجى رفع السجل التجاري لتفعيل حسابك',
     'company_commercial_record_under_review' => 'تم رفع السجل التجاري وحسابك قيد المراجعة من قبل الإدارة',
+    'company_verificationRequest_rejected' => ' تم رفض طلب التحقق , يرجى اعادة رفع السجل التجاري لتفعيل حسابك',
 
 
     // Transferred Materials
@@ -435,6 +437,7 @@ return [
     'status_in_progress' => 'قيد التنفيذ',
     'status_completed' => 'مكتمل',
     'status_answered' => 'تمت الإجابة',
+    'status_rejected' => 'مرفوض',
 
 
     // Shipment Messages

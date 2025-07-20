@@ -106,7 +106,7 @@ class ShippingOfferService
         $branchCityIds = Branch::where('shipping_company_id', $company->id)->pluck('city_id')->toArray();
         $companyMaterialIds = $company->materials()->pluck('transferred_materials.id')->toArray();
 
-        $query = ShipmentRequest::query()->whereNull('shipping_company_id')
+        $query = ShipmentRequest::query()->whereNull('shipping_company_id')->whereNull('accepted_offer_id')
             ->with('currentCompanyOffer', 'receiverCity', 'factoryAddress.city', 'items')->withCount('offers');
             
         $query = $filter->apply($query, $companyMaterialIds, $branchCityIds);
