@@ -174,68 +174,42 @@ class FactoryAuthService
 
     public function uploadCommercialRecord(int $userId, UploadedFile $file): array
     {
+        DB::beginTransaction();
+        $documentService = app(FactoryDocumentService::class);
+
+        if (!$documentService->isAllowedFileType($file)) {
+            DB::rollBack();
+            return [
+                'success' => false,
+                'message' => 'messages.document_invalid_type',
+                'error_type' => 'document_invalid_type'
+            ];
+        }
+
+        $user = FactoryUser::find($userId);
+        if (!$user) {
+            DB::rollBack();
+            return [
+                'success' => false,
+                'message' => 'messages.user_not_found',
+                'error_type' => 'user_not_found'
+            ];
+        }
+
         try {
-            DB::beginTransaction();
-            
-            $documentService = app(FactoryDocumentService::class);
-            
-            if (!$documentService->isAllowedFileType($file)) {
-                DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => 'messages.document_invalid_type',
-                    'error_type' => 'document_invalid_type'
-                ];
-            }
-            
-            $user = FactoryUser::find($userId);
-            if (!$user) {
-                DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => 'messages.user_not_found',
-                    'error_type' => 'user_not_found'
-                ];
-            }
-            
-            $isUpdate = $this->hasExistingCommercialRecord($userId);
-            
-            $uploadResult = $documentService->uploadDocument(
+            $fileRecord = $documentService->uploadDocument(
                 $userId,
                 FileType::Commercial_Register->value,
                 $file
             );
-            
-            $resultData = json_decode($uploadResult->getContent(), true);
-            if (!($resultData['success'] ?? false)) {
-                DB::rollBack();
-                return [
-                    'success' => false,
-                    'message' => $resultData['message'] ?? 'messages.upload_failed',
-                    'error_type' => 'upload_failed'
-                ];
-            }
-            
-            if ($user->factory) {
-                $this->processCommercialRecordUpload($user, $isUpdate);
-                $verificationRequest = $this->createVerificationRequest($user->factory->id, $isUpdate);
-            }
-            $user->update(['account_status' => AccountStatus::ACTIVE->value]);
-            
-            DB::commit();
-            
+        } catch (\DomainException $e) {
+            DB::rollBack();
             return [
-                'success' => true,
-                'message' => $isUpdate ? 'messages.commercial_record_updated' : 'messages.commercial_record_uploaded',
-                'data' => [
-                    'document' => $resultData['data']['document'] ?? null,
-                    'account_status' => $this->getAccountStatusInfo($user),
-                    'factory_status' => $this->getFactoryStatusInfo($user),
-                    'verification_request' => $verificationRequest ?? null,
-                    'is_update' => $isUpdate
-                ]
+                'success' => false,
+                'message' => $e->getMessage(),
+                'error_type' => 'commercial_record_already_exists'
             ];
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             DB::rollBack();
             return [
                 'success' => false,
@@ -244,6 +218,26 @@ class FactoryAuthService
                 'error' => $e->getMessage()
             ];
         }
+
+        if ($user->factory) {
+            $this->processCommercialRecordUpload($user, false);
+            $verificationRequest = $this->createVerificationRequest($user->factory->id, false);
+        }
+        $user->update(['account_status' => AccountStatus::ACTIVE->value]);
+
+        DB::commit();
+
+        return [
+            'success' => true,
+            'message' => 'messages.commercial_record_uploaded',
+            'data' => [
+                'document' => $fileRecord,
+                'account_status' => $this->getAccountStatusInfo($user),
+                'factory_status' => $this->getFactoryStatusInfo($user),
+                'verification_request' => $verificationRequest ?? null,
+                'is_update' => false
+            ]
+        ];
     }
     
     public function submitVerificationRequest(FactoryUser $user): array

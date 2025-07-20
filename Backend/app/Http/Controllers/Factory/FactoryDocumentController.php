@@ -37,45 +37,21 @@ class FactoryDocumentController extends Controller
      */
     public function uploadDocument(Request $request): JsonResponse
     {
-        try {
-            // Validate request using FileType enum values
-            $request->validate([
-                'file' => 'required|file|max:10240', // 10MB max
-                'file_type' => [
-                    'required',
-                    'integer',
-                    'in:' . implode(',', array_map(fn($type) => $type->value, FileType::cases()))
-                ],
-            ]);
-            
-            $user = Auth::guard('factory')->user();
-            
-            // Check file content security
-            if (!$this->documentService->isAllowedFileType($request->file('file'))) {
-                return ResponseHelper::error(
-                    'messages.document_invalid_type',
-                    null,
-                    ['error_type' => 'document_invalid_type']
-                );
-            }
-            
-            // Pass to service for handling
-            return $this->documentService->uploadDocument(
-                $user->id,
-                (int)$request->input('file_type'),
-                $request->file('file')
-            );
-        } catch (Exception $e) {
-            Log::error("Error in uploadDocument controller: " . $e->getMessage(), [
-                'trace' => $e->getTraceAsString()
-            ]);
-            
-            return ResponseHelper::error(
-                'messages.document_upload_failed',
-                null,
-                ['error_type' => 'document_upload_failed', 'error' => $e->getMessage()]
-            );
-        }
+        $request->validate([
+            'file' => 'required|file|max:10240',
+            'file_type' => [
+                'required',
+                'integer',
+                'in:' . implode(',', array_map(fn($type) => $type->value, FileType::cases()))
+            ],
+        ]);
+        $user = Auth::guard('factory')->user();
+        $fileRecord = $this->documentService->uploadFile(
+            $request->file('file'),
+            (int)$request->input('file_type'),
+            $user->id
+        );
+        return ResponseHelper::success('messages.document_uploaded', $fileRecord);
     }
     
     /**
@@ -228,65 +204,8 @@ class FactoryDocumentController extends Controller
      */
     public function downloadDocument(int $fileId)
     {
-        try {
-            // Check authorization
-            $file = FactoryFile::findOrFail($fileId);
-            
-            // Simple authorization check
-            $user = Auth::guard('factory')->user();
-            if (!$this->canAccessFile($user, $file)) {
-                return ResponseHelper::error(
-                    'messages.document_access_denied', 
-                    null, 
-                    ['error_type' => 'document_access_denied'], 
-                    403
-                );
-            }
-            
-            // Log the download
-            Log::info("Document download requested: {$fileId} by user {$user->id}");
-            
-            $result = $this->documentService->getDocumentForDownload($fileId);
-            
-            // If success is false, return error response
-            if (!$result['success']) {
-                return ResponseHelper::error(
-                    $result['message'],
-                    null,
-                    ['error_type' => $result['error_type'] ?? 'document_download_failed', 'error' => $result['error'] ?? null]
-                );
-            }
-            
-            // If we got here, we have a valid file to download
-            $filePath = $result['file_path'];
-            $filename = $result['filename'];
-            $contentType = $result['content_type'];
-            
-            // Return file download response with proper headers
-            return response()->download(
-                $filePath,
-                $filename,
-                [
-                    'Content-Type' => $contentType,
-                    'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-                    'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
-                    'Pragma' => 'no-cache',
-                    'Expires' => '0'
-                ]
-            );
-        } catch (Exception $e) {
-            Log::error("Error downloading document: " . $e->getMessage(), [
-                'user_id' => Auth::guard('factory')->id(),
-                'file_id' => $fileId,
-                'trace' => $e->getTraceAsString()
-            ]);
-            
-            return ResponseHelper::error(
-                'messages.document_download_failed',
-                null,
-                ['error_type' => 'document_download_failed', 'error' => $e->getMessage()]
-            );
-        }
+        $result = $this->documentService->getDocumentForDownload($fileId);
+        return $this->documentService->handleDocumentDownloadResponse($result);
     }
     
     /**
@@ -357,38 +276,8 @@ class FactoryDocumentController extends Controller
      */
     public function viewDocument(int $fileId)
     {
-        try {
-            // Check authorization
-            $file = FactoryFile::findOrFail($fileId);
-            $user = \Auth::guard('factory')->user();
-            if (!$this->canAccessFile($user, $file)) {
-                return ResponseHelper::error('messages.document_access_denied', null, ['error_type' => 'document_access_denied'], 403);
-            }
-            \Log::info("Document view requested: {$fileId} by user {$user->id}");
-            // استخدم منطق فك التشفير الجديد
-            $result = $this->documentService->getDocumentForView($fileId);
-            if (!$result['success']) {
-                return ResponseHelper::error($result['message'], null, [
-                    'error_type' => $result['error_type'] ?? 'document_view_failed',
-                    'error' => $result['error'] ?? null
-                ]);
-            }
-            $filePath = $result['file_path'];
-            $contentType = $result['content_type'];
-            return response()->file(
-                $filePath,
-                [
-                    'Content-Type' => $contentType,
-                    'Content-Disposition' => 'inline',
-                    'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
-                    'Pragma' => 'no-cache',
-                    'Expires' => '0',
-                    'X-Content-Type-Options' => 'nosniff'
-                ]
-            );
-        } catch (Exception $e) {
-            return \App\Helpers\ResponseHelper::error('messages.document_view_failed', null, ['error_type' => 'document_view_failed', 'error' => $e->getMessage()]);
-        }
+        $result = $this->documentService->getDocumentForView($fileId);
+        return $this->documentService->handleDocumentViewResponse($result);
     }
     
     /**

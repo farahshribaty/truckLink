@@ -405,6 +405,7 @@ return [
   'factory_name_required' => 'Factory name is required.',
   'commercial_record_mimes' => 'Commercial record must be a JPG, JPEG, PNG, or PDF file.',
   'commercial_record_max' => 'Commercial record must not exceed 5MB.',
+  'commercial_record_already_exists' => 'You already have a commercial record. You cannot upload another one.',
 
 
   // Factory Verification/Status

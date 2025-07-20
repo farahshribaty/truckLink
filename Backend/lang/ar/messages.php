@@ -657,4 +657,5 @@ return [
     'settings_fetched' => 'تم جلب الإعدادات بنجاح',
     'settings_updated' => 'تم تحديث الإعداد بنجاح',
     'settings_not_found' => 'الإعداد غير موجود',
+    'commercial_record_already_exists' => 'لديك سجل تجاري بالفعل ولا يمكنك رفع سجل آخر.',
 ];

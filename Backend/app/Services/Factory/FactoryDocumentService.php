@@ -103,155 +103,32 @@ class FactoryDocumentService
      * @param \Illuminate\Http\UploadedFile $file
      * @return JsonResponse
      */
-    public function uploadDocument(int $factoryUserId, $fileType, $file): JsonResponse
+    public function uploadDocument(int $factoryUserId, $fileType, $file)
     {
-        try {
-            // Validate file
-            if (!$file->isValid()) {
-                return ResponseHelper::error(
-                    'messages.document_invalid',
-                    null,
-                    ['error_type' => 'document_invalid']
-                );
-            }
-            
-            // Check if the file type is a Commercial Register
-            $isCommercialRegister = false;
-            
-            if (is_numeric($fileType)) {
-                try {
-                    $fileTypeEnum = FileType::from((int)$fileType);
-                    $isCommercialRegister = $fileTypeEnum === FileType::Commercial_Register;
-                } catch (\ValueError $e) {
-                    // If invalid enum value, don't treat as Commercial Register
-                }
-            } elseif ($fileType === 'commercial_record') {
-                $isCommercialRegister = true;
-                // Convert to enum value
-                $fileType = FileType::Commercial_Register->value;
-            }
-            
-            // For Commercial Register documents, check if one already exists and update it
-            if ($isCommercialRegister) {
-                $existingFile = FactoryFile::commercialRegister()->forUser($factoryUserId)->first();
-                
-                if ($existingFile) {
-                    return $this->updateExistingDocument($existingFile, $file);
-                }
-            }
-            
-            // Create a unique path based on the file type
-            $extension = $file->getClientOriginalExtension();
-            $folderName = $this->getFolderNameFromFileType($fileType);
-            $path = 'factory_files/' . $factoryUserId . '/' . $folderName;
-            $disk = $isCommercialRegister ? 'public' : 'local';
-
-            // استخدم التشفير مثل شركة الشحن
-            $fullPath = \App\Traits\HasFiles::storeEncryptedFile($file, $path, $disk);
-
-            if (!$fullPath) {
-                return ResponseHelper::error(
-                    'messages.document_storage_failed',
-                    null,
-                    ['error_type' => 'document_storage_failed']
-                );
-            }
-            
-            // Create record in database
-            $fileRecord = FactoryFile::create([
-                'factory_user_id' => $factoryUserId,
-                'file_type' => $fileType,
-                'file_path' => $fullPath,
-                'uploaded_at' => now(),
-            ]);
-            
-            $fileTypeLabel = $fileRecord->file_type_label;
-            \Log::info("Document uploaded successfully. ID: {$fileRecord->id}, Path: {$fullPath}, Type: {$fileTypeLabel}");
-            
-            return ResponseHelper::success(
-                'messages.document_uploaded',
-                $fileRecord
-            );
-        } catch (Exception $e) {
-            \Log::error("Error uploading document: " . $e->getMessage());
-            
-            return ResponseHelper::error(
-                'messages.document_upload_failed',
-                null,
-                ['error_type' => 'document_upload_failed', 'error' => $e->getMessage()]
-            );
+        if (!$file->isValid()) {
+            throw new Exception(__('messages.document_invalid'));
         }
-    }
-    
-    /**
-     * Update an existing document with a new file.
-     *
-     * @param FactoryFile $existingFile
-     * @param \Illuminate\Http\UploadedFile $newFile
-     * @return JsonResponse
-     */
-    private function updateExistingDocument(FactoryFile $existingFile, $newFile): JsonResponse
-    {
-        try {
-            // Get the old file path to delete later
-            $oldFilePath = $existingFile->file_path;
-            $oldDisk = $this->determineDiskForFile($existingFile);
-            
-            // Create a sanitized file name with randomness for security
-            $extension = $newFile->getClientOriginalExtension();
-            $safeFilename = time() . '_' . Str::random(10) . '.' . $extension;
-            
-            // Create a unique path based on the file type
-            $folderName = $this->getFolderNameFromFileType($existingFile->file_type);
-            $path = 'factory_files/' . $existingFile->factory_user_id . '/' . $folderName;
-            
-            // Store the new file on the public disk for commercial registers
-            $disk = $existingFile->isCommercialRegister() ? 'public' : 'local';
-            $newFilePath = $newFile->storeAs($path, $safeFilename, $disk);
-            
-            if (!$newFilePath) {
-                return ResponseHelper::error(
-                    'messages.document_storage_failed',
-                    null,
-                    ['error_type' => 'document_storage_failed']
-                );
+
+        if ($fileType == FileType::Commercial_Register->value) {
+            $exists = FactoryFile::where('factory_user_id', $factoryUserId)
+                ->where('file_type', $fileType)
+                ->exists();
+            if ($exists) {
+                throw new \DomainException(__('messages.commercial_record_already_exists'));
             }
-            
-            // Update the record with the new file path
-            $existingFile->file_path = $newFilePath;
-            $existingFile->uploaded_at = now();
-            $existingFile->save();
-            
-            // Try to delete the old file after successful update
-            if (Storage::disk($oldDisk)->exists($oldFilePath)) {
-                Storage::disk($oldDisk)->delete($oldFilePath);
-            } else {
-                // Try alternative disks
-                if ($oldDisk === 'public' && Storage::exists($oldFilePath)) {
-                    Storage::delete($oldFilePath);
-                } elseif ($oldDisk === 'local' && Storage::disk('public')->exists($oldFilePath)) {
-                    Storage::disk('public')->delete($oldFilePath);
-                }
-            }
-            
-            // Log successful update
-            $fileTypeLabel = $existingFile->file_type_label;
-            Log::info("{$fileTypeLabel} updated successfully. ID: {$existingFile->id}, New Path: {$newFilePath}");
-            
-            $updateMessage = $existingFile->isCommercialRegister() ? 
-                'messages.commercial_register_updated' : 
-                'messages.document_updated';
-                
-            return ResponseHelper::success($updateMessage, $existingFile);
-        } catch (Exception $e) {
-            Log::error("Error updating document: " . $e->getMessage());
-            
-            return ResponseHelper::error(
-                'messages.document_update_failed',
-                null,
-                ['error_type' => 'document_update_failed', 'error' => $e->getMessage()]
-            );
         }
+
+        $path = \App\Traits\HasFiles::storeEncryptedFile($file, 'factory_files');
+        if (!Storage::exists($path) && !Storage::disk('public')->exists($path)) {
+            throw new Exception(__('messages.document_storage_failed'));
+        }
+        $fileRecord = FactoryFile::create([
+            'factory_user_id' => $factoryUserId,
+            'file_type' => $fileType,
+            'file_path' => $path,
+            'uploaded_at' => now(),
+        ]);
+        return $fileRecord;
     }
     
     /**
@@ -697,8 +574,6 @@ class FactoryDocumentService
                 ['error_type' => $result['error_type'] ?? 'document_download_failed', 'error' => $result['error'] ?? null]
             );
         }
-        
-        // Return file download response with proper headers
         return response()->download(
             $result['file_path'],
             $result['filename'],
@@ -712,36 +587,29 @@ class FactoryDocumentService
         );
     }
 
-    /**
-     * Get a factory document for view (decrypt before viewing).
-     *
-     * @param int $fileId
-     * @return array
-     */
-    public function getDocumentForView(int $fileId): array
+    public function uploadFile($file, $fileType, int $factoryUserId)
     {
-        try {
-            $file = FactoryFile::findOrFail($fileId);
-            $disk = $this->determineDiskForFile($file);
-            $extension = pathinfo($file->file_path, PATHINFO_EXTENSION);
-            $contentType = $this->getContentTypeByExtension($extension);
-            // فك التشفير
-            $decrypted = \App\Traits\HasFiles::decryptFile($file->file_path, $disk);
-            $tmpPath = sys_get_temp_dir() . '/factory_file_' . $file->id . '_' . uniqid() . '.' . $extension;
-            file_put_contents($tmpPath, $decrypted);
-            return [
-                'success' => true,
-                'file_path' => $tmpPath,
-                'content_type' => $contentType,
-            ];
-        } catch (Exception $e) {
-            \Log::error("Error viewing document: " . $e->getMessage());
-            return [
-                'success' => false,
-                'message' => 'messages.document_view_failed',
-                'error_type' => 'document_view_failed',
-                'error' => $e->getMessage()
-            ];
-        }
+        $path = \App\Traits\HasFiles::storeEncryptedFile($file, 'factory_files');
+        return FactoryFile::create([
+            'factory_user_id' => $factoryUserId,
+            'file_type' => $fileType,
+            'file_path' => $path,
+            'uploaded_at' => now(),
+        ]);
+    }
+
+    public function getDocumentForView($fileId)
+    {
+        $file = FactoryFile::findOrFail($fileId);
+        $extension = pathinfo($file->file_path, PATHINFO_EXTENSION);
+        $mime = $this->getContentTypeByExtension($extension);
+        $decrypted = \App\Traits\HasFiles::decryptFile($file->file_path);
+        $tmpPath = sys_get_temp_dir() . '/factory_file_' . $file->id . '_' . uniqid() . '.' . $extension;
+        file_put_contents($tmpPath, $decrypted);
+        return [
+            'success' => true,
+            'file_path' => $tmpPath,
+            'content_type' => $mime,
+        ];
     }
 }
