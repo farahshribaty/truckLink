@@ -228,6 +228,7 @@ return [
     'request_not_found' => 'طلب التحقق غير موجود',
     'verification_accept_failed' => 'فشل في قبول طلب التحقق',
     'invalid_verification_status' => 'هذا الطلب تم قبوله او رفضه مسبقا',
+    'verification_reject_failed' =>  'فشل في رفض طلب التحقق',
     
     // Users/Employees
     'user_blocked_success' => 'تم حظر المستخدم بنجاح',

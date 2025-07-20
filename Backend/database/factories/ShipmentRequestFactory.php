@@ -16,7 +16,7 @@ class ShipmentRequestFactory extends Factory
     {
         return [
             'factory_id' => \App\Models\Factory::inRandomOrder()->value('id'),
-            'shipping_company_id' => $this->faker->boolean(70) 
+            'shipping_company_id' => $this->faker->boolean(40) 
                 ? \App\Models\ShippingCompany::inRandomOrder()->value('id') 
                 : null,
             'factory_address_id' => \App\Models\FactoryAddress::inRandomOrder()->value('id'),

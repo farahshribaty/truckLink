@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\CompanyManagementController;
 use App\Http\Controllers\Admin\ShipmentRequestController;
 use App\Http\Controllers\TransferredMaterialController;
 use App\Http\Controllers\Admin\AdminCityController;
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ShippingOfferController;
 use App\Http\Controllers\Admin\TripController;
 use App\Http\Controllers\Admin\ShipmentController;
@@ -104,6 +105,8 @@ Route::prefix('/admin')->middleware(['smart.auth:api'])->group(function () {
     Route::match(['put', 'patch'], '/cities/{id}', [AdminCityController::class, 'update']);
     Route::delete('/cities/{id}', [AdminCityController::class, 'destroy']);
     Route::get('/all-cities', [AdminCityController::class, 'allCities']);
+    Route::get('dashboard' , [DashboardController::class , 'index']);
+
 });
 
 Route::prefix('admin/offers')->middleware(['smart.auth:api'])->group(function () {

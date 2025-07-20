@@ -233,6 +233,8 @@ return [
   'request_not_found' => 'This verification request is not found',
   'verification_accept_failed' => 'Failed to accept verification request',
   'invalid_verification_status' => 'This request is either accepted or rejected before',
+  'verification_reject_failed' =>  'Failed to reject verification request',
+
   // Users/Employees
   'user_blocked_success' => 'User blocked successfully',
   'user_block_failed' => 'Failed to block user',

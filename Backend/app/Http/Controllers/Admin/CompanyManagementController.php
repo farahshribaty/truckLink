@@ -67,7 +67,7 @@ class CompanyManagementController extends Controller
             $this->service->rejectVerificationRequest($requestId, $notes);
             return ResponseHelper::success('messages.verification_rejected');
         } catch (\Throwable $e) {
-            return ResponseHelper::error('messages.verification_accept_failed', errors: $e->getMessage());
+            return ResponseHelper::error('messages.verification_reject_failed', errors: $e->getMessage());
         }
     }
 

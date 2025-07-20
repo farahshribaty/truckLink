@@ -27,4 +27,9 @@ class City extends Model
     {
         return $this->hasMany(FactoryAddress::class, 'city_id');
     }
+
+    public function branches()
+    {
+        return $this->hasMany(Branch::class);
+    }
 }
