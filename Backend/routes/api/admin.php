@@ -128,3 +128,9 @@ Route::prefix('admin/shipments')->middleware(['smart.auth:api'])->group(function
     Route::get('/{id}/average-rating', [ShipmentController::class, 'averageRating']);
     Route::get('/company/{companyId}/ratings', [ShipmentController::class, 'companyShipmentsRatings']);
 });
+
+Route::prefix('admin/settings')->middleware(['smart.auth:api'])->group(function () {
+    Route::get('/', [\App\Http\Controllers\Admin\SettingController::class, 'index']);
+    Route::get('/{key}', [\App\Http\Controllers\Admin\SettingController::class, 'show']);
+    Route::patch('/{key}', [\App\Http\Controllers\Admin\SettingController::class, 'update']);
+});
