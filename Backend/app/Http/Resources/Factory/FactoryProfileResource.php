@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Factory;
 
 use App\Enums\AccountStatus;
+use App\Enums\RequestStatus;
 use App\Http\Resources\Admin\FactoryResource;
 use App\Models\FactoryUser;
 use Illuminate\Http\Request;
@@ -47,6 +48,8 @@ class FactoryProfileResource extends JsonResource
         return __(
             match (true) {
                 $isActivated && $isVerified => 'messages.factory_and_account_verified',
+                $this->factory?->files && $this->factory->latestVerificationRequest?->status === RequestStatus::Rejected->value 
+                => 'messages.factory_verificationRequest_rejected',
                 blank($commercialRecords) || $commercialRecords->isEmpty() => 'messages.upload_commercial_record_required',
                 default => 'messages.commercial_record_under_review',
             }
