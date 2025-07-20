@@ -31,7 +31,7 @@ class DashboardService
         $trips = Trip::count();
         $complaints = 10;
 
-        $marketplaceRequests = ShipmentRequest::whereNull('accepted_offer_id')->whereNull('shipping_company_id')->latest()->orderBy('id' , 'desc')->take(5)->get();
+        $marketplaceRequests = ShipmentRequest::whereNull('accepted_offer_id')->whereNull('shipping_company_id')->latest()->orderBy('id' , 'desc')->take(7)->get();
         $recentTrips = Trip::latest()->orderBy('id' , 'desc')->take(5)->get();
         $dashboardEarnings = collect(range(1, 12))->map(function ($month) {
             $total = Invoice::where('status' , InvoiceStatus::Paid->value)->whereMonth('issue_date', $month)

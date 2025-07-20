@@ -25,9 +25,11 @@ class MarketPlaceFilterRequest extends FormRequest
             'has_offer' => ['sometimes', 'boolean'],
             'created_from' => ['sometimes', 'date'],
             'created_to' => ['sometimes', 'date', 'after_or_equal:created_from'],
+            'from_city_id' => ['sometimes', 'integer', 'exists:cities,id'],
+            'to_city_id' => ['sometimes', 'integer', 'exists:cities,id'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
-            'sort_by' => ['sometimes', 'string', 'in:created_at,status'],
-            'sort_direction' => ['sometimes', 'in:asc,desc'],
+            'sort' => ['sometimes', 'string', 'in:created_at,status'],
+            'order' => ['sometimes', 'in:asc,desc'],
         ];
     }
 

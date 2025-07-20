@@ -4,6 +4,7 @@ namespace App\Services\Factory;
 
 use App\Enums\FileType;
 use App\Enums\ShipmentRequestEnum;
+use App\Events\MarketPlaceEvent;
 use App\Models\ShipmentRequest;
 use App\Models\ShipmentRequestItem;
 use App\Models\FactoryUser;
@@ -70,7 +71,7 @@ class ShipmentRequestService
                 'receiverCity',
                 'customsDocument'
             ]);
-            
+            event(new MarketPlaceEvent($shipmentRequest));
             return [
                 'success' => true,
                 'message' => 'messages.shipment_request_created',
