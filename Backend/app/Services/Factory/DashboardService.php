@@ -35,7 +35,7 @@ class DashboardService
         $paymentsUnpaid = (float) Invoice::where('factory_id', $factory->id)->where('status', InvoiceStatus::Unpaid->value)->sum('amount');
         $complaints = 0; 
 
-        $marketplaceRequests = ShipmentRequest::whereNull('accepted_offer_id')->whereNull('shipping_company_id')->latest()->take(5)->orderBy('id' , 'desc')->get();
+        $marketplaceRequests = ShipmentRequest::whereNull('accepted_offer_id')->whereNull('shipping_company_id')->latest()->take(7)->orderBy('id' , 'desc')->get();
         $recentOrders = Shipment::with(['shipmentRequest.factoryAddress.city', 'shipmentRequest.receiverCity'
         ])->whereHas('shipmentRequest', function ($q) use ($factory) {
             $q->where('factory_id', $factory->id);
