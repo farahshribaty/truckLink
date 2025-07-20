@@ -42,8 +42,8 @@ class ShipmentRequestFilter
             ]);
         }
 
-        if($this->request->filled('sort_by')){
-                $query->orderBy($this->request->input('sort_by') , $this->request->input('sort_direction'));
+        if($this->request->filled('sort')){
+                $query->orderBy($this->request->input('sort') , $this->request->input('order'));
         }
 
 

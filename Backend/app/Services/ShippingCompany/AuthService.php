@@ -64,7 +64,9 @@ class AuthService{
 
         $tokenResult = $user->createToken('shipping');
         $accessToken = $tokenResult->accessToken;
-        $user->load('shippingCompany');
+        $user->load(['shippingCompany.verificationRequest','shippingCompany.files' => function($q) {
+            $q->orderByDesc('uploaded_at')->limit(2);
+        }]);
         return [
             'user'        => UserResource::make($user),
             'accessToken' => $accessToken,
@@ -121,7 +123,7 @@ class AuthService{
         try {
             $existingRequest = VerificationRequest::where('company_id', $company->id)->latest()->first();
 
-            if ($existingRequest && !in_array($existingRequest->status, ['rejected'])) {
+            if ($existingRequest && !in_array($existingRequest->status, [RequestStatus::Rejected->value])) {
                 throw new DomainException(__('messages.verification_failed'));
             }
 
