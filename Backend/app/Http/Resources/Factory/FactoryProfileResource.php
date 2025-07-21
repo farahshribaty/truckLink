@@ -44,12 +44,12 @@ class FactoryProfileResource extends JsonResource
 
         $isActivated = $factory?->active_status ?? false;
         $isVerified = $this->account_status === AccountStatus::VERIFIED->value;
+        $isRejected = $factory?->latestVerificationRequest?->status === RequestStatus::Rejected->value;
 
         return __(
             match (true) {
                 $isActivated && $isVerified => 'messages.factory_and_account_verified',
-                $this->factory?->files && $this->factory->latestVerificationRequest?->status === RequestStatus::Rejected->value 
-                => 'messages.factory_verificationRequest_rejected',
+                $isRejected => 'messages.factory_verificationRequest_rejected',
                 blank($commercialRecords) || $commercialRecords->isEmpty() => 'messages.upload_commercial_record_required',
                 default => 'messages.commercial_record_under_review',
             }

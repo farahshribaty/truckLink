@@ -35,7 +35,6 @@ class CompanyResource extends JsonResource
             $this->getVerificationMessage()
             ),
         ];
-        // إضافة is_rejected بدون حذف أي شيء
         $isRejected = false;
         if (isset($this->id)) {
             $rejection = DB::table('shipping_company_rejections')
