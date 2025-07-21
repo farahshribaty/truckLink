@@ -4,6 +4,7 @@ namespace api;
 
 use App\Events\TestReverbEvent;
 use App\Http\Controllers\Factory\FactoryDocumentController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ShippingCompany\AuthController;
 use App\Http\Controllers\ShippingCompany\BranchesController;
 use App\Http\Controllers\ShippingCompany\ClarificationController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\ShippingCompany\TripController;
 use App\Http\Controllers\ShippingCompany\TruckController;
 use App\Http\Controllers\TransferredMaterialController;
 use App\Http\Controllers\WhatsappController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +34,8 @@ Route::prefix('shipping-company')->group(function () {
     Route::middleware(['auth:shipping','smart.auth:shipping'])->group(function () { 
         Route::post('logout', [AuthController::class, 'logout']);
         Route::get('profile', [AuthController::class, 'profile']);
+        Route::post('device-token', [AuthController::class, 'saveToken']);
+        Route::post('/test-notification', [NotificationController::class, 'sendTest']);
         Route::post('change-availability/{status}', [AuthController::class, 'changeAvailability']);
         Route::post('makeVerifyRequest', [AuthController::class, 'makeVerifyRequest']);
         Route::post('updateProfile', [AuthController::class, 'updateProfile']);
