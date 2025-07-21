@@ -55,6 +55,11 @@ class User extends Authenticatable
         'last_login_at' => 'datetime',
     ];
 
+    public function deviceTokens()
+    {
+        return $this->morphMany(DeviceToken::class, 'owner');
+    }
+
     /**
      * Scope a query to only include super admins.
      */

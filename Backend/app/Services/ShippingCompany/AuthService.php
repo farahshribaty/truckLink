@@ -6,6 +6,7 @@ use App\Enums\AccountStatus;
 use App\Enums\FileType;
 use App\Enums\RequestStatus;
 use App\Http\Resources\ShippingCompany\UserResource;
+use App\Models\deviceToken;
 use App\Models\ShippingCompany;
 use Illuminate\Support\Str;
 use App\Models\ShippingCompanyUser;
@@ -14,6 +15,7 @@ use DomainException;
 use Exception;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -195,5 +197,16 @@ class AuthService{
         // this to return the true vlaue of the available in the enum
         $status = ($status == 0 ? $status = 7 : $status = 6); 
         return strtoupper(AccountStatus::getLabel((int) $status));
+    }
+
+    public function save(ShippingCompanyUser $user, string $token, string $platform , string $device_id): DeviceToken
+    {
+        return $user->deviceTokens()->updateOrCreate(['device_id' => $device_id], 
+            [
+                'token' => $token,
+                'platform' => $platform,
+                'device_id' => $device_id
+            ]
+        );
     }
 }

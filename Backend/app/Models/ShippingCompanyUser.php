@@ -40,6 +40,11 @@ class ShippingCompanyUser extends Authenticatable
         'manager_id'
     ];
 
+    public function deviceTokens()
+    {
+        return $this->morphMany(DeviceToken::class, 'owner');
+    }
+
     /**
      * The attributes that should be hidden for serialization.
      *
