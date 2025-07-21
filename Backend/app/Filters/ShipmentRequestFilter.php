@@ -42,8 +42,20 @@ class ShipmentRequestFilter
             ]);
         }
 
-        if($this->request->filled('sort_by')){
-                $query->orderBy($this->request->input('sort_by') , $this->request->input('sort_direction'));
+        if ($this->request->filled('from_city_id')) {
+            $query->whereHas('factoryAddress.city', function ($q) {
+                $q->where('id', $this->request->input('from_city_id'));
+            });
+        }
+        
+        if ($this->request->filled('to_city_id')) {
+            $query->whereHas('receiverCity', function ($q) {
+                $q->where('id', $this->request->input('to_city_id'));
+            });
+        }
+
+        if($this->request->filled('sort')){
+                $query->orderBy($this->request->input('sort') , $this->request->input('order'));
         }
 
 

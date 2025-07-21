@@ -5,6 +5,8 @@ namespace App\Services\ShippingCompany;
 use App\Enums\AccountStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\ShipmentStatus;
+use App\Filters\ShipmentRequestFilter;
+use App\Http\Requests\ShippingCompany\MarketPlaceFilterRequest;
 use App\Models\Factory;
 use App\Models\Driver;
 use App\Models\Trip;
@@ -14,12 +16,16 @@ use App\Models\Shipment;
 use App\Models\ShipmentRequest;
 use App\Models\ShippingCompanyUser;
 use App\Http\Resources\Admin\CityResource;
+use App\Models\Branch;
+use App\Models\ShippingCompany;
 
 class DashboardService
 {
     public function getDashboardData()
     {
         $company_id = auth('shipping')->user()->shippingCompany->id;
+        $company = auth('shipping')->user()->shippingCompany;
+
         $totalRequests = ShipmentRequest::where('shipping_company_id' , $company_id)->count();
         $ordersCompleted = Shipment::where('shipping_company_id' , $company_id)->where('shipment_status', ShipmentStatus::DELIVERED)->count();
         $ordersNotCompleted = Shipment::where('shipping_company_id' , $company_id)->where('shipment_status','!=', ShipmentStatus::DELIVERED)->count();
@@ -51,7 +57,9 @@ class DashboardService
         $dashboardTopFactoriesCities = $this->getTopCities('factories');
         $dashboardTopReceiversCities = $this->getTopCities('receivers');
 
-        $marketplaceRequests = ShipmentRequest::whereNull('accepted_offer_id')->whereNull('shipping_company_id')->latest()->take(5)->orderBy('id' , 'desc')->get();
+        $filter = new ShipmentRequestFilter(new MarketPlaceFilterRequest(request()->all())); 
+        $marketplaceRequests = $this->marketPlaceDashboard($company, $filter);
+
         $recentTrips = Trip::where('shipping_company_id' , $company_id)->latest()->take(5)->get();
         $driversData = Driver::where('shipping_company_id' , $company_id)->where('account_status',AccountStatus::ACTIVE)->where('is_available', true)
         ->withCount('trips')->take(5)->get();
@@ -118,5 +126,21 @@ class DashboardService
                 ])->sortByDesc('totalOrders')->values()->take(5);
         }
         return collect();
+    }
+
+    public function marketPlaceDashboard(ShippingCompany $company, ShipmentRequestFilter $filter)
+    {
+        $branchCityIds = Branch::where('shipping_company_id', $company->id)->pluck('city_id')->toArray();
+        $companyMaterialIds = $company->materials()->pluck('transferred_materials.id')->toArray();
+
+        $query = ShipmentRequest::query()
+            ->whereNull('shipping_company_id')
+            ->whereNull('accepted_offer_id')
+            ->with('currentCompanyOffer', 'receiverCity', 'factoryAddress.city', 'items')
+            ->withCount('offers');
+
+        $query = $filter->apply($query, $companyMaterialIds, $branchCityIds);
+
+        return $query->latest()->take(7)->get();
     }
 }

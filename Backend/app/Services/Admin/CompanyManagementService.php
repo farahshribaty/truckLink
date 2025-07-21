@@ -74,7 +74,7 @@ class CompanyManagementService
         DB::beginTransaction();
 
         try {
-            $request = VerificationRequest::where('company_id' , $companyId)->with('shippingCompany.user')->first();
+            $request = VerificationRequest::where('company_id' , $companyId)->with('shippingCompany.user')->latest()->first();
             if(!$request)
             {
                 throw new ModelNotFoundException(__('messages.request_not_found'));
@@ -107,7 +107,7 @@ class CompanyManagementService
     {
         DB::beginTransaction();
         try {
-            $request = VerificationRequest::where('company_id' , $companyId)->with('shippingCompany.user')->first();
+            $request = VerificationRequest::where('company_id' , $companyId)->with('shippingCompany.user')->latest()->first();
 
             if(!$request || !$request->shippingCompany)
             {

@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Admin;
 
 use App\Enums\AccountStatus;
+use App\Enums\RequestStatus;
 use App\Http\Resources\ShippingCompany\ShipmentRequestResource;
 use App\Http\Resources\ShippingCompany\ShipmentResource;
 use Illuminate\Http\Request;
@@ -44,10 +45,7 @@ class FactoryResource extends JsonResource
         ];
         $isRejected = false;
         if (isset($this->id)) {
-            $rejection = DB::table('factory_rejections')
-                ->where('factory_id', $this->id)
-                ->orderBy('rejected_at', 'desc')
-                ->first();
+            $rejection = DB::table('factory_rejections')->where('factory_id', $this->id)->orderBy('rejected_at', 'desc')->first();
             $isRejected = $rejection ? true : false;
         }
         $data['is_rejected'] = $isRejected;
@@ -62,6 +60,8 @@ class FactoryResource extends JsonResource
             match (true) {
                 $isVerified => 'messages.factory_and_account_verified',
                 $this->user->files->isEmpty() => 'messages.upload_commercial_record_required',
+                // $this->factory?->files && $this->factory?->latestVerificationRequest?->status === RequestStatus::Rejected->value 
+                // => 'messages.factory_verificationRequest_rejected',
                 $isActivated => 'messages.commercial_record_under_review',
                 default => __('messages.account_status_' . strtoupper(AccountStatus::getLabel($this->user->account_status))),
             }

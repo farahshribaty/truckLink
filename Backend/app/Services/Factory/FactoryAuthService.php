@@ -20,6 +20,7 @@ use App\Models\FactoryFile;
 use App\Models\FactoryUser;
 use App\Models\VerificationRequest;
 use Carbon\Carbon;
+use DomainException;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
@@ -105,7 +106,7 @@ class FactoryAuthService
             
             $tokenResult = $user->createToken('FactoryUserToken');
             $token = $tokenResult->accessToken;
-            $user->load('factory');
+            $user->load('factory.latestVerificationRequest' , 'files');
             // dd($user);
             return [$user,$token];
             // $loginData = $this->prepareLoginData($user, $token);

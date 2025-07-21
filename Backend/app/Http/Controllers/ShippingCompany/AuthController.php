@@ -4,6 +4,7 @@ namespace App\Http\Controllers\ShippingCompany;
 
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SaveDeviceTokenRequest;
 use App\Http\Requests\ShippingCompany\FileRequest;
 use App\Http\Requests\ShippingCompany\ForgetPasswordRequest;
 use App\Http\Requests\ShippingCompany\LoginRequest;
@@ -16,6 +17,7 @@ use App\Models\ShippingCompanyUser;
 use App\Services\ShippingCompany\AuthService;
 use App\Services\ShippingCompany\FileService;
 use Exception;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
 class AuthController extends Controller
@@ -54,7 +56,9 @@ class AuthController extends Controller
     {
         $user = ShippingCompanyUser::with([
             'shippingCompany' => function ($q) {
-                $q->with(['branches.city','materials','files'])->withCount(['shipments as orders_number','offers as offers_number']);
+                $q->with(['branches.city','materials','files' => function($qu){
+                    $qu->orderByDesc('uploaded_at')->limit(2);
+                }])->withCount(['shipments as orders_number','offers as offers_number']);
             }])->find(auth('shipping')->id());
         return ResponseHelper::success(data: new UserResource($user));
     }
@@ -117,6 +121,14 @@ class AuthController extends Controller
         } catch (\Exception $th) {
             return ResponseHelper::error('employee_status_update_failed', errors: $th->getMessage());
         }
+    }
+
+    public function saveToken(SaveDeviceTokenRequest $request)
+    {
+        $user = auth('shipping')->user(); 
+        $deviceToken = $this->authService->save($user,$request->token,$request->platform,$request->device_id);
+
+        return ResponseHelper::success('messages.device_token_saved' , $deviceToken);
     }
 
 }

@@ -104,9 +104,9 @@ class FactoryVerificationService
                 $admin->account_status = AccountStatus::PENDING->value;
                 $admin->save();
                 // Delete all commercial register files for this user
-                FactoryFile::where('factory_user_id', $admin->id)
-                    ->where('file_type', FileType::Commercial_Register->value)
-                    ->delete();
+                // FactoryFile::where('factory_user_id', $admin->id)
+                //     ->where('file_type', FileType::Commercial_Register->value)
+                //     ->delete();
             }
             
             DB::table('verification_requests')

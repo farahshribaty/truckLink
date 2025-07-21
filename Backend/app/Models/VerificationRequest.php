@@ -42,7 +42,7 @@ class VerificationRequest extends Model
      */
     public function factory(): BelongsTo
     {
-        return $this->belongsTo(Factory::class);
+        return $this->belongsTo(Factory::class , 'factory_id');
     }
 
     public function shippingCompany(): BelongsTo

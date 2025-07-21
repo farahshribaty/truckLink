@@ -459,6 +459,7 @@ return [
   'token_expired' => 'This password reset token has expired',
   'token_invalid_or_expired' => 'This password reset token is invalid or has expired',
   'deleted-successfully' => 'The record has been deleted successfully.',
+  'factory_verificationRequest_rejected' => 'Verification request was rejected , please reupload your commercial record to verify your account',
 
   //company managment
   'not_processed' => 'Not processed yet',
@@ -468,7 +469,7 @@ return [
   'company_account_verified' => 'Your account have been successfully verified',
   'company_upload_commercial_record_required' => 'Please upload your company commercial record to verify your account',
   'company_commercial_record_under_review' => 'Commercial record has been uploaded and your account is under review by administration',
-
+  'company_verificationRequest_rejected' => 'Verification request was rejected , please reupload your commercial record to verify your account',
 
   // Transferred Materials
   'materials_fetched' => 'Material categories fetched successfully.',
@@ -496,6 +497,7 @@ return [
   'status_in_progress' => 'In Progress',
   'status_completed' => 'Completed',
   'status_answered' => 'Answered',
+  'status_rejected' => 'Rejected',
 
 
   // Shipment Messages
