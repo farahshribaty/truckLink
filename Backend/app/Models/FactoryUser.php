@@ -74,6 +74,10 @@ class FactoryUser extends Authenticatable
         'account_status' => 'integer',
     ];
 
+    public function deviceTokens()
+    {
+        return $this->morphMany(DeviceToken::class, 'owner');
+    }
     /**
      * Get the factory this user belongs to (if they're an employee)
      */
