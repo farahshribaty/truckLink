@@ -20,7 +20,6 @@ use App\Models\FactoryFile;
 use App\Models\FactoryUser;
 use App\Models\VerificationRequest;
 use Carbon\Carbon;
-use DomainException;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
@@ -42,28 +41,18 @@ class FactoryAuthService
     {
         try {
             DB::beginTransaction();
-            
             $this->validateUniqueUserData($userData);
-            
             $userData = $this->prepareUserDataForRegistration($userData);
             $user = FactoryUser::create($userData);
-            
             $factoryData = $this->prepareFactoryData($factoryData, $user->id);
             $factory = Factory::create($factoryData);
-            
             if ($commercialRecord) {
                 $this->uploadCommercialRecord($user->id, $commercialRecord);
             }
-            
             $this->generateVerificationToken($user);
-            
-            // إنشاء token مع تسمية واضحة
             $tokenResult = $user->createToken('FactoryUserToken');
             $token = $tokenResult->accessToken;
-        
-            
             DB::commit();
-            
             return [
                 'success' => true,
                 'message' => 'messages.factory_registered_success',
@@ -80,14 +69,6 @@ class FactoryAuthService
                 'message' => 'messages.validation_failed',
                 'error_type' => 'validation_failed',
                 'errors' => $e->errors()
-            ];
-        } catch (Exception $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'messages.factory_registration_failed',
-                'error_type' => 'factory_registration_failed',
-                'error' => $e->getMessage()
             ];
         }
     }
@@ -107,10 +88,7 @@ class FactoryAuthService
             $tokenResult = $user->createToken('FactoryUserToken');
             $token = $tokenResult->accessToken;
             $user->load('factory.latestVerificationRequest' , 'files');
-            // dd($user);
             return [$user,$token];
-            // $loginData = $this->prepareLoginData($user, $token);
-            // return $loginData;
 
     }
 
@@ -197,35 +175,33 @@ class FactoryAuthService
             ];
         }
 
-        try {
-            $fileRecord = $documentService->uploadDocument(
-                $userId,
-                FileType::Commercial_Register->value,
-                $file
-            );
-        } catch (\DomainException $e) {
+        $latestRequest = VerificationRequest::where('factory_id', $user->factory->id)
+            ->orderBy('created_at', 'desc')
+            ->first();
+
+        if ($latestRequest && !in_array($latestRequest->status, [RequestStatus::Rejected->value])) {
             DB::rollBack();
             return [
                 'success' => false,
-                'message' => $e->getMessage(),
-                'error_type' => 'commercial_record_already_exists'
-            ];
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'messages.commercial_record_upload_failed',
-                'error_type' => 'system_error',
-                'error' => $e->getMessage()
+                'message' => 'messages.verification_request_already_pending',
+                'error_type' => 'verification_request_already_pending'
             ];
         }
 
-        if ($user->factory) {
-            $this->processCommercialRecordUpload($user, false);
-            $verificationRequest = $this->createVerificationRequest($user->factory->id, false);
-        }
+        $fileRecord = $documentService->uploadFile(
+            $file,
+            FileType::Commercial_Register->value,
+            $user->id
+        );
+
+        $verificationRequest = VerificationRequest::create([
+            'factory_id' => $user->factory->id,
+            'status' => RequestStatus::Pending->value,
+            'submitted_at' => now(),
+            'is_update' => false,
+        ]);
+
         $user->update(['account_status' => AccountStatus::ACTIVE->value]);
-
         DB::commit();
 
         return [
@@ -233,10 +209,9 @@ class FactoryAuthService
             'message' => 'messages.commercial_record_uploaded',
             'data' => [
                 'document' => $fileRecord,
+                'verification_request' => $verificationRequest,
                 'account_status' => $this->getAccountStatusInfo($user),
                 'factory_status' => $this->getFactoryStatusInfo($user),
-                'verification_request' => $verificationRequest ?? null,
-                'is_update' => false
             ]
         ];
     }

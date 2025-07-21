@@ -18,16 +18,8 @@ class FactoryUser extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
-    /**
-     * The table associated with the model.
-     */
     protected $table = 'factory_users';
     
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
-     */
     protected $fillable = [
         'first_name',
         'last_name',
@@ -42,31 +34,16 @@ class FactoryUser extends Authenticatable
         'factory_id'
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var array<int, string>
-     */
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
-    /**
-     * The accessors to append to the model's array form.
-     *
-     * @var array<int, string>
-     */
     protected $appends = [
         'full_name',
         'account_status_label',
     ];
 
-    /**
-     * The attributes that should be cast.
-     *
-     * @var array<string, string>
-     */
     protected $casts = [
         'password' => 'hashed',
         'is_admin' => 'boolean',
@@ -78,9 +55,6 @@ class FactoryUser extends Authenticatable
     {
         return $this->morphMany(DeviceToken::class, 'owner');
     }
-    /**
-     * Get the factory this user belongs to (if they're an employee)
-     */
     public function employeeOf(): BelongsTo    
     {
         return $this->belongsTo(Factory::class, 'factory_id');
@@ -97,47 +71,30 @@ class FactoryUser extends Authenticatable
         return $this->hasManyThrough(FactoryAddress::class,Factory::class,'id','factory_id');
     }
     
-    /**
-     * Get the factory this user owns (if they're an admin)
-     */
     public function factory(): HasOne
     {
         return $this->hasOne(Factory::class, 'user_id');
     }
 
-    /**
-     * Determine if this user is an employee of a specific factory
-     */
     public function belongsToFactory(int $factoryId): bool
     {
         return $this->factory_id === $factoryId;
     }
 
-    /**
-     * Determine if this user is associated with a factory (either as admin or employee)
-     */
     public function isAssociatedWithFactory(int $factoryId): bool
     {
-        // Check if user is an admin of this factory
         if ($this->is_admin && $this->factory && $this->factory->id === $factoryId) {
             return true;
         }
         
-        // Check if user is an employee of this factory
         return $this->factory_id === $factoryId;
     }
 
-    /**
-     * Get the files for the factory user.
-     */
     public function files(): HasMany
     {
         return $this->hasMany(FactoryFile::class, 'factory_user_id');
     }
 
-    /**
-     * Get the commercial records for the factory user.
-     */
     public function commercialRecords(): HasMany
     {
         return $this->hasMany(FactoryFile::class, 'factory_user_id')
@@ -145,9 +102,6 @@ class FactoryUser extends Authenticatable
             ->orderBy('created_at', 'desc');
     }
 
-    /**
-     * Get the verification requests for the factory.
-     */
     public function verificationRequests()
     {
         if ($this->factory) {
@@ -159,9 +113,6 @@ class FactoryUser extends Authenticatable
         return null;
     }
 
-    /**
-     * Get the latest verification request for the factory.
-     */
     public function latestVerificationRequest()
     {
         if ($this->factory) {
@@ -174,17 +125,11 @@ class FactoryUser extends Authenticatable
         return null;
     }
 
-    /**
-     * Get the user's full name.
-     */
     public function getFullNameAttribute(): string
     {
         return "{$this->first_name} {$this->last_name}";
     }
 
-    /**
-     * Get the account status label.
-     */
     public function getAccountStatusLabelAttribute(): string
     {
         if (!isset($this->account_status)) {
@@ -198,69 +143,45 @@ class FactoryUser extends Authenticatable
         }
     }
 
-    /**
-     * Check if account status is pending verification.
-     */
     public function isPendingVerification(): bool
     {
         return $this->account_status === AccountStatus::PENDING->value;
     }
 
-    /**
-     * Check if account is verified.
-     */
     public function isVerified(): bool
     {
         return $this->account_status === AccountStatus::VERIFIED->value;
     }
 
-    /**
-     * Check if account is active.
-     */
     public function isActive(): bool
     {
         return $this->account_status === AccountStatus::ACTIVE->value || 
                $this->account_status === AccountStatus::VERIFIED->value;
     }
 
-    /**
-     * Check if account is blocked.
-     */
     public function isBlocked(): bool
     {
         return $this->account_status === AccountStatus::BLOCKED->value;
     }
 
-    /**
-     * Set account status to pending.
-     */
     public function setStatusPending(): bool
     {
         $this->account_status = AccountStatus::PENDING->value;
         return $this->save();
     }
 
-    /**
-     * Set account status to active.
-     */
     public function setStatusActive(): bool
     {
         $this->account_status = AccountStatus::ACTIVE->value;
         return $this->save();
     }
 
-    /**
-     * Set account status to verified.
-     */
     public function setStatusVerified(): bool
     {
         $this->account_status = AccountStatus::VERIFIED->value;
         return $this->save();
     }
 
-    /**
-     * Set account status to blocked.
-     */
     public function setStatusBlocked(string $reason = null): bool
     {
         $this->account_status = AccountStatus::BLOCKED->value;
@@ -268,9 +189,6 @@ class FactoryUser extends Authenticatable
         return $this->save();
     }
 
-    /**
-     * Scope a query to only include active users.
-     */
     public function scopeActive($query)
     {
         return $query->whereIn('account_status', [
@@ -279,49 +197,31 @@ class FactoryUser extends Authenticatable
         ]);
     }
 
-    /**
-     * Scope a query to only include verified users.
-     */
     public function scopeVerified($query)
     {
         return $query->where('account_status', AccountStatus::VERIFIED->value);
     }
 
-    /**
-     * Scope a query to only include non-blocked users.
-     */
     public function scopeNotBlocked($query)
     {
         return $query->where('account_status', '!=', AccountStatus::BLOCKED->value);
     }
 
-    /**
-     * Scope a query to only include factory users.
-     */
     public function scopeFactoryType($query)
     {
         return $query->where('is_factory', true);
     }
     
-    /**
-     * Scope a query to only include pending verification users.
-     */
     public function scopePendingVerification($query)
     {
         return $query->where('account_status', AccountStatus::PENDING->value);
     }
 
-    /**
-     * Find user by username
-     */
     public static function findByUsername(string $username): ?self
     {
         return static::where('user_name', $username)->first();
     }
 
-    /**
-     * Customize the token model
-     */
     protected function createTokenUsingPassport(string $name, array $abilities = ['*'])
     {
         $token = $this->tokens()->create([

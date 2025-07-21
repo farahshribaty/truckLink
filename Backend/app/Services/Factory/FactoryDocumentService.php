@@ -14,11 +14,6 @@ use App\Enums\FileType;
 
 class FactoryDocumentService
 {
-    /**
-     * List of allowed file extensions and their corresponding MIME types.
-     *
-     * @var array
-     */
     protected $allowedFileTypes = [
         'pdf' => ['application/pdf'],
         'jpg' => ['image/jpeg'],
@@ -30,24 +25,14 @@ class FactoryDocumentService
         'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
     ];
 
-    /**
-     * Get a factory document for download.
-     *
-     * @param int $fileId
-     * @return array
-     */
     public function getDocumentForDownload(int $fileId): array
     {
         try {
-            // Find the file
             $file = FactoryFile::findOrFail($fileId);
             
-            // Check storage disk
             $disk = $this->determineDiskForFile($file);
             
-            // Validate that the file exists in storage
             if (!Storage::disk($disk)->exists($file->file_path)) {
-                // Try alternative paths
                 if ($disk === 'public' && Storage::exists($file->file_path)) {
                     $disk = 'local';
                 } elseif ($disk === 'local' && Storage::disk('public')->exists($file->file_path)) {
@@ -62,21 +47,16 @@ class FactoryDocumentService
                 }
             }
             
-            // Get the file path
             $filePath = Storage::disk($disk)->path($file->file_path);
             
-            // Get the original filename or create one based on file type and extension
             $originalName = basename($file->file_path);
             $extension = pathinfo($file->file_path, PATHINFO_EXTENSION);
             
-            // Generate filename based on file type label
             $fileTypeLabel = $file->file_type_label;
             $filename = Str::slug($fileTypeLabel) . '_' . $file->factory_user_id . '.' . $extension;
             
-            // Log the download attempt
             Log::info("Document download successful. File ID: {$fileId}, Path: {$file->file_path}");
             
-            // Return the file as a download response
             return [
                 'success' => true,
                 'file_path' => $filePath,
@@ -95,14 +75,6 @@ class FactoryDocumentService
         }
     }
     
-    /**
-     * Upload a factory document.
-     *
-     * @param int $factoryUserId
-     * @param int|string $fileType
-     * @param \Illuminate\Http\UploadedFile $file
-     * @return JsonResponse
-     */
     public function uploadDocument(int $factoryUserId, $fileType, $file)
     {
         if (!$file->isValid()) {
@@ -131,36 +103,24 @@ class FactoryDocumentService
         return $fileRecord;
     }
     
-    /**
-     * Delete a factory document.
-     *
-     * @param int $fileId
-     * @return JsonResponse
-     */
     public function deleteDocument(int $fileId): JsonResponse
     {
         try {
             $file = FactoryFile::findOrFail($fileId);
             
-            // Determine the disk
             $disk = $this->determineDiskForFile($file);
             
-            // Delete file from storage
             if (Storage::disk($disk)->exists($file->file_path)) {
                 Storage::disk($disk)->delete($file->file_path);
             } else if ($disk === 'public' && Storage::exists($file->file_path)) {
-                // Try the default disk if not found in public
                 Storage::delete($file->file_path);
             } else if ($disk === 'local' && Storage::disk('public')->exists($file->file_path)) {
-                // Try the public disk if not found in default
                 Storage::disk('public')->delete($file->file_path);
             }
             
-            // Before deleting, log the deletion for auditing
             $fileTypeLabel = $file->file_type_label;
             Log::info("{$fileTypeLabel} deleted: ID {$fileId}, Path: {$file->file_path}, User: {$file->factory_user_id}");
             
-            // Delete record from database
             $file->delete();
             
             return ResponseHelper::success('messages.document_deleted');
@@ -175,12 +135,6 @@ class FactoryDocumentService
         }
     }
     
-    /**
-     * Get folder name from file type.
-     *
-     * @param int|string $fileType
-     * @return string
-     */
     private function getFolderNameFromFileType($fileType): string
     {
         if (is_numeric($fileType)) {
@@ -191,7 +145,6 @@ class FactoryDocumentService
             }
         }
         
-        // Legacy string support
         if ($fileType === 'commercial_record') {
             return 'commercial-register';
         }
@@ -199,34 +152,19 @@ class FactoryDocumentService
         return strtolower(str_replace('_', '-', $fileType));
     }
     
-    /**
-     * Determine the appropriate disk for a file.
-     *
-     * @param FactoryFile $file
-     * @return string
-     */
     private function determineDiskForFile(FactoryFile $file): string
     {
-        // If path starts with 'public/', it's likely stored in the public disk
         if (str_starts_with($file->file_path, 'public/')) {
             return 'public';
         }
         
-        // Check if file is a commercial record, which uses the public disk
         if ($file->isCommercialRegister()) {
             return 'public';
         }
         
-        // Default to local disk for greater security
         return 'local';
     }
     
-    /**
-     * Get the content type based on file extension.
-     *
-     * @param string $extension
-     * @return string
-     */
     private function getContentTypeByExtension(string $extension): string
     {
         $contentTypes = [
@@ -246,30 +184,21 @@ class FactoryDocumentService
         return $contentTypes[strtolower($extension)] ?? 'application/octet-stream';
     }
     
-    /**
-     * Check if the file type is allowed by validating extension and mime type.
-     * 
-     * @param \Illuminate\Http\UploadedFile $file
-     * @return bool
-     */
     public function isAllowedFileType($file): bool
     {
         $extension = strtolower($file->getClientOriginalExtension());
         $mimeType = $file->getMimeType();
         
-        // Check if extension is in our allowed list
         if (!isset($this->allowedFileTypes[$extension])) {
             Log::warning("File upload rejected: Extension not allowed: {$extension}");
             return false;
         }
         
-        // Check if mime type matches what we expect for this extension
         if (!in_array($mimeType, $this->allowedFileTypes[$extension])) {
             Log::warning("File upload rejected: MIME type mismatch. Got {$mimeType} for {$extension}");
             return false;
         }
         
-        // For images, extra validation to prevent malicious files
         if (in_array($extension, ['jpg', 'jpeg', 'png'])) {
             $imageInfo = @getimagesize($file->getRealPath());
             if (!$imageInfo) {
@@ -278,7 +207,6 @@ class FactoryDocumentService
             }
         }
         
-        // For PDFs, check the header
         if ($extension === 'pdf') {
             $content = file_get_contents($file->getRealPath());
             if (strpos($content, '%PDF-') !== 0) {
@@ -293,13 +221,10 @@ class FactoryDocumentService
     public function getProductImageForView(int $itemId, int $userId): array
     {
         try {
-            // Find the shipment item
             $item = ShipmentRequestItem::findOrFail($itemId);
             
-            // Log the view request
             Log::info("Product image view requested: Item ID {$itemId} by user {$userId}");
             
-            // Check if item has an image
             if (empty($item->product_image)) {
                 Log::warning("Product image path is empty for item: {$itemId}");
                 return [
@@ -309,29 +234,24 @@ class FactoryDocumentService
                 ];
             }
             
-            // Try different approaches to locate the file
             $fileExists = false;
             $filePath = null;
             
-            // Check if file exists in default storage
             if (Storage::exists($item->product_image)) {
                 $filePath = Storage::path($item->product_image);
                 $fileExists = true;
                 Log::info("File found in default storage at: {$filePath}");
             } 
-            // Try with public disk
             else if (Storage::disk('public')->exists($item->product_image)) {
                 $filePath = Storage::disk('public')->path($item->product_image);
                 $fileExists = true;
                 Log::info("File found in public disk at: {$filePath}");
             }
-            // Try public path directly if path starts with '/'
             else if (str_starts_with($item->product_image, '/') && file_exists(public_path(ltrim($item->product_image, '/')))) {
                 $filePath = public_path(ltrim($item->product_image, '/'));
                 $fileExists = true;
                 Log::info("File found using public_path at: {$filePath}");
             }
-            // Try an alternative approach if path starts with 'storage/'
             else if (str_starts_with($item->product_image, 'storage/') && file_exists(public_path($item->product_image))) {
                 $filePath = public_path($item->product_image);
                 $fileExists = true;
@@ -347,11 +267,9 @@ class FactoryDocumentService
                 ];
             }
             
-            // Get the content type based on file extension
             $extension = pathinfo($item->product_image, PATHINFO_EXTENSION);
             $contentType = $this->getContentTypeByExtension($extension);
             
-            // Return the file information for display - similar format to getDocumentForDownload
             return [
                 'success' => true,
                 'file_path' => $filePath,
@@ -375,22 +293,13 @@ class FactoryDocumentService
     }
     
     
-    /**
-     * Get a product image for download by item ID.
-     *
-     * @param int $itemId
-     * @return array
-     */
     public function getProductImageForDownload(int $itemId, int $userId): array
     {
         try {
-            // Find the shipment item
             $item = ShipmentRequestItem::findOrFail($itemId);
             
-            // Log the download request
             Log::info("Product image download requested: Item ID {$itemId} by user {$userId}");
             
-            // Check if item has an image
             if (empty($item->product_image)) {
                 Log::warning("Product image path is empty for item: {$itemId}");
                 return [
@@ -400,29 +309,24 @@ class FactoryDocumentService
                 ];
             }
             
-            // Try different approaches to locate the file
             $fileExists = false;
             $filePath = null;
             
-            // Check if file exists in default storage
             if (Storage::exists($item->product_image)) {
                 $filePath = Storage::path($item->product_image);
                 $fileExists = true;
                 Log::info("File found in default storage at: {$filePath}");
             } 
-            // Try with public disk
             else if (Storage::disk('public')->exists($item->product_image)) {
                 $filePath = Storage::disk('public')->path($item->product_image);
                 $fileExists = true;
                 Log::info("File found in public disk at: {$filePath}");
             }
-            // Try public path directly if path starts with '/'
             else if (str_starts_with($item->product_image, '/') && file_exists(public_path(ltrim($item->product_image, '/')))) {
                 $filePath = public_path(ltrim($item->product_image, '/'));
                 $fileExists = true;
                 Log::info("File found using public_path at: {$filePath}");
             }
-            // Try an alternative approach if path starts with 'storage/'
             else if (str_starts_with($item->product_image, 'storage/') && file_exists(public_path($item->product_image))) {
                 $filePath = public_path($item->product_image);
                 $fileExists = true;
@@ -438,15 +342,12 @@ class FactoryDocumentService
                 ];
             }
             
-            // Get the content type based on file extension
             $extension = pathinfo($item->product_image, PATHINFO_EXTENSION);
             $contentType = $this->getContentTypeByExtension($extension);
             
-            // Create a sanitized filename for download
             $sanitizedProductName = preg_replace('/[^a-zA-Z0-9_-]/', '_', $item->product_name);
             $filename = "product_image_{$sanitizedProductName}_{$item->id}.{$extension}";
             
-            // Return the file information for download - similar format to getDocumentForDownload
             return [
                 'success' => true,
                 'file_path' => $filePath,
@@ -469,13 +370,7 @@ class FactoryDocumentService
             ];
         }
     }
-     /**
-     * Handle product image view response.
-     *
-     * @param array $result Result from getProductImageForView
-     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
-     */
-    public function handleProductImageViewResponse(array $result)
+     public function handleProductImageViewResponse(array $result)
     {
         if (!$result['success']) {
             return ResponseHelper::error(
@@ -485,7 +380,6 @@ class FactoryDocumentService
             );
         }
         
-        // Return file as inline display with security headers
         return response()->file(
             $result['file_path'],
             [
@@ -499,12 +393,6 @@ class FactoryDocumentService
         );
     }
     
-    /**
-     * Handle product image download response.
-     *
-     * @param array $result Result from getProductImageForDownload
-     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
-     */
     public function handleProductImageDownloadResponse(array $result)
     {
         if (!$result['success']) {
@@ -515,7 +403,6 @@ class FactoryDocumentService
             );
         }
         
-        // Return file download response with proper headers
         return response()->download(
             $result['file_path'],
             $result['filename'],
@@ -529,12 +416,6 @@ class FactoryDocumentService
         );
     }
     
-    /**
-     * Handle document view response.
-     *
-     * @param array $result Result from getDocumentForDownload
-     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
-     */
     public function handleDocumentViewResponse(array $result)
     {
         if (!$result['success']) {
@@ -545,7 +426,6 @@ class FactoryDocumentService
             );
         }
         
-        // Return file as inline display with security headers
         return response()->file(
             $result['file_path'],
             [
@@ -559,12 +439,6 @@ class FactoryDocumentService
         );
     }
     
-    /**
-     * Handle document download response.
-     *
-     * @param array $result Result from getDocumentForDownload
-     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
-     */
     public function handleDocumentDownloadResponse(array $result)
     {
         if (!$result['success']) {
