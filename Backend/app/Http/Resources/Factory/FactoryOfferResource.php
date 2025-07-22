@@ -15,7 +15,7 @@ class FactoryOfferResource extends JsonResource
 
     public function toArray(Request $request): array
     {
-        $receiverBranches = Branch::whereIn('id', $this->receiver_branch_ids)->get(); 
+        $receiverBranches = Branch::whereIn('id', $this->receiver_branch_ids ?? [])->get();
         $deliveryBranch = Branch::find($this->delivery_branch_id);
         return [
             'id' => $this->id,
