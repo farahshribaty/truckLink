@@ -59,9 +59,9 @@ class FactoryOfferService
 
             ShippingOffer::where('shipment_request_id', $offer->shipment_request_id)
                 ->where('id', '!=', $offer->id)
-                ->update(['status' => RequestStatus::Rejected->value , 'accepted_offer_id' => $offer->id]);
+                ->update(['status' => RequestStatus::Rejected->value]);
 
-            ShipmentRequest::where('id' , $offer->shipment_request_id)->update(['status' => RequestStatus::Accepted->value]);
+            ShipmentRequest::where('id' , $offer->shipment_request_id)->update(['status' => RequestStatus::Accepted->value,'accepted_offer_id' => $offer->id]);
 
             // $offer->shippingCompany->user->notify(
             //     new OfferAcceptedNotification($offer, $shipment)
