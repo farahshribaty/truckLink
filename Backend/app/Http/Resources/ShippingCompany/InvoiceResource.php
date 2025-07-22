@@ -27,7 +27,8 @@ class InvoiceResource extends JsonResource
                 'status'                    => $this->status,
                 'status_text'               => InvoiceStatus::getLabel((int)$this->status),
                 'commission_type'           => $this->commission_type,
-                'commission_value'          => $this->commission_value,
+                'commission_value'          => $this->commission_type === 'percentage'? (int) $this->commission_value
+                    : (float) $this->commission_value,
                 'commission_status'         => $this->commission_status,
                 'commission_status_text'    => InvoiceStatus::getLabel((int)$this->commission_status),
                 'issue_date'                => $this->issue_date,

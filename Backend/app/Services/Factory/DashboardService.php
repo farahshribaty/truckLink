@@ -36,7 +36,7 @@ class DashboardService
         $complaints = 0; 
 
         $marketplaceRequests = ShipmentRequest::whereNull('accepted_offer_id')->whereNull('shipping_company_id')->latest()->take(7)->orderBy('id' , 'desc')->get();
-        $recentOrders = Shipment::with(['shipmentRequest.factoryAddress.city', 'shipmentRequest.receiverCity'
+        $recentOrders = Shipment::with(['invoice','shipmentRequest.factoryAddress.city', 'shipmentRequest.receiverCity'
         ])->whereHas('shipmentRequest', function ($q) use ($factory) {
             $q->where('factory_id', $factory->id);
         })->latest()->take(5)->get();

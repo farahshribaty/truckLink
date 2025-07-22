@@ -5,22 +5,36 @@ namespace App\Services\ShippingCompany;
 use Exception;
 use App\Models\Invoice;
 use App\Models\Shipment;
+use Illuminate\Support\Str;
+use App\Enums\InvoiceStatus;
 use Illuminate\Http\Request;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use App\Enums\ShipmentStatus;
+use App\Models\Setting;
+use App\Models\ShipmentRequest;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class ShipmentService
 {
     public function create(array $data, int $companyId): Shipment
     {
-        $data['shipping_company_id'] = $companyId;
-        $shipment = Shipment::create($data);
+        $shipmentRequest = ShipmentRequest::with('items')->find($data['shipment_request_id']);
+
+        $shipment = Shipment::create([
+            'shipment_request_id' => $shipmentRequest->id,
+            'shipping_company_id' => $companyId,
+            'tracking_code' => Str::uuid(),
+            'total_weight' => $shipmentRequest->items->sum('weight'),
+            'total_volume' => $shipmentRequest->items->sum('volume'),
+            'payment_status' => InvoiceStatus::Unpaid->value,
+            'shipment_status' => ShipmentStatus::PENDING->value,
+        ]);
 
         $acceptedOffer = $shipment->acceptedOffer()->first();
         if (!$acceptedOffer) {
             throw new Exception("No accepted offer found for this shipment.");
         }
         
+        $invoice['commission_value'] = (int)Setting::where('key', 'percentage')->value('value');
         $invoice['shipment_id'] = $shipment->id;
         $invoice['factory_id'] = $shipment->shipmentRequest->factory_id;
         $invoice['amount'] = $acceptedOffer->estimated_cost;
