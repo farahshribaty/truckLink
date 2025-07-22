@@ -42,13 +42,13 @@ class FactoryUserResource extends JsonResource
     {
         $isVerified = $this->account_status === AccountStatus::VERIFIED->value;
         $isActivated = $this->account_status === AccountStatus::ACTIVE->value;
+        $isRejected = $this->factory?->latestVerificationRequest?->status === RequestStatus::Rejected->value;
 
         return __(
             match (true) {
                 $isVerified => 'messages.factory_and_account_verified',
-                $this->user?->files->isEmpty() => 'messages.upload_commercial_record_required',
-                // $this->factory?->files && $this->factory?->latestVerificationRequest?->status === RequestStatus::Rejected->value 
-                // => 'messages.factory_verificationRequest_rejected',
+                $isRejected => 'messages.factory_verificationRequest_rejected',
+                blank($this->factory?->files) || $this->factory?->files->isEmpty() => 'messages.upload_commercial_record_required',
                 $isActivated => 'messages.commercial_record_under_review',
                 default => __('messages.account_status_' . strtoupper(AccountStatus::getLabel($this->account_status))),
             }
