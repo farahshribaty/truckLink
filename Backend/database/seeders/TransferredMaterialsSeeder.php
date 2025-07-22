@@ -14,22 +14,22 @@ class TransferredMaterialsSeeder extends Seeder
     {
         // Define common material categories
         $materials = [
-            ['name' => 'Electronics'],
-            ['name' => 'Food Products'],
-            ['name' => 'Furniture'],
-            ['name' => 'Clothing'],
-            ['name' => 'Cosmetics'],
-            ['name' => 'Medical Supplies'],
-            ['name' => 'Chemicals'],
-            ['name' => 'Auto Parts'],
-            ['name' => 'Construction Materials'],
-            ['name' => 'Other'],
+            ['name_en' => 'Electronics', 'name_ar' => 'إلكترونيات'],
+            ['name_en' => 'Food Products', 'name_ar' => 'منتجات غذائية'],
+            ['name_en' => 'Furniture', 'name_ar' => 'أثاث'],
+            ['name_en' => 'Clothing', 'name_ar' => 'ملابس'],
+            ['name_en' => 'Cosmetics', 'name_ar' => 'مستحضرات تجميل'],
+            ['name_en' => 'Medical Supplies', 'name_ar' => 'مستلزمات طبية'],
+            ['name_en' => 'Chemicals', 'name_ar' => 'مواد كيميائية'],
+            ['name_en' => 'Auto Parts', 'name_ar' => 'قطع غيار سيارات'],
+            ['name_en' => 'Construction Materials', 'name_ar' => 'مواد بناء'],
+            ['name_en' => 'Other', 'name_ar' => 'أخرى'],
         ];
 
         // Insert categories to database
         foreach ($materials as $material) {
             TransferredMaterial::updateOrCreate(
-                ['name' => $material['name']],
+                ['name_en' => $material['name_en'], 'name_ar' => $material['name_ar']],
                 $material
             );
         }

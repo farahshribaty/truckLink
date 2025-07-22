@@ -10,6 +10,15 @@ class MaterialResource extends JsonResource
    
     public function toArray(Request $request): array
     {
+        $route = $request->route();
+        $isShow = $route && str_contains($route->getName() ?? '', 'show');
+        if ($isShow) {
+            return [
+                'id' => $this->id,
+                'name_en' => $this->name_en,
+                'name_ar' => $this->name_ar,
+            ];
+        }
         return [
             'id' => $this->id,
             'name' => $this->name,
