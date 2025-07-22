@@ -21,7 +21,7 @@ class ShippingOfferRequest extends FormRequest
             'shipping_company_id' => ['prohibited'],
             'shipment_request_id' => ['required', 'exists:shipment_requests,id'],
             'estimated_cost' => ['required', 'numeric', 'min:0'],
-            'estimated_time' => ['required', 'date_format:Y-m-d H:i:s'],
+            'estimated_time' => ['required', 'date_format:Y-m-d H:i:s', 'after_or_equal:now'],
             'valid_until' => ['nullable', 'date_format:Y-m-d H:i:s'],
             'notes' => ['nullable', 'string'],
             'receiver_branch_ids' => ['nullable', 'array', 'min:1'],
