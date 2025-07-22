@@ -77,6 +77,10 @@ class Invoice extends Model
             if(empty($invoice->due_date)){
                 $invoice->due_date = Carbon::parse($invoice->issue_date)->addDays(7);
             }
+
+            if ($invoice->commission_type === 'percentage') {
+                $invoice->commission_value = (int) $invoice->commission_value;
+            }
         });
     }
 
