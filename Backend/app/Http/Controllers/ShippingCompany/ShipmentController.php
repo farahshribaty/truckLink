@@ -18,10 +18,21 @@ use App\Http\Resources\ShippingCompany\ShipmentRequestResource;
 use App\Http\Requests\ShippingCompany\ChangeShipmentStatusRequest;
 use App\Models\Shipment;
 use Exception;
+use App\Models\ShippingCompanyFile;
+use App\Services\ShippingCompany\DocumentService;
 
 class ShipmentController extends Controller
 {
-    public function __construct(protected ShipmentService $service ,protected InvoiceService $invoiceService){}
+    protected ShipmentService $service;
+    protected InvoiceService $invoiceService;
+    protected DocumentService $documentService;
+
+    public function __construct(ShipmentService $service, InvoiceService $invoiceService, DocumentService $documentService)
+    {
+        $this->service = $service;
+        $this->invoiceService = $invoiceService;
+        $this->documentService = $documentService;
+    }
 
     public function index(Request $request): JsonResponse
     {
@@ -132,5 +143,34 @@ class ShipmentController extends Controller
         } catch (Exception $e) {
             return ResponseHelper::error('messages.shipment_change_status_failed' , errors: $e->getMessage());
         }
+    }
+
+    /**
+     * عرض ملف (صورة أو مستند) مشفر لشركة الشحن
+     * @param int $fileId
+     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
+     */
+    public function viewFileForCompany($fileId)
+    {
+        $file = ShippingCompanyFile::findOrFail($fileId);
+        $user = auth('shipping')->user();
+        if ($file->shipping_company_id !== $user->shippingCompany->id) {
+            return ResponseHelper::error('messages.document_access_denied', null, ['error_type' => 'document_access_denied'], 403);
+        }
+        $result = $this->documentService->getDocumentForView($fileId);
+        if (!$result['success']) {
+            return ResponseHelper::error('messages.document_view_failed', null, ['error_type' => 'document_view_failed']);
+        }
+        return response()->file(
+            $result['file_path'],
+            [
+                'Content-Type' => $result['content_type'],
+                'Content-Disposition' => 'inline',
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                'Pragma' => 'no-cache',
+                'Expires' => '0',
+                'X-Content-Type-Options' => 'nosniff'
+            ]
+        );
     }
 }

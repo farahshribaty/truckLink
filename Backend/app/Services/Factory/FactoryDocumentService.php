@@ -77,10 +77,10 @@ class FactoryDocumentService
     
     public function uploadDocument(int $factoryUserId, $fileType, $file)
     {
-        if (!$file->isValid()) {
+            if (!$file->isValid()) {
             throw new Exception(__('messages.document_invalid'));
-        }
-
+            }
+            
         if ($fileType == FileType::Commercial_Register->value) {
             $exists = FactoryFile::where('factory_user_id', $factoryUserId)
                 ->where('file_type', $fileType)
@@ -93,13 +93,13 @@ class FactoryDocumentService
         $path = \App\Traits\HasFiles::storeEncryptedFile($file, 'factory_files');
         if (!Storage::exists($path) && !Storage::disk('public')->exists($path)) {
             throw new Exception(__('messages.document_storage_failed'));
-        }
-        $fileRecord = FactoryFile::create([
-            'factory_user_id' => $factoryUserId,
-            'file_type' => $fileType,
+            }
+            $fileRecord = FactoryFile::create([
+                'factory_user_id' => $factoryUserId,
+                'file_type' => $fileType,
             'file_path' => $path,
-            'uploaded_at' => now(),
-        ]);
+                'uploaded_at' => now(),
+            ]);
         return $fileRecord;
     }
     
@@ -370,7 +370,7 @@ class FactoryDocumentService
             ];
         }
     }
-     public function handleProductImageViewResponse(array $result)
+    public function handleProductImageViewResponse(array $result)
     {
         if (!$result['success']) {
             return ResponseHelper::error(
@@ -474,16 +474,16 @@ class FactoryDocumentService
 
     public function getDocumentForView($fileId)
     {
-        $file = FactoryFile::findOrFail($fileId);
-        $extension = pathinfo($file->file_path, PATHINFO_EXTENSION);
+            $file = FactoryFile::findOrFail($fileId);
+            $extension = pathinfo($file->file_path, PATHINFO_EXTENSION);
         $mime = $this->getContentTypeByExtension($extension);
         $decrypted = \App\Traits\HasFiles::decryptFile($file->file_path);
-        $tmpPath = sys_get_temp_dir() . '/factory_file_' . $file->id . '_' . uniqid() . '.' . $extension;
-        file_put_contents($tmpPath, $decrypted);
-        return [
-            'success' => true,
-            'file_path' => $tmpPath,
+            $tmpPath = sys_get_temp_dir() . '/factory_file_' . $file->id . '_' . uniqid() . '.' . $extension;
+            file_put_contents($tmpPath, $decrypted);
+            return [
+                'success' => true,
+                'file_path' => $tmpPath,
             'content_type' => $mime,
-        ];
+            ];
     }
 }

@@ -77,6 +77,7 @@ Route::prefix('shipping-company')->group(function () {
             Route::get('{id}/average-rating', [ShipmentController::class, 'averageRating']);
             Route::get('all/ratings', [ShipmentController::class, 'allShipmentsRatings']);
             Route::post('change-status', [ShipmentController::class, 'changeStatus']);
+            Route::get('product-images/{fileId}/view', [DocumentController::class, 'viewProductImage']);
         });
         Route::prefix('requests')->group(function () {
             Route::get('assigned-requests', [ShipmentController::class, 'assignedRequests']);

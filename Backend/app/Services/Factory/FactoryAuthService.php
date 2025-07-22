@@ -153,41 +153,41 @@ class FactoryAuthService
 
     public function uploadCommercialRecord(int $userId, UploadedFile $file): array
     {
-        DB::beginTransaction();
-        $documentService = app(FactoryDocumentService::class);
-
-        if (!$documentService->isAllowedFileType($file)) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'messages.document_invalid_type',
-                'error_type' => 'document_invalid_type'
-            ];
-        }
-
-        $user = FactoryUser::find($userId);
-        if (!$user) {
-            DB::rollBack();
-            return [
-                'success' => false,
-                'message' => 'messages.user_not_found',
-                'error_type' => 'user_not_found'
-            ];
-        }
-
+            DB::beginTransaction();
+            $documentService = app(FactoryDocumentService::class);
+            
+            if (!$documentService->isAllowedFileType($file)) {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'messages.document_invalid_type',
+                    'error_type' => 'document_invalid_type'
+                ];
+            }
+            
+            $user = FactoryUser::find($userId);
+            if (!$user) {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'messages.user_not_found',
+                    'error_type' => 'user_not_found'
+                ];
+            }
+            
         $latestRequest = VerificationRequest::where('factory_id', $user->factory->id)
             ->orderBy('created_at', 'desc')
             ->first();
 
         if ($latestRequest && !in_array($latestRequest->status, [RequestStatus::Rejected->value])) {
-            DB::rollBack();
-            return [
-                'success' => false,
+                DB::rollBack();
+                return [
+                    'success' => false,
                 'message' => 'messages.verification_request_already_pending',
                 'error_type' => 'verification_request_already_pending'
-            ];
-        }
-
+                ];
+            }
+            
         $fileRecord = $documentService->uploadFile(
             $file,
             FileType::Commercial_Register->value,
@@ -201,19 +201,19 @@ class FactoryAuthService
             'is_update' => false,
         ]);
 
-        $user->update(['account_status' => AccountStatus::ACTIVE->value]);
-        DB::commit();
-
-        return [
-            'success' => true,
+            $user->update(['account_status' => AccountStatus::ACTIVE->value]);
+            DB::commit();
+            
+            return [
+                'success' => true,
             'message' => 'messages.commercial_record_uploaded',
-            'data' => [
+                'data' => [
                 'document' => $fileRecord,
                 'verification_request' => $verificationRequest,
-                'account_status' => $this->getAccountStatusInfo($user),
-                'factory_status' => $this->getFactoryStatusInfo($user),
-            ]
-        ];
+                    'account_status' => $this->getAccountStatusInfo($user),
+                    'factory_status' => $this->getFactoryStatusInfo($user),
+                ]
+            ];
     }
     
     public function submitVerificationRequest(FactoryUser $user): array

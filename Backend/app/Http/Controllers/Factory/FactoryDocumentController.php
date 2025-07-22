@@ -37,18 +37,18 @@ class FactoryDocumentController extends Controller
      */
     public function uploadDocument(Request $request): JsonResponse
     {
-        $request->validate([
+            $request->validate([
             'file' => 'required|file|max:10240',
-            'file_type' => [
-                'required',
-                'integer',
-                'in:' . implode(',', array_map(fn($type) => $type->value, FileType::cases()))
-            ],
-        ]);
-        $user = Auth::guard('factory')->user();
+                'file_type' => [
+                    'required',
+                    'integer',
+                    'in:' . implode(',', array_map(fn($type) => $type->value, FileType::cases()))
+                ],
+            ]);
+            $user = Auth::guard('factory')->user();
         $fileRecord = $this->documentService->uploadFile(
             $request->file('file'),
-            (int)$request->input('file_type'),
+                (int)$request->input('file_type'),
             $user->id
         );
         return ResponseHelper::success('messages.document_uploaded', $fileRecord);
@@ -204,7 +204,7 @@ class FactoryDocumentController extends Controller
      */
     public function downloadDocument(int $fileId)
     {
-        $result = $this->documentService->getDocumentForDownload($fileId);
+            $result = $this->documentService->getDocumentForDownload($fileId);
         return $this->documentService->handleDocumentDownloadResponse($result);
     }
     
@@ -276,7 +276,7 @@ class FactoryDocumentController extends Controller
      */
     public function viewDocument(int $fileId)
     {
-        $result = $this->documentService->getDocumentForView($fileId);
+            $result = $this->documentService->getDocumentForView($fileId);
         return $this->documentService->handleDocumentViewResponse($result);
     }
     

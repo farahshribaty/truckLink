@@ -96,6 +96,9 @@ class CompanyManagementService
             // Optional: event or notification
             // event(new VerificationApproved($request));
 
+            // Delete all rejection records for this company
+            DB::table('shipping_company_rejections')->where('shipping_company_id', $company->id)->delete();
+
             DB::commit();
         } catch (\Throwable $e) {
             DB::rollBack();
