@@ -11,6 +11,7 @@ use App\Models\FactoryUser;
 use App\Models\FactoryFile;
 use App\Filters\FactoryShipmentRequestFilter;
 use App\Filters\FactoryMarketplaceFilter;
+use App\Models\ShippingCompany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -71,12 +72,19 @@ class ShipmentRequestService
                 'receiverCity',
                 'customsDocument'
             ]);
-            event(new MarketPlaceEvent($shipmentRequest));
+            broadcast(new MarketPlaceEvent($shipmentRequest));
+            $companies = ShippingCompany::filterWhoShouldSee($shipmentRequest);
+            
+            foreach ($companies as $company) {
+                broadcast(new MarketPlaceEvent($shipmentRequest, $company->id));
+            }
+
             return [
                 'success' => true,
                 'message' => 'messages.shipment_request_created',
                 'data' => $shipmentRequest
             ];
+            
         } catch (Exception $e) {
             DB::rollBack();
             Log::error('Error creating shipment request: ' . $e->getMessage(), [
