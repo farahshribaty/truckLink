@@ -34,6 +34,7 @@ class ShipmentRequest extends Model
         'receiver_longitude',
         'receiver_address',
         'status',
+        'accepted_offer_id'
     ];
     /**
      * The attributes that should be cast.
