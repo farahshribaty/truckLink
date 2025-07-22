@@ -587,7 +587,7 @@ class ShipmentRequestService
                         $imagePath = $this->uploadProductImage($shipmentRequest, $item['image']);
                         $itemData['product_image'] = $imagePath;
                         Log::info('Successfully processed UploadedFile', ['path' => $imagePath]);
-                    } else {
+                    } else {    
                         Log::error('Invalid uploaded file', [
                             'error' => $item['image']->getError(),
                             'error_message' => $item['image']->getErrorMessage()

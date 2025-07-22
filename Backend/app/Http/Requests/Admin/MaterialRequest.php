@@ -22,7 +22,8 @@ class MaterialRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => 'required|string|max:45',
+            'name_en' => 'required|string|max:45',
+            'name_ar' => 'required|string|max:45',
         ];
     }
     
@@ -32,8 +33,10 @@ class MaterialRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => __('messages.material_name_required'),
-            'name.max' => __('messages.material_name_too_long'),
+            'name_en.required' => __('messages.material_name_en_required'),
+            'name_en.max' => __('messages.material_name_en_too_long'),
+            'name_ar.required' => __('messages.material_name_ar_required'),
+            'name_ar.max' => __('messages.material_name_ar_too_long'),
         ];
     }
 }

@@ -91,4 +91,25 @@ class DocumentController extends Controller
             ]
         );
     }
+
+    public function viewProductImage($itemId)
+    {
+        $user = auth('shipping')->user();
+        $companyId = $user->shippingCompany->id;
+        $result = $this->documentService->getProductImageForView($itemId, $companyId);
+        if (!$result['success']) {
+            return ResponseHelper::error($result['message'] ?? 'messages.product_image_view_failed', null, ['error_type' => $result['error_type'] ?? 'product_image_view_failed'], 403);
+        }
+        return response()->file(
+            $result['file_path'],
+            [
+                'Content-Type' => $result['content_type'],
+                'Content-Disposition' => 'inline',
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                'Pragma' => 'no-cache',
+                'Expires' => '0',
+                'X-Content-Type-Options' => 'nosniff'
+            ]
+        );
+    }
 }

@@ -9,7 +9,10 @@ use App\Models\ShippingCompanyFile;
 use App\Models\VerificationRequest;
 use App\Traits\HasFiles;
 use Illuminate\Support\Facades\URL;
-
+use App\Models\ShipmentRequestItem;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
+use Exception;
 class DocumentService
 {
     use HasFiles;
@@ -107,6 +110,66 @@ class DocumentService
         ];
     }
 
+    /**
+     * Get product image for a shipment request item for a shipping company, with access control.
+     * Returns ['success'=>true, 'file_path'=>..., 'content_type'=>...] or ['success'=>false, ...]
+     */
+    public function getProductImageForView($itemId, $shippingCompanyId)
+    {
+        $item = ShipmentRequestItem::find($itemId);
+        if (!$item || empty($item->product_image)) {
+            return [
+                'success' => false,
+                'message' => 'messages.product_image_not_found',
+                'error_type' => 'product_image_not_found',
+            ];
+        }
+        $shipmentRequest = $item->shipmentRequest;
+        if (!$shipmentRequest) {
+            return [
+                'success' => false,
+                'message' => 'messages.shipment_request_not_found',
+                'error_type' => 'shipment_request_not_found',
+            ];
+        }
+        // Access control logic
+        if ($shipmentRequest->shipping_company_id === null || $shipmentRequest->shipping_company_id == $shippingCompanyId) {
+            // Allowed: marketplace or assigned to this company
+            // Try to resolve the file path
+            $filePath = null;
+            if (Storage::exists($item->product_image)) {
+                $filePath = Storage::path($item->product_image);
+            } else if (Storage::disk('public')->exists($item->product_image)) {
+                $filePath = Storage::disk('public')->path($item->product_image);
+            } else if (str_starts_with($item->product_image, '/') && file_exists(public_path(ltrim($item->product_image, '/')))) {
+                $filePath = public_path(ltrim($item->product_image, '/'));
+            } else if (str_starts_with($item->product_image, 'storage/') && file_exists(public_path($item->product_image))) {
+                $filePath = public_path($item->product_image);
+            }
+            if (!$filePath || !file_exists($filePath)) {
+                return [
+                    'success' => false,
+                    'message' => 'messages.product_image_file_not_found',
+                    'error_type' => 'product_image_file_not_found',
+                ];
+            }
+            $extension = pathinfo($item->product_image, PATHINFO_EXTENSION);
+            $contentType = $this->getContentTypeByExtension($extension);
+            return [
+                'success' => true,
+                'file_path' => $filePath,
+                'content_type' => $contentType,
+            ];
+        } else {
+            // Not allowed
+            return [
+                'success' => false,
+                'message' => 'messages.document_access_denied',
+                'error_type' => 'document_access_denied',
+            ];
+        }
+    }
+
     private function getContentTypeByExtension($extension)
     {
         $contentTypes = [
@@ -124,4 +187,7 @@ class DocumentService
         ];
         return $contentTypes[strtolower($extension)] ?? 'application/octet-stream';
     }
+
+
+    
 }

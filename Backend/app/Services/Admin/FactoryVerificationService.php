@@ -88,6 +88,9 @@ class FactoryVerificationService
                     'account_status' => AccountStatus::VERIFIED->value
                 ]);
                 
+                // Delete all rejection records for this factory
+                DB::table('factory_rejections')->where('factory_id', $factoryId)->delete();
+                
                 $this->sendVerificationNotification($admin, $isUpdate);
             } else {
                 $rejectionData = [

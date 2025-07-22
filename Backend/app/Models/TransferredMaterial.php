@@ -22,8 +22,19 @@ class TransferredMaterial extends Model
      * @var array<int, string>
      */
     protected $fillable = [
-        'name',
+        'name_en',
+        'name_ar',
     ];
+
+    // Accessor for localized name
+    public function getNameAttribute()
+    {
+        $locale = app()->getLocale();
+        if ($locale === 'ar') {
+            return $this->name_ar;
+        }
+        return $this->name_en;
+    }
 
     /**
      * Get all shipment items of this category.
