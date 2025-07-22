@@ -56,14 +56,14 @@ class ShipmentResource extends JsonResource
         $fromCity = $shipmentRequest?->factoryAddress?->city;
         $toCity = $shipmentRequest?->receiverCity;
 
-        $totalAmount = $this->invoice->amount ?? 0;
-        $commission = $this->invoice->commission_value ?? 0;
-        $totalAfterCommission = $this->getAmountAfterCommission();
+        $totalAmount = $this->invoice?->amount ?? 0;
+        $commission = $this->invoice?->commission_value ?? 0;
+        $totalAfterCommission = $this->invoice?->amount_after_commission;
 
         return [
             'id' => $this->id,
             'status' => ShipmentStatus::getLabel($this->shipment_status->value),
-            'paymentStatus' => InvoiceStatus::getLabel($this->payment_status),
+            'paymentStatus' => isset($this->payment_status) ? InvoiceStatus::getLabel($this->payment_status) : null,
             'createdAt' => optional($this->created_at)->format('Y-m-d H:m:s'),
             'estimatedDelivery' => optional($this->delivered_at)->format('Y-m-d H:m:s'),
             'instantDelivery' => (bool)($shipmentRequest?->is_express),
@@ -77,13 +77,4 @@ class ShipmentResource extends JsonResource
             'volume' => (float)$this->total_volume ?? 0,
         ];
     }
-    protected function getAmountAfterCommission(): float
-    {
-        if ($this->invoice->commission_type === 'percentage') {
-            return $this->invoice->amount - ($this->invoice->amount * $this->invoice->commission_value / 100);
-        }
-        return (float) ($this->invoice->amount - $this->invoice->commission_value);
-    }
-
-
 }
