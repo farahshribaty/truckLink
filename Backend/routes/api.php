@@ -32,10 +32,7 @@ Route::post('/custom-broadcasting/auth', function (Request $request) {
         return response()->json(['message' => 'Invalid private code'], 403);
     }
 
-    // Your "user" identifier for Pusher auth
     $userId = 'driver-' . $trip->driver_id;
-
-    // Get Pusher config from broadcast config
     $pusher = new Pusher(
         config('broadcasting.connections.pusher.key'),
         config('broadcasting.connections.pusher.secret'),
@@ -46,22 +43,17 @@ Route::post('/custom-broadcasting/auth', function (Request $request) {
         ]
     );
 
-    $channelName = $request->input('channel_name'); // like "private-trip.TR-5989-u1Ly"
-    $socketId = $request->input('socket_id'); // like "605200.2859494"
+    $channelName = $request->input('channel_name'); 
+    $socketId = $request->input('socket_id'); 
 
-    // For private channel use socket_auth, not presence_auth
     $authResponse = $pusher->socket_auth($channelName , $socketId);
-
-    // Decode the auth response and handle potential JSON decode errors
     $authData = json_decode($authResponse, true);
         
     if (json_last_error() !== JSON_ERROR_NONE || !is_array($authData)) {
         return response()->json(['message' => 'Failed to decode auth response'], 500);
     }
 
-    // Add shared secret for additional security if needed
     $authData['shared_secret'] = base64_encode(random_bytes(32));
-    
     return response()->json($authData);
 
 });

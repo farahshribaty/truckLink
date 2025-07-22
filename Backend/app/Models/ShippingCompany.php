@@ -159,4 +159,17 @@ class ShippingCompany extends Model
     {
         return $this->shipmentRatings()->avg('rating');
     }
+
+    public static function filterWhoShouldSee(ShipmentRequest $shipment)
+    {
+        return self::whereHas('branches', function ($query) use ($shipment) {
+            $query->where('city_id', $shipment->factoryAddress->city_id);
+        })
+        ->whereHas('materials', function ($query) use ($shipment) {
+            $materialIds = $shipment->items->pluck('transferred_materials_id')->toArray();
+            $query->whereIn('transferred_materials.id', $materialIds);
+        })
+        ->get();
+    }
+
 }
