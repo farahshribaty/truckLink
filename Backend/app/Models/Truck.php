@@ -20,6 +20,10 @@ class Truck extends Model
         'is_available'
     ];
 
+    protected $casts = [
+        'is_available' => 'boolean',
+    ]; 
+
     public function shippingCompany()
     {
         $this->belongsTo(ShippingCompany::class , 'shipping_company_id');

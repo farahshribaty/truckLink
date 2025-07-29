@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\ShipmentRequestController;
 use App\Http\Controllers\TransferredMaterialController;
 use App\Http\Controllers\Admin\AdminCityController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\ShippingOfferController;
 use App\Http\Controllers\Admin\TripController;
 use App\Http\Controllers\Admin\ShipmentController;
@@ -122,6 +123,7 @@ Route::prefix('admin/offers')->middleware(['smart.auth:api'])->group(function ()
 Route::prefix('admin/trips')->name('admin.trips.')->middleware(['smart.auth:api'])->group(function () {
     Route::get('/', [TripController::class, 'index']);
     Route::get('/{id}', [TripController::class, 'show']);
+    Route::get('/{tripId}/shipments', [TripController::class, 'getTripShipments']);
 });
 
 Route::prefix('admin/shipments')->middleware(['smart.auth:api'])->group(function () {
@@ -133,7 +135,7 @@ Route::prefix('admin/shipments')->middleware(['smart.auth:api'])->group(function
 });
 
 Route::prefix('admin/settings')->middleware(['smart.auth:api'])->group(function () {
-    Route::get('/', [\App\Http\Controllers\Admin\SettingController::class, 'index']);
-    Route::get('/{key}', [\App\Http\Controllers\Admin\SettingController::class, 'show']);
-    Route::patch('/{key}', [\App\Http\Controllers\Admin\SettingController::class, 'update']);
+    Route::get('/', [SettingController::class, 'index']);
+    Route::get('/{key}', [SettingController::class, 'show']);
+    Route::patch('/{key}', [SettingController::class, 'update']);
 });

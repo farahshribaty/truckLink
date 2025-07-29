@@ -4,6 +4,7 @@ namespace App\Services\ShippingCompany;
 
 use App\Enums\CheckPointStatus;
 use App\Enums\ShipmentStatus;
+use App\Enums\ShippingType;
 use App\Enums\TripStatus;
 use App\Events\ShipmentStatusChanged;
 use App\Events\TripStatusChanged;
@@ -48,8 +49,12 @@ class TripService
             $data['status'] = TripStatus::PENDING->value;
 
             $trip = Trip::create($data);
-            Truck::where('id' , $data['truck_id'])->update(['is_available' => false]);
-            Driver::where('id' , $data['driver_id'])->update(['is_available' => false]);
+            
+            $trip->truck->is_available = false;
+            $trip->truck->save();
+            
+            $trip->driver->is_available = false;
+            $trip->driver->save();
 
             if ($checkpoints->isNotEmpty()) {
                 foreach ($checkpoints as $cp) {
@@ -141,8 +146,13 @@ class TripService
 
             if ($newStatus === TripStatus::FINISHED) {
                 $trip->end_time = now();
-                $trip->driver()->update(['is_available' => true]);
-                $trip->truck()->update(['is_available' => true]);
+                if ($trip->driver) {
+                    $trip->driver->update(['is_available' => true]);
+                }
+    
+                if ($trip->truck) {
+                    $trip->truck->update(['is_available' => true]);
+                }
             }
 
             $trip->save();
@@ -163,14 +173,18 @@ class TripService
             }
 
             foreach ($trip->shipments as $shipment) {
+                if (in_array($shipment->shipment_status, [ShipmentStatus::DELIVERED,ShipmentStatus::CANCELLED])) {
+                    continue;
+                }
+            
                 $orderStatus = $this->mapTripStatusToOrderStatus($newStatus, $oldStatus, $trip, $shipment, $checkpoint);
-                if ($orderStatus) {
+            
+                if ($orderStatus && $shipment->shipment_status !== $orderStatus) {
                     $shipment->shipment_status = $orderStatus;
-
-                    if ($orderStatus === ShipmentStatus::DELIVERED || $orderStatus === ShipmentStatus::READY_TO_DELIVER) {
+            
+                    if (in_array($orderStatus, [ShipmentStatus::DELIVERED,ShipmentStatus::READY_TO_DELIVER]) && $shipment->delivered_at === null) {
                         $shipment->delivered_at = now();
                     }
-
                     $shipment->save();
                 }
             }
@@ -185,6 +199,10 @@ class TripService
 
     private function mapTripStatusToOrderStatus(TripStatus $tripStatus,TripStatus $oldStatus , Trip $trip, $shipment ,?TripCheckpoint $checkpoint): ?ShipmentStatus
     {
+        if ($shipment->status === ShipmentStatus::REACHED_DESTINATION ||$shipment->status === ShipmentStatus::DELIVERED) {
+            return null; 
+        }
+    
         return match ($tripStatus) {
             TripStatus::PENDING => ShipmentStatus::ASSIGNED_TO_TRIP,
             TripStatus::ON_THE_WAY => match($oldStatus) {
@@ -202,13 +220,14 @@ class TripService
                     )
             ),
 
-            TripStatus::FINISHED => ShipmentStatus::REACHED_DESTINATION,
+            TripStatus::FINISHED => ( $shipment->shipmentRequest->shipping_type === ShippingType::DOOR_TO_DOOR->value 
+            ? ShipmentStatus::DELIVERED : ShipmentStatus::REACHED_DESTINATION ),
             TripStatus::CANCELLED => ShipmentStatus::CANCELLED,
             TripStatus::SUSPENDED => ShipmentStatus::SUSPENDED,
 
             default => null,
         };
-        ShipmentStatusChanged::dispatch($trip, $oldStatus, $newStatus);
+        ShipmentStatusChanged::dispatch($trip, $oldStatus, $tripStatus);
     }
 
     private function determineCheckpointStatus(TripStatus $newStatus, TripStatus $oldStatus): CheckPointStatus
@@ -339,7 +358,7 @@ class TripService
         ->whereHas('shipments.shipmentRequest', function ($q) use ($factoryId) {
             $q->where('factory_id', $factoryId);
         })
-        ->with(['shipments' => function ($q) use ($factoryId) {
+        ->with(['truck','driver','startCity','endCity','shipments' => function ($q) use ($factoryId) {
             $q->whereHas('shipmentRequest', function ($sub) use ($factoryId) {
                 $sub->where('factory_id', $factoryId);
             })->with(['shipmentRequest']);
@@ -361,5 +380,12 @@ class TripService
             throw new ModelNotFoundException('messages.trip_not_found');
         }
         return $trip;
+    }
+
+    public function tripShipments(int $tripId , ShipmentsFilter $filter)
+    {
+        $shipments = Shipment::where('trip_id' , $tripId)->with('acceptedOffer','invoice' ,'shipmentRequest');
+        return $filter->apply($shipments)->paginate($filter->perPage());
+
     }
 }
