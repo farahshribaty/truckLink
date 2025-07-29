@@ -62,7 +62,7 @@ class DashboardService
 
         $recentTrips = Trip::where('shipping_company_id' , $company_id)->latest()->take(5)->get();
         $driversData = Driver::where('shipping_company_id' , $company_id)->where('account_status',AccountStatus::ACTIVE)->where('is_available', true)
-        ->withCount('trips')->take(5)->get();
+        ->withCount('trips')->orderBy('id', 'desc')->take(5)->get();
         $factoriesData = Factory::latest()->take(5)->get();
 
         return [
