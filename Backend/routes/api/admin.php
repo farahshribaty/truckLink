@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\FactoryVerificationController;
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\CompanyManagementController;
 use App\Http\Controllers\Admin\ShipmentRequestController;
+use App\Http\Controllers\Admin\AdminProductImageController;
 use App\Http\Controllers\TransferredMaterialController;
 use App\Http\Controllers\Admin\AdminCityController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -73,6 +74,11 @@ Route::prefix('admin/shipment-requests')->middleware(['smart.auth:api'])->group(
     Route::get('/details/{id}', [ShipmentRequestController::class, 'show']);
     Route::get('/marketplace', [ShipmentRequestController::class, 'index']);
 
+});
+
+Route::prefix('admin/product-images')->middleware(['smart.auth:api'])->group(function () {
+    Route::get('/{itemId}/view', [AdminProductImageController::class, 'viewProductImage']);
+    Route::get('/{itemId}/download', [AdminProductImageController::class, 'downloadProductImage']);
 });
 
 
