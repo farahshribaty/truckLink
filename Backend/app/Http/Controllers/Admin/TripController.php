@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Helpers\ResponseHelper;
-use App\Filters\TripFilter;
-use App\Http\Resources\ShippingCompany\TripResource;
-use App\Models\ShippingCompany;
-use App\Services\ShippingCompany\TripService;
-use Illuminate\Http\Request;
+use Exception;
 use App\Models\Trip;
+use Illuminate\Http\Request;
+use App\Filters\TripFilter;
+use App\Filters\ShipmentsFilter;
+use App\Helpers\ResponseHelper;
+use App\Services\ShippingCompany\TripService;
+use App\Http\Resources\ShippingCompany\TripResource;
+use App\Http\Resources\ShippingCompany\ShipmentResource;
 
 class TripController
 {
@@ -17,26 +19,37 @@ class TripController
     public function index(Request $request)
     {
         try {
-            $filters = new \App\Filters\TripFilter($request);
-            $trips = \App\Models\Trip::with('truck','driver','shippingCompany:id,company_name,company_image','startCity','endCity', 'checkpoints.city');
+            $filters = new TripFilter($request);
+            $trips = Trip::with('truck','driver','shippingCompany:id,company_name,company_image','startCity','endCity', 'checkpoints.city');
             $trips = $filters->apply($trips)->paginate($filters->perPage());
-            return \App\Helpers\ResponseHelper::success('messages.trips_fetched', \App\Http\Resources\ShippingCompany\TripResource::collection($trips)->resource);
+            return ResponseHelper::success('messages.trips_fetched', TripResource::collection($trips)->resource);
         } catch (\Exception $e) {
-            return \App\Helpers\ResponseHelper::error('messages.trips_fetch_failed', errors: $e->getMessage());
+            return ResponseHelper::error('messages.trips_fetch_failed', errors: $e->getMessage());
         }
     }
 
-    // جلب تفاصيل رحلة معينة
-    public function show(Request $request, $id)
+    public function show($id)
     {
         try {
-            $trip = \App\Models\Trip::with('truck','driver','shippingCompany:id,company_name,company_image','startCity','endCity', 'checkpoints.city')->find($id);
+            $trip = Trip::with('truck','driver','shippingCompany:id,company_name,company_image','startCity','endCity', 'checkpoints.city')->find($id);
             if (!$trip) {
-                return \App\Helpers\ResponseHelper::error('messages.trip_not_found', errors: 'Trip not found');
+                return ResponseHelper::error('messages.trip_not_found', errors: 'Trip not found');
             }
-            return \App\Helpers\ResponseHelper::success('messages.trip_fetched', new \App\Http\Resources\ShippingCompany\TripResource($trip));
+            return ResponseHelper::success('messages.trip_fetched', new TripResource($trip));
         } catch (\Exception $e) {
-            return \App\Helpers\ResponseHelper::error('messages.trip_fetch_failed', errors: $e->getMessage());
+            return ResponseHelper::error('messages.trip_fetch_failed', errors: $e->getMessage());
         }
+    }
+
+    public function getTripShipments($tripId , Request $request)
+    {
+        try{
+            $filters = new ShipmentsFilter($request);
+            $shipments = $this->tripService->tripShipments($tripId , $filters);
+            return ResponseHelper::success('messages.shipments_fetched', ShipmentResource::collection($shipments)->resource);
+        }catch(Exception $e){
+            return ResponseHelper::error('messages.shipments_fetch_failed', errors: $e->getMessage());
+        }
+
     }
 } 
