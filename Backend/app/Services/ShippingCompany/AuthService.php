@@ -66,9 +66,10 @@ class AuthService{
 
         $tokenResult = $user->createToken('shipping');
         $accessToken = $tokenResult->accessToken;
-        $user->load(['shippingCompany.verificationRequest','shippingCompany.files' => function($q) {
+        $user->load(['shippingCompany','manager.shippingCompany','shippingCompany.verificationRequest','shippingCompany.files' => function($q) {
             $q->orderByDesc('uploaded_at')->limit(2);
         }]);
+
         return [
             'user'        => UserResource::make($user),
             'accessToken' => $accessToken,
