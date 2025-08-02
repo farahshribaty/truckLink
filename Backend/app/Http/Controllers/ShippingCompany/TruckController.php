@@ -18,7 +18,7 @@ class TruckController extends Controller
     {
         try {
             $filters = new TruckFilter($request);
-            $company = auth('shipping')->user();
+            $company = auth('shipping')->user()->shippingCompany;
             $trucks = $this->truckService->getAll($company, $filters);
             return ResponseHelper::success('messages.trucks_fetched', TruckResource::collection($trucks)->resource);
         } catch (\Exception $e) {
@@ -29,7 +29,7 @@ class TruckController extends Controller
     public function show($id)
     {
         try {
-            $company = auth('shipping')->user();
+            $company = auth('shipping')->user()->shippingCompany;
             $truck = $this->truckService->getOne($company, $id);
             return ResponseHelper::success('messages.truck_fetched', new TruckResource($truck));
         } catch (\Exception $e) {
@@ -40,7 +40,7 @@ class TruckController extends Controller
     public function store(TruckRequest $request)
     {
         try {
-            $company = auth('shipping')->user();
+            $company = auth('shipping')->user()->shippingCompany;
             $truck = $this->truckService->create($company, $request->validated());
             return ResponseHelper::success('messages.truck_created', new TruckResource($truck));
         } catch (\Exception $e) {
@@ -51,7 +51,7 @@ class TruckController extends Controller
     public function update(TruckRequest $request, $id)
     {
         try {
-            $company = auth('shipping')->user();
+            $company = auth('shipping')->user()->shippingCompany;
             $truck = $this->truckService->update($company, $id, $request->validated());
             return ResponseHelper::success('messages.truck_updated', new TruckResource($truck));
         } catch (\Exception $e) {
@@ -62,7 +62,7 @@ class TruckController extends Controller
     public function destroy($id)
     {
         try {
-            $company = auth('shipping')->user();
+            $company = auth('shipping')->user()->shippingCompany;
             $this->truckService->delete($company, $id);
             return ResponseHelper::success('messages.truck_deleted');
         } catch (\Exception $e) {
@@ -73,7 +73,7 @@ class TruckController extends Controller
     public function changeStatus($id, $status)
     {
         try {
-            $company = auth('shipping')->user();
+            $company = auth('shipping')->user()->shippingCompany;
             $statusLabel = $this->truckService->changeAccountStatus($company, $id, $status);
             return ResponseHelper::success('messages.truck_status_' . $statusLabel);
         } catch (\Exception $e) {

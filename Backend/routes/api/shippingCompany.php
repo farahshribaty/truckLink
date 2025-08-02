@@ -19,8 +19,6 @@ use App\Http\Controllers\ShippingCompany\TripController;
 use App\Http\Controllers\ShippingCompany\TruckController;
 use App\Http\Controllers\TransferredMaterialController;
 use App\Http\Controllers\WhatsappController;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('shipping-company')->group(function () {
