@@ -75,6 +75,12 @@ Route::prefix('admin/shipment-requests')->middleware(['smart.auth:api'])->group(
     Route::get('/marketplace', [ShipmentRequestController::class, 'index']);
 
 });
+Route::prefix('admin/customs-declaration')->middleware(['smart.auth:api'])->group(function () {
+    Route::get('/{shipmentRequestId}/view', [ShipmentRequestController::class, 'viewCustomsDeclaration'])
+        ->name('admin.customs-declaration.view');
+    Route::get('/{shipmentRequestId}/download', [ShipmentRequestController::class, 'downloadCustomsDeclaration'])
+        ->name('admin.customs-declaration.download');
+});
 
 Route::prefix('admin/product-images')->middleware(['smart.auth:api'])->group(function () {
     Route::get('/{itemId}/view', [AdminProductImageController::class, 'viewProductImage']);

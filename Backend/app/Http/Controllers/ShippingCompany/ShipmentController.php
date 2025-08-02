@@ -20,18 +20,21 @@ use App\Models\Shipment;
 use Exception;
 use App\Models\ShippingCompanyFile;
 use App\Services\ShippingCompany\DocumentService;
+use App\Services\Factory\ShipmentRequestService;
 
 class ShipmentController extends Controller
 {
     protected ShipmentService $service;
     protected InvoiceService $invoiceService;
     protected DocumentService $documentService;
+    protected ShipmentRequestService $shipmentRequestService;
 
-    public function __construct(ShipmentService $service, InvoiceService $invoiceService, DocumentService $documentService)
+    public function __construct(ShipmentService $service, InvoiceService $invoiceService, DocumentService $documentService, ShipmentRequestService $shipmentRequestService)
     {
         $this->service = $service;
         $this->invoiceService = $invoiceService;
         $this->documentService = $documentService;
+        $this->shipmentRequestService = $shipmentRequestService;
     }
 
     public function index(Request $request): JsonResponse
@@ -173,5 +176,85 @@ class ShipmentController extends Controller
                 'X-Content-Type-Options' => 'nosniff'
             ]
         );
+    }
+
+    /**
+     * View customs declaration file
+     */
+    public function viewCustomsDeclaration(int $shipmentRequestId)
+    {
+        try {
+            $result = $this->shipmentRequestService->getCustomsDeclarationFile($shipmentRequestId);
+
+            if (!$result['success']) {
+                return ResponseHelper::error(
+                    $result['message'],
+                    null,
+                    ['error_type' => $result['error_type']],
+                    404
+                );
+            }
+
+            // Return file as inline display
+            return response()->file(
+                $result['file_path'],
+                [
+                    'Content-Type' => $result['content_type'],
+                    'Content-Disposition' => 'inline',
+                    'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                    'Pragma' => 'no-cache',
+                    'Expires' => '0',
+                    'X-Content-Type-Options' => 'nosniff'
+                ]
+            );
+
+        } catch (Exception $e) {
+            return ResponseHelper::error(
+                'messages.customs_declaration_view_failed',
+                null,
+                ['error_type' => 'customs_declaration_view_failed', 'error' => $e->getMessage()],
+                500
+            );
+        }
+    }
+
+    /**
+     * Download customs declaration file
+     */
+    public function downloadCustomsDeclaration(int $shipmentRequestId)
+    {
+        try {
+            $result = $this->shipmentRequestService->getCustomsDeclarationFile($shipmentRequestId);
+
+            if (!$result['success']) {
+                return ResponseHelper::error(
+                    $result['message'],
+                    null,
+                    ['error_type' => $result['error_type']],
+                    404
+                );
+            }
+
+            // Return file as download
+            return response()->download(
+                $result['file_path'],
+                $result['filename'],
+                [
+                    'Content-Type' => $result['content_type'],
+                    'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                    'Pragma' => 'no-cache',
+                    'Expires' => '0',
+                    'X-Content-Type-Options' => 'nosniff'
+                ]
+            );
+
+        } catch (Exception $e) {
+            return ResponseHelper::error(
+                'messages.customs_declaration_download_failed',
+                null,
+                ['error_type' => 'customs_declaration_download_failed', 'error' => $e->getMessage()],
+                500
+            );
+        }
     }
 }

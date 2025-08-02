@@ -73,6 +73,14 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
 
     });
 
+    // Customs Declaration Routes
+    Route::prefix('customs-declaration')->group(function () {
+        Route::get('/{shipmentRequestId}/view', [ShipmentRequestController::class, 'viewCustomsDeclaration'])
+            ->name('factory.customs-declaration.view');
+        Route::get('/{shipmentRequestId}/download', [ShipmentRequestController::class, 'downloadCustomsDeclaration'])
+            ->name('factory.customs-declaration.download');
+    });
+
     // Shipment Requests
     Route::middleware(['factory.verified'])->group(function () {
     Route::prefix('shipment-requests')->group(function () {

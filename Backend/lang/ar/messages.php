@@ -661,4 +661,10 @@ return [
     'settings_updated' => 'تم تحديث الإعداد بنجاح',
     'settings_not_found' => 'الإعداد غير موجود',
     'commercial_record_already_exists' => 'لديك سجل تجاري بالفعل ولا يمكنك رفع سجل آخر.',
+    'customs_declaration_not_found' => 'إعلان الجمارك غير موجود',
+    'customs_declaration_access_denied' => 'ليس لديك صلاحية للوصول إلى إعلان الجمارك هذا',
+    'customs_declaration_file_not_found' => 'ملف إعلان الجمارك غير موجود في التخزين',
+    'customs_declaration_access_failed' => 'فشل في الوصول إلى إعلان الجمارك',
+    'customs_declaration_view_failed' => 'فشل في عرض إعلان الجمارك',
+    'customs_declaration_download_failed' => 'فشل في تحميل إعلان الجمارك',
 ];

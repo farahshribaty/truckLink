@@ -642,4 +642,10 @@ return [
   'settings_fetched' => 'Settings fetched successfully',
   'settings_updated' => 'Setting updated successfully',
   'settings_not_found' => 'Setting not found',
+  'customs_declaration_not_found' => 'Customs declaration not found',
+  'customs_declaration_access_denied' => 'You do not have permission to access this customs declaration',
+  'customs_declaration_file_not_found' => 'Customs declaration file not found in storage',
+  'customs_declaration_access_failed' => 'Failed to access customs declaration',
+  'customs_declaration_view_failed' => 'Failed to view customs declaration',
+  'customs_declaration_download_failed' => 'Failed to download customs declaration',
 ];
