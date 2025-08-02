@@ -114,6 +114,7 @@ class ShipmentController extends Controller
         try {
             $companyId = auth('shipping')->user()->shippingCompany->id;
             $shipments = Shipment::where('shipping_company_id', $companyId)
+                ->whereHas('ratings') // Only shipments that have ratings
                 ->with(['shipmentRequest.factory', 'ratings.user'])
                 ->get();
                 

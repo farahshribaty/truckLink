@@ -68,6 +68,7 @@ class ShipmentController extends Controller
     {
         try {
             $shipments = Shipment::where('shipping_company_id', $companyId)
+                ->whereHas('ratings') // Only shipments that have ratings
                 ->with(['shipmentRequest.factory', 'ratings.user'])
                 ->get();
                 
