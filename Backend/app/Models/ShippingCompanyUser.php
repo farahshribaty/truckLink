@@ -45,30 +45,15 @@ class ShippingCompanyUser extends Authenticatable
         return $this->morphMany(DeviceToken::class, 'owner');
     }
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var array<int, string>
-     */
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
-    /**
-     * The accessors to append to the model's array form.
-     *
-     * @var array<int, string>
-     */
     protected $appends = [
         'full_name',
     ];
 
-    /**
-     * The attributes that should be cast.
-     *
-     * @var array<string, string>
-     */
     protected $casts = [
         'is_company' => 'boolean',
         'password' => 'hashed',
@@ -81,65 +66,59 @@ class ShippingCompanyUser extends Authenticatable
         $this->notify(new ShippingCompanyResetPassword($token));
     }
 
-    /**
-     * Get the shipping company associated with the user.
-     */
     public function shippingCompany(): HasOne
     {
         return $this->hasOne(ShippingCompany::class, 'shipping_company_user_id');
     }
 
-    /**
-     * Get the user's full name.
-     */
+    public function getShippingCompanyAttribute()
+    {
+        if ($this->relationLoaded('shippingCompany')) {
+            return $this->getRelationValue('shippingCompany');
+        }
+
+        $company = ShippingCompany::where('shipping_company_user_id', $this->id)->first();
+        if ($company) {
+            return $company;
+        }
+
+        if ($this->manager) {
+            return $this->manager->shippingCompany;
+        }
+
+        throw new \Exception('Shipping company ID not found for this user.');
+    }
+
     public function getFullNameAttribute(): string
     {
         return "{$this->first_name} {$this->last_name}";
     }
 
-    /**
-     * Scope a query to only include active users.
-     */
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('account_status', AccountStatus::ACTIVE->value);
     }
 
-    /**
-     * Scope a query to only include verified users.
-     */
     public function scopeVerified(Builder $query): Builder
     {
         return $query->where('account_status', AccountStatus::VERIFIED->value);
     }
 
-    /**
-     * Scope a query to only include non-blocked users.
-     */
     public function scopeNotBlocked(Builder $query): Builder
     {
         return $query->where('account_status','!=',AccountStatus::BLOCKED->value);
     }
 
-    /**
-     * Scope a query to include only shipping company representatives.
-     */
     public function scopeIsCompanyRep(Builder $query): Builder
     {
         return $query->where('is_company', true);
     }
 
-    /**
-     * Find user by username
-     */
     public static function findByUsername(string $username): ?self
     {
         return static::where('user_name', $username)->first();
     }
 
-    /**
-     * Find user by phone number
-     */
     public static function findByPhone(string $phone): ?self
     {
         return static::where('phone', $phone)->first();

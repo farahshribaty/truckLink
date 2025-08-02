@@ -11,6 +11,8 @@ class UserResource extends JsonResource
     
     public function toArray($request)
     {
+        $company = $this->shippingCompany ?? $this->manager->shippingCompany;
+
         return [
             'id' => $this->id,
             'first_name' => $this->first_name,
@@ -22,7 +24,7 @@ class UserResource extends JsonResource
             'account_status' => $this->account_status,
             'account_status_text' => AccountStatus::getLabel((int)$this->account_status),
             'verification_message' => $this->getVerificationMessage(),
-            'shipping_company' => CompanyInfoResource::make($this->whenLoaded('shippingCompany')),
+            'shipping_company' => new CompanyInfoResource($company),
         ];
     }
     public function getVerificationMessage(): string
