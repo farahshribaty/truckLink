@@ -42,8 +42,7 @@ class ShipmentRequestResource extends JsonResource
                 'receiver_longitude' => $this->receiver_longitude,
     
                 'offers_count' => $this->offers_count,
-                'customs_document_url' => $this->customs_document_url,
-                'customs_document_id' => $this->customs_document_id,
+                'customs_declaration' => $this->customs_declaration,
                 'items' => ShipmentRequestItemResource::collection($this->whenLoaded('items')),
                 'accepted_offer_id' => $this->accepted_offer_id,
                 'order_id' => $this->shipment?->id,

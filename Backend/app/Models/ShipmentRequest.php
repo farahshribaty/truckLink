@@ -23,7 +23,8 @@ class ShipmentRequest extends Model
         'factory_id',
         'shipping_company_id',
         'factory_address_id',
-        'customs_document_id',
+        // 'customs_document_id',
+        'customs_declaration',
         'shipping_type',
         'is_express',
         'receiver_name',
@@ -49,31 +50,19 @@ class ShipmentRequest extends Model
         'status' => 'integer',
     ];
     protected $appends = [
-        'customs_document_url',
         // 'shipping_type_text',
         'status_text'
     ];
 
   
-    public function customsDocument()
-    {
-        return $this->belongsTo(FactoryFile::class, 'customs_document_id');
-    }
 
-    public function getCustomsDocumentUrlAttribute()
-    {
-        $url = $this->customsDocument?->file_url;
 
-        if (!$url) {
+    public function getDecryptedCustomsDeclaration()
+    {
+        if (!$this->customs_declaration) {
             return null;
         }
-    
-        return preg_replace('#^/storage/#', '', $url);
-    }
-
-    public function getCustomsDocumentFileIdAttribute()
-    {
-        return $this->customs_document_id;
+        return \App\Traits\HasFiles::decryptFile($this->customs_declaration);
     }
 
     public function factory()

@@ -12,6 +12,7 @@ use App\Models\FactoryFile;
 use App\Filters\FactoryShipmentRequestFilter;
 use App\Filters\FactoryMarketplaceFilter;
 use App\Models\ShippingCompany;
+use App\Traits\HasFiles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -26,11 +27,10 @@ class ShipmentRequestService
     {
         DB::beginTransaction();
         try {
-            // Upload customs document to factory_files table
-            $customsDocumentId = null;
+            // Upload customs document directly to shipment_requests
+            $customsDeclarationPath = null;
             if (isset($data['customs_document']) && $data['customs_document'] instanceof UploadedFile) {
-                $customsFile = $this->uploadCustomsDocumentToFactoryFiles($factoryId, $data['customs_document']);
-                $customsDocumentId = $customsFile->id;
+                $customsDeclarationPath = HasFiles::storeEncryptedFile($data['customs_document'], 'shipment_customs');
             } else {
                 // Customs document is required
                 DB::rollBack();
@@ -40,13 +40,12 @@ class ShipmentRequestService
                     'error_type' => 'customs_document_required'
                 ];
             }
-            
             // Create shipment request
             $requestData = [
                 'factory_id' => $factoryId,
                 'shipping_company_id' => $data['shipping_company_id'] ?? null,
                 'factory_address_id' => $data['factory_address_id'],
-                'customs_document_id' => $customsDocumentId,
+                'customs_declaration' => $customsDeclarationPath,
                 'shipping_type' => $data['shipping_type'],
                 'is_express' => $data['is_express'],
                 'receiver_name' => $data['receiver_name'],
@@ -58,39 +57,30 @@ class ShipmentRequestService
                 'receiver_longitude' => $data['receiver_longitude'] ?? null,
                 'status' => ShipmentRequestEnum::Pending->value,
             ];
-            
             $shipmentRequest = ShipmentRequest::create($requestData);
-            
             // Process shipment items
             $this->processShipmentItems($shipmentRequest, $data['shipments']);
-            
             DB::commit();
-            
             $shipmentRequest = $shipmentRequest->fresh([
                 'items.category', 
                 'factoryAddress.city', 
                 'receiverCity',
-                'customsDocument'
             ]);
             broadcast(new MarketPlaceEvent($shipmentRequest));
             $companies = ShippingCompany::filterWhoShouldSee($shipmentRequest);
-            
             foreach ($companies as $company) {
                 broadcast(new MarketPlaceEvent($shipmentRequest, $company->id));
             }
-
             return [
                 'success' => true,
                 'message' => 'messages.shipment_request_created',
                 'data' => $shipmentRequest
             ];
-            
         } catch (Exception $e) {
             DB::rollBack();
             Log::error('Error creating shipment request: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString()
             ]);
-            
             return [
                 'success' => false,
                 'message' => 'messages.shipment_request_creation_failed',
@@ -106,7 +96,6 @@ class ShipmentRequestService
         try {
             $shipmentRequest = ShipmentRequest::where('id', $id)
                 ->where('factory_id', $factoryId)
-                ->with('items')
                 ->first();
                 
             if (!$shipmentRequest) {
@@ -128,26 +117,16 @@ class ShipmentRequestService
                 ];
             }
             
-            // Log incoming data for debugging
-            Log::info('Update shipment request - incoming data', [
-                'shipment_request_id' => $id,
-                'data_keys' => array_keys($data),
-                'has_shipments' => isset($data['shipments']),
-                'shipments_data' => $data['shipments'] ?? 'not provided'
-            ]);
-            
-            // Upload new customs document if provided
+            // Handle customs document update if provided
             if (isset($data['customs_document']) && $data['customs_document'] instanceof UploadedFile) {
-                // Delete old customs document if exists
-                if ($shipmentRequest->customs_document_id) {
-                    $oldFile = FactoryFile::find($shipmentRequest->customs_document_id);
-                    if ($oldFile) {
-                        $oldFile->delete();
-                    }
+                // Delete old customs document file if exists
+                if ($shipmentRequest->customs_declaration) {
+                    Storage::delete($shipmentRequest->customs_declaration);
                 }
                 
-                $customsFile = $this->uploadCustomsDocumentToFactoryFiles($factoryId, $data['customs_document']);
-                $data['customs_document_id'] = $customsFile->id;
+                // Upload new customs document
+                $customsDeclarationPath = HasFiles::storeEncryptedFile($data['customs_document'], 'shipment_customs');
+                $data['customs_declaration'] = $customsDeclarationPath;
             }
             
             // Remove old customs_document field from data array
@@ -188,7 +167,6 @@ class ShipmentRequestService
                 'items.category', 
                 'factoryAddress.city', 
                 'receiverCity',
-                'customsDocument'
             ]);
             
             return [
@@ -239,12 +217,9 @@ class ShipmentRequestService
                 ];
             }
             
-            // Delete customs document from factory_files table
-            if ($shipmentRequest->customs_document_id) {
-                $customsFile = FactoryFile::find($shipmentRequest->customs_document_id);
-                if ($customsFile) {
-                    $customsFile->delete();
-                }
+            // Delete customs document file if exists
+            if ($shipmentRequest->customs_declaration) {
+                Storage::delete($shipmentRequest->customs_declaration);
             }
             
             // Delete shipment items images
@@ -286,7 +261,6 @@ class ShipmentRequestService
                 'factoryAddress.city', 
                 'receiverCity', 
                 'factory',
-                'customsDocument',
             ]);
             $query->where('factory_id', $factoryId);
             $shipmentRequest = $query->find($id);
@@ -325,7 +299,6 @@ class ShipmentRequestService
                 'factoryAddress.city', 
                 'receiverCity',
                 'items',
-                'customsDocument',
             ]);
             $query->where('factory_id', $factoryId);
             return $filter->apply($query)->paginate($filter->perPage());
@@ -352,27 +325,6 @@ class ShipmentRequestService
         }
     
         return $shipment_request;
-    }
-    
-    /**
-     * Upload customs document to factory_files table using FileType enum.
-     */
-    private function uploadCustomsDocumentToFactoryFiles(int $factoryId, UploadedFile $file): FactoryFile
-    {
-        // Validate file extension
-        $extension = strtolower($file->getClientOriginalExtension());
-        $allowedExtensions = ['pdf', 'jpg', 'jpeg', 'png'];
-        
-        if (!in_array($extension, $allowedExtensions)) {
-            throw new Exception('Invalid file extension. Allowed: ' . implode(', ', $allowedExtensions));
-        }
-        
-        // Use the FactoryFile model's storeFile method to create the file record
-        return FactoryFile::storeFile(
-            $factoryId, 
-            FileType::Shipment_Customs_Document->value,
-            $file
-        );
     }
     
     /**
@@ -641,7 +593,7 @@ class ShipmentRequestService
         try {
             $shipmentRequest = ShipmentRequest::where('id', $id)
                 ->where('factory_id', $factoryId)
-                ->with(['items.category', 'factoryAddress.city', 'receiverCity', 'customsDocument'])
+                ->with(['items.category', 'factoryAddress.city', 'receiverCity'])
                 ->first();
                 
             if (!$shipmentRequest) {
@@ -694,7 +646,6 @@ class ShipmentRequestService
                     'items.category', 
                     'factoryAddress.city', 
                     'receiverCity',
-                    'customsDocument'
                 ])
             ];
         } catch (Exception $e) {
@@ -833,5 +784,106 @@ class ShipmentRequestService
             ]);
             throw new Exception('Failed to store product image: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Get customs declaration file for viewing/downloading
+     */
+    public function getCustomsDeclarationFile(int $shipmentRequestId): array
+    {
+        try {
+            // Find the shipment request
+            $shipmentRequest = ShipmentRequest::with([
+                'factory',
+                'shippingCompany',
+                'factoryAddress.city',
+                'receiverCity'
+            ])->findOrFail($shipmentRequestId);
+
+            // Check if customs declaration exists
+            if (!$shipmentRequest->customs_declaration) {
+                return [
+                    'success' => false,
+                    'message' => 'messages.customs_declaration_not_found',
+                    'error_type' => 'customs_declaration_not_found'
+                ];
+            }
+
+
+
+            // Check if file exists in storage
+            if (!Storage::exists($shipmentRequest->customs_declaration)) {
+                Log::warning("Customs declaration file not found in storage", [
+                    'shipment_request_id' => $shipmentRequestId,
+                    'file_path' => $shipmentRequest->customs_declaration
+                ]);
+                return [
+                    'success' => false,
+                    'message' => 'messages.customs_declaration_file_not_found',
+                    'error_type' => 'customs_declaration_file_not_found'
+                ];
+            }
+
+            $decrypted = HasFiles::decryptFile($shipmentRequest->customs_declaration);
+            $extension = pathinfo($shipmentRequest->customs_declaration, PATHINFO_EXTENSION);
+            $tmpPath = sys_get_temp_dir() . '/customs_declaration_' . $shipmentRequestId . '_' . uniqid() . '.' . $extension;
+            file_put_contents($tmpPath, $decrypted);
+            
+            Log::info("Customs declaration decrypted and saved to temporary path: {$tmpPath}");
+            
+            $contentType = $this->getContentTypeByExtension($extension);
+            $filename = "customs_declaration_request_{$shipmentRequestId}.{$extension}";
+
+            // Log the access
+            Log::info("Customs declaration accessed", [
+                'shipment_request_id' => $shipmentRequestId,
+                'file_path' => $shipmentRequest->customs_declaration,
+                'temp_path' => $tmpPath
+            ]);
+
+            return [
+                'success' => true,
+                'file_path' => $tmpPath,
+                'filename' => $filename,
+                'content_type' => $contentType,
+                'decrypted_content' => $decrypted,
+                'shipment_request' => $shipmentRequest
+            ];
+
+        } catch (Exception $e) {
+            Log::error("Error accessing customs declaration: " . $e->getMessage(), [
+                'shipment_request_id' => $shipmentRequestId,
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return [
+                'success' => false,
+                'message' => 'messages.customs_declaration_access_failed',
+                'error_type' => 'customs_declaration_access_failed',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+
+
+    /**
+     * Get content type based on file extension
+     */
+    private function getContentTypeByExtension(string $extension): string
+    {
+        $contentTypes = [
+            'pdf' => 'application/pdf',
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'doc' => 'application/msword',
+            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'xls' => 'application/vnd.ms-excel',
+            'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ];
+
+        $extension = strtolower($extension);
+        return $contentTypes[$extension] ?? 'application/octet-stream';
     }
 }

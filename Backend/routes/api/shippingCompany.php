@@ -62,6 +62,14 @@ Route::prefix('shipping-company')->group(function () {
             Route::get('/download/{file}', [DocumentController::class, 'download'])->name('shipping.documents.download');
             Route::get('/{id}/view', [DocumentController::class, 'viewDocument']);
         });
+
+        // Customs Declaration Routes
+        Route::prefix('customs-declaration')->group(function () {
+            Route::get('/{shipmentRequestId}/view', [ShipmentController::class, 'viewCustomsDeclaration'])
+                ->name('shipping.customs-declaration.view');
+            Route::get('/{shipmentRequestId}/download', [ShipmentController::class, 'downloadCustomsDeclaration'])
+                ->name('shipping.customs-declaration.download');
+        });
         Route::prefix('factory/documents')->group(function () {
             Route::get('/{fileId}/view', [FactoryDocumentController::class, 'viewDocument']);
         });
