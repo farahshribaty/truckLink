@@ -187,7 +187,20 @@ return [
 #################################################Invoices#####################################################
   'invoice_status_changed'         => 'Invoice status updated successfully',
   'invoice_status_change_failed'   => 'Failed to change invoice status',
-
+#################################################Complaints#####################################################
+  'complaint_already_exists'       => 'There is already an existing complaint against the same entity for this shipment.',
+  'complaint_fetched'              => 'Complaint fetched successfully.',
+  'complaints_fetched'             => 'Complaints fetched successfully.',
+  'complaint_created'              => 'Complaint created successfully.',
+  'complaint_creation_failed'      => 'Failed to create complaint.',
+  'complaint_updated'              => 'Complaint updated successfully.',
+  'complaint_update_failed'        => 'Failed to update complaint.',
+  'complaint_deleted'              => 'Complaint deleted successfully.',
+  'complaint_deletion_failed'      => 'Failed to delete complaint.',
+  'complaint_not_found'            => 'Complaint not found or does not belong to your company.',
+  'complaint_fetch_failed'         => 'Failed to fetch complaint data.',
+  'complaints_fetch_failed'        => 'Failed to fetch complaints list.',
+  
   // Admin Management
   'super_admin_created' => 'Super admin created successfully',
   'super_admin_creation_failed' => 'Failed to create super admin',

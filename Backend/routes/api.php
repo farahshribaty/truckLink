@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\Factory\TripController;
 use App\Models\Trip;
 use Illuminate\Http\Request;
