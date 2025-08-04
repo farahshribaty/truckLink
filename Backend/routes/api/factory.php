@@ -10,6 +10,7 @@ use App\Http\Controllers\Factory\FactoryOfferController;
 use App\Http\Controllers\CityController;
 use App\Http\Controllers\Factory\ClarificationReplyController;
 use App\Http\Controllers\Factory\CompanyController;
+use App\Http\Controllers\Factory\ComplaintController;
 use App\Http\Controllers\Factory\DashboardController;
 use App\Http\Controllers\Factory\ShipmentController;
 use App\Http\Controllers\Factory\TripController;
@@ -117,6 +118,18 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
     Route::prefix('factories')->group(function () {
         Route::get('/', [FactoryProfileController::class, 'publicFactoryList']);
         Route::get('/{factoryId}', [FactoryProfileController::class, 'publicProfile']);
+    });
+    Route::prefix('complaint-types')->group(function () {
+        Route::get('/', [ComplaintController::class, 'complaintTypes']);
+    });
+
+    Route::prefix('complaints')->group(function () {
+        Route::get('/', [ComplaintController::class, 'index']);
+        Route::post('/', [ComplaintController::class, 'store']);
+        Route::get('{complaint}', [ComplaintController::class, 'show']);
+        Route::post('{complaint}/messages', [ComplaintController::class, 'sendMessage']);
+        Route::patch('{complaint}/status', [ComplaintController::class, 'updateStatus']);
+        Route::delete('{complaint}', [ComplaintController::class, 'destroy']);
     });
 });
     Route::get('/materials', [TransferredMaterialController::class, 'index']);
