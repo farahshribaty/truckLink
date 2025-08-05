@@ -11,10 +11,10 @@ enum ComplaintStatus: int {
     public function label(): string
     {
         return match($this) {
-            self::Pending => 'Pending',
-            self::InProgress => 'InProgress',
-            self::Escalated => 'Escalated',
-            self::Solved => 'Solved',
+            self::Pending => __('messages.complaint_status_pending'),
+            self::InProgress => __('messages.complaint_status_in_progress'),
+            self::Escalated => __('messages.complaint_status_escalated'),
+            self::Solved => __('messages.complaint_status_solved'),
         };
     }
 

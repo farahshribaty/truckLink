@@ -127,6 +127,7 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
         Route::get('/', [FactoryProfileController::class, 'publicFactoryList']);
         Route::get('/{factoryId}', [FactoryProfileController::class, 'publicProfile']);
     });
+    
     Route::prefix('complaint-types')->group(function () {
         Route::get('/', [ComplaintController::class, 'complaintTypes']);
     });
@@ -136,7 +137,7 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
         Route::post('/', [ComplaintController::class, 'store']);
         Route::get('{complaint}', [ComplaintController::class, 'show']);
         Route::post('{complaint}/messages', [ComplaintController::class, 'sendMessage']);
-        Route::patch('{complaint}/status', [ComplaintController::class, 'updateStatus']);
+        Route::post('{complaint}/status', [ComplaintController::class, 'updateStatus']);
         Route::delete('{complaint}', [ComplaintController::class, 'destroy']);
     });
 });

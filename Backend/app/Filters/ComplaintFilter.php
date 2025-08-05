@@ -11,10 +11,17 @@ class ComplaintFilter
 {
     protected Request $request;
     protected Builder $query;
+    protected $user;
 
     public function __construct(Request $request)
     {
         $this->request = $request;
+    }
+
+    public function setUser($user): self
+    {
+        $this->user = $user;
+        return $this;
     }
 
     public function apply(Builder $query): Builder
@@ -62,21 +69,19 @@ class ComplaintFilter
 
     protected function filterByComplainant(): self
     {
-        if ($this->request->filled('isImComplainant') && auth()->check()) {
+        if ($this->request->filled('isImComplainant')) {
             $isComplainant = filter_var($this->request->get('isImComplainant'), FILTER_VALIDATE_BOOLEAN);
     
-            $user = auth('factory')->user() ?? auth('shipping')->user();
-
-            if ($user instanceof \App\Models\FactoryUser) {
+            if ($this->user instanceof \App\Models\FactoryUser) {
                 $model = \App\Models\Factory::class;
-                $userId = $user->factory->id; 
-            } elseif ($user instanceof \App\Models\ShippingCompanyUser) {
+                $userId = $this->user->factory->id;
+            } elseif ($this->user instanceof \App\Models\ShippingCompanyUser) {
                 $model = \App\Models\ShippingCompany::class;
-                $userId = $user->shippingCompany->id;
+                $userId = $this->user->shippingCompany->id;
             } else {
                 return $this;
             }
-
+    
             if ($isComplainant) {
                 $this->query->where('complainant_type', $model)
                             ->where('complainant_id', $userId);

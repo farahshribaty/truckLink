@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\ComplaintStatus;
 use App\Http\Resources\Admin\CityResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -15,7 +16,7 @@ class ComplaintResource extends JsonResource
             'type' => ComplaintTypeResource::make($this->whenLoaded('type')) ?? '',
             'description' => $this->description,
             'status' => $this->status->value,
-            'status_text' => $this->status->name,
+            'status_text' => ComplaintStatus::getLabel($this->status->value),
             'shipment_id' => $this->shipment_id,
             'current_round_number' => $this->current_round_number,
             'current_round_start_date' => $this->current_round_start_date->format('Y-m-d H:i:s'),
@@ -32,12 +33,13 @@ class ComplaintResource extends JsonResource
             'from_city' => CityResource::make($this->fromCity()) ,
             'to_city' => CityResource::make($this->toCity()) ,
             'expected_delivery_order' => $this->expectedTime()->format('Y-m-d H:i:s') ?? null,
+            'messages' => ComplaintMessageResource::collection($this->whenLoaded('messages')) 
         ];
     }
     public function isComplainant($user): bool
     {
         if (!$user) return false;
-
+        
         if ($user instanceof \App\Models\ShippingCompanyUser) {
             return $this->complainant_type === \App\Models\ShippingCompany::class &&
                 $this->complainant_id === $user->shippingCompany->id;
