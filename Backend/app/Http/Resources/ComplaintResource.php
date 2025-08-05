@@ -19,10 +19,10 @@ class ComplaintResource extends JsonResource
             'status_text' => ComplaintStatus::getLabel($this->status->value),
             'shipment_id' => $this->shipment_id,
             'current_round_number' => $this->current_round_number,
-            'current_round_start_date' => $this->current_round_start_date->format('Y-m-d H:i:s'),
+            'current_round_start_date' => $this->current_round_start_date?->format('Y-m-d H:i:s'),
             'total_rounds' => $this->rounds->count(),
             'rest_time_to_finish_round' => $this->remainingTime(),
-            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
+            'created_at' => $this->created_at?->format('Y-m-d H:i:s'),
             'isImComplainant' => $this->isComplainant(auth()->user()),
             'complainant_id' => $this->complainant_id,
             'complainant_name' => $this->complainant_name,
@@ -32,7 +32,7 @@ class ComplaintResource extends JsonResource
             'defendant_type_text' => class_basename($this->defendant_type),
             'from_city' => CityResource::make($this->fromCity()) ,
             'to_city' => CityResource::make($this->toCity()) ,
-            'expected_delivery_order' => $this->expectedTime()->format('Y-m-d H:i:s') ?? null,
+            'expected_delivery_order' => $this->expectedTime()?->format('Y-m-d H:i:s') ?? null,
             'messages' => ComplaintMessageResource::collection($this->whenLoaded('messages')) 
         ];
     }

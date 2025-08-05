@@ -17,7 +17,7 @@ class ComplaintMessageResource extends JsonResource
             'sender_type' => $this->sender_type,
             'message' => $this->message,
             'image' => $this->image_url,
-            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
+            'created_at' => $this->created_at?->format('Y-m-d H:i:s'),
             'isComplainant' => $this->is_complainant,
             'name' => $this->sender->company_name ?? $this->sender->factory_name ,
             'logo_image' => $this->sender->company_image ?? $this->sender->factory_image,
