@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\ComplaintStatus;
+use App\Enums\ShipmentStatus;
 use App\Filters\ComplaintFilter;
 use App\Http\Resources\ComplaintResource;
 use App\Models\Complaint;
@@ -12,6 +13,7 @@ use App\Models\Shipment;
 use App\Models\ShippingCompany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use ParagonIE\Sodium\Compat;
 
 class ComplaintService
 {
@@ -29,11 +31,27 @@ class ComplaintService
         
         if ($existing) {
             throw ValidationException::withMessages([
-                'shipment_id' => __('messages.complaint_already_exsists')
+                'shipment_id' => __('messages.complaint_already_exists')
             ]);
         }
+        $shipment = Shipment::with('shipmentRequest')->findOrFail($data['shipment_id']);
+        if ($user instanceof \App\Models\Factory) {
+            if ($shipment->shipmentRequest->factory_id !== $user->id) {
+                throw ValidationException::withMessages([
+                    'shipment_id' => __('messages.shipment_not_found',['id' => $shipment->id])
+                ]);
+            }
+        }
         
-        return DB::transaction(function () use ($data, $user) {
+        if ($user instanceof \App\Models\ShippingCompany) {
+            if ($shipment->shipping_company_id !== $user->id) {
+                throw ValidationException::withMessages([
+                    'shipment_id' => __('messages.shipment_not_found',['id' => $shipment->id])
+                ]);
+            }
+        }
+        
+        return DB::transaction(function () use ($data, $user , $shipment) {
             $complaint = Complaint::create([
                 ...$data,
                 'complainant_id' => $user->id,
@@ -60,7 +78,7 @@ class ComplaintService
             $complaint->update([
                 'current_round_number' => $round->round_number,
             ]);
-
+            $shipment->update(['shipment_status' , ShipmentStatus::SUSPENDED->value]);
             return $complaint;
         });
     }
@@ -144,18 +162,18 @@ class ComplaintService
                   ->where('defendant_id', $factory_id);
             });
         })
-        ->with(['type', 'rounds', 'messages', 'complainant', 'defendant']);
+        ->with(['type', 'complainant', 'defendant']);
         $baseQuery = $filter->apply($baseQuery);
         
         return [
-            'pending' => ComplaintResource::collection(clone $baseQuery->where('status', ComplaintStatus::Pending)->get()),
-            'in_progress' => ComplaintResource::collection(clone $baseQuery->where('status', ComplaintStatus::InProgress)->get()),
-            'escalated' => ComplaintResource::collection(clone $baseQuery->where('status', ComplaintStatus::Escalated)->get()),
-            'solved' => ComplaintResource::collection(clone $baseQuery->where('status', ComplaintStatus::Solved)->get()),
-        ];
+            'pending' => ComplaintResource::collection((clone $baseQuery)->where('status', ComplaintStatus::Pending)->get()),
+            'in_progress' => ComplaintResource::collection((clone $baseQuery)->where('status', ComplaintStatus::InProgress)->get()),
+            'escalated' => ComplaintResource::collection((clone $baseQuery)->where('status', ComplaintStatus::Escalated)->get()),
+            'solved' => ComplaintResource::collection((clone $baseQuery)->where('status', ComplaintStatus::Solved)->get()),
+        ]; 
     }
 
-    public function getAllForCompany(int $company_id)
+    public function getAllForCompany(int $company_id , ComplaintFilter $filter)
     {
         $baseQuery = Complaint::query()
         ->where(function ($query) use ($company_id) {
@@ -167,13 +185,26 @@ class ComplaintService
                   ->where('defendant_id', $company_id);
             });
         })
-        ->with(['type', 'rounds', 'messages', 'complainant', 'defendant']);
+        ->with(['type', 'complainant', 'defendant']);
+        $baseQuery = $filter->apply($baseQuery);
 
         return [
-            'pending' => ComplaintResource::collection(clone $baseQuery->where('status', ComplaintStatus::Pending)->get()),
-            'in_progress' => ComplaintResource::collection(clone $baseQuery->where('status', ComplaintStatus::InProgress)->get()),
-            'escalated' => ComplaintResource::collection(clone $baseQuery->where('status', ComplaintStatus::Escalated)->get()),
-            'solved' => ComplaintResource::collection(clone $baseQuery->where('status', ComplaintStatus::Solved)->get()),
-        ];
+            'pending' => ComplaintResource::collection((clone $baseQuery)->where('status', ComplaintStatus::Pending)->get()),
+            'in_progress' => ComplaintResource::collection((clone $baseQuery)->where('status', ComplaintStatus::InProgress)->get()),
+            'escalated' => ComplaintResource::collection((clone $baseQuery)->where('status', ComplaintStatus::Escalated)->get()),
+            'solved' => ComplaintResource::collection((clone $baseQuery)->where('status', ComplaintStatus::Solved)->get()),
+        ];        
+    }
+    public function getAllForAdmin(ComplaintFilter $filter)
+    {
+        $baseQuery = Complaint::with(['type', 'complainant', 'defendant']);
+        $baseQuery = $filter->apply($baseQuery);
+
+        return [
+            'pending' => ComplaintResource::collection((clone $baseQuery)->where('status', ComplaintStatus::Pending)->get()),
+            'in_progress' => ComplaintResource::collection((clone $baseQuery)->where('status', ComplaintStatus::InProgress)->get()),
+            'escalated' => ComplaintResource::collection((clone $baseQuery)->where('status', ComplaintStatus::Escalated)->get()),
+            'solved' => ComplaintResource::collection((clone $baseQuery)->where('status', ComplaintStatus::Solved)->get()),
+        ];  
     }
 }

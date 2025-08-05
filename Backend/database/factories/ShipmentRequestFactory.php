@@ -20,7 +20,7 @@ class ShipmentRequestFactory extends Factory
                 ? \App\Models\ShippingCompany::inRandomOrder()->value('id') 
                 : null,
             'factory_address_id' => \App\Models\FactoryAddress::inRandomOrder()->value('id'),
-            'customs_document_id' => \App\Models\FactoryFile::inRandomOrder()->value('id'),
+            // 'customs_document_id' => \App\Models\FactoryFile::inRandomOrder()->value('id'),
             'shipping_type' => $this->faker->numberBetween(0,1),
             'is_express' => $this->faker->boolean,
             'receiver_name' => $this->faker->name,

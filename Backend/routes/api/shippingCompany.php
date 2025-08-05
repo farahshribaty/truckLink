@@ -8,6 +8,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ShippingCompany\AuthController;
 use App\Http\Controllers\ShippingCompany\BranchesController;
 use App\Http\Controllers\ShippingCompany\ClarificationController;
+use App\Http\Controllers\ShippingCompany\ComplaintController;
 use App\Http\Controllers\ShippingCompany\DashboardController;
 use App\Http\Controllers\ShippingCompany\DocumentController;
 use App\Http\Controllers\ShippingCompany\DriverController;
@@ -142,12 +143,23 @@ Route::prefix('shipping-company')->group(function () {
             Route::get('/', [FactoryController::class, 'index']);
             Route::get('/{id}', [FactoryController::class, 'show']);
         });
+
+        Route::prefix('complaint-types')->group(function () {
+            Route::get('/', [ComplaintController::class, 'complaintTypes']);
+        });
+
+        Route::prefix('complaints')->group(function () {
+            Route::get('/', [ComplaintController::class, 'index']);
+            Route::post('/', [ComplaintController::class, 'store']);
+            Route::get('{complaint}', [ComplaintController::class, 'show']);
+            Route::post('{complaint}/messages', [ComplaintController::class, 'sendMessage']);
+            Route::post('{complaint}/status', [ComplaintController::class, 'updateStatus']);
+            Route::delete('{complaint}', [ComplaintController::class, 'destroy']);
+        });
     });
     
     Route::middleware('auth:api,shipping,factory')->group(function () { 
-        Route::get('public-profile/{id}', [AuthController::class, 'publicProfile']);
-        
-        
+        Route::get('public-profile/{id}', [AuthController::class, 'publicProfile']);  
     });
 
     Route::post('/send-whatsapp', [WhatsappController::class, 'send']);

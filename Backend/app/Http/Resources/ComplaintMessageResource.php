@@ -12,12 +12,15 @@ class ComplaintMessageResource extends JsonResource
         return [
             'id' => $this->id,
             'complaint_id' => $this->complaint_id,
+            'round' => ComplaintRoundResource::make($this->whenLoaded('round')),
+            'sender_id' => $this->sender_id,
+            'sender_type' => $this->sender_type,
             'message' => $this->message,
             'image' => $this->image_url,
-            'created_at' => $this->created_at,
+            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
             'isComplainant' => $this->is_complainant,
-            'name' => optional($this->sender)->name,
-            'logo_image' => optional($this->sender)->logo ?? null,
+            'name' => $this->sender->company_name ?? $this->sender->factory_name ,
+            'logo_image' => $this->sender->company_image ?? $this->sender->factory_image,
         ];
     }
 }
