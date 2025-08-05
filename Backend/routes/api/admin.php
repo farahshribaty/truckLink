@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\ShipmentRequestController;
 use App\Http\Controllers\Admin\AdminProductImageController;
 use App\Http\Controllers\TransferredMaterialController;
 use App\Http\Controllers\Admin\AdminCityController;
+use App\Http\Controllers\Admin\ComplaintController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\ShippingOfferController;
@@ -119,6 +120,16 @@ Route::prefix('/admin')->middleware(['smart.auth:api'])->group(function () {
     Route::delete('/cities/{id}', [AdminCityController::class, 'destroy']);
     Route::get('/all-cities', [AdminCityController::class, 'allCities']);
     Route::get('dashboard' , [DashboardController::class , 'index']);
+
+    Route::prefix('complaint-types')->group(function () {
+        Route::get('/', [ComplaintController::class, 'complaintTypes']);
+    });
+    Route::prefix('complaints')->group(function () {
+        Route::get('/', [ComplaintController::class, 'index']);
+        Route::get('{complaint}', [ComplaintController::class, 'show']);
+        Route::post('{complaint}/status', [ComplaintController::class, 'updateStatus']);
+        Route::delete('{complaint}', [ComplaintController::class, 'destroy']);
+    });
 
 });
 

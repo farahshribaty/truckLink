@@ -7,9 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 class ComplaintMessage extends Model
 {
     protected $fillable = [
-        'complaint_id', 'round_id',
-        'sender_id', 'sender_type',
-        'message', 'image', 'is_complainant'
+        'complaint_id',
+        'round_id',
+        'sender_id', 
+        'sender_type',
+        'message', 
+        'image', 
+        'is_complainant'
     ];
 
     public function sender() 

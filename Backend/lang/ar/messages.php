@@ -163,6 +163,23 @@ return [
     #################################################Invoices#####################################################
     'invoice_status_changed'           => 'تم تحديث حالة الفاتورة بنجاح',
     'invoice_status_change_failed'     => 'فشل في تحديث حالة الفاتورة',
+    #################################################Complaints#####################################################
+    'complaint_already_exists'         => 'هناك شكوى قائمة بالفعل ضد نفس الكيان بسبب هذه الشحنة.',
+    'complaint_fetched'                => 'تم جلب الشكوى بنجاح.',
+    'complaints_fetched'               => 'تم جلب الشكاوي بنجاح.',
+    'complaint_created'                => 'تم إنشاء الشكوى بنجاح.',
+    'complaint_creation_failed'        => 'فشل في إنشاء الشكوى.',
+    'complaint_updated'                => 'تم تحديث الشكوى بنجاح.',
+    'complaint_update_failed'          => 'فشل في تحديث الشكوى.',
+    'complaint_deleted'                => 'تم حذف الشكوى بنجاح.',
+    'complaint_deletion_failed'        => 'فشل في حذف الشكوى.',
+    'complaint_not_found'              => 'الشكوى غير موجودة او لا تنتمي لك.',
+    'complaint_fetch_failed'           => 'فشل في جلب الشكوى.',
+    'complaints_fetch_failed'          => 'فشل في جلب الشكاوي.',
+    'complaint_status_pending'         => 'الشكوى قيد الانتظار',
+    'complaint_status_in_progress'     => 'الشكوى قيد المعالجة',
+    'complaint_status_pending'         => 'الشكوى قيد الانتظار',
+    'complaint_status_in_progress'     => 'الشكوى قيد المعالجة',
 
     // المصادقة
     'login_success' => 'تم تسجيل الدخول بنجاح',

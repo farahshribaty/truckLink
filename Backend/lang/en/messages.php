@@ -200,6 +200,10 @@ return [
   'complaint_not_found'            => 'Complaint not found or does not belong to your company.',
   'complaint_fetch_failed'         => 'Failed to fetch complaint data.',
   'complaints_fetch_failed'        => 'Failed to fetch complaints list.',
+  'complaint_status_pending'       => 'Complaint is pending',
+  'complaint_status_in_progress'   => 'Complaint is in progress',
+  'complaint_status_escalated'     => 'Complaint has been escalated',
+  'complaint_status_solved'        => 'Complaint has been resolved',
   
   // Admin Management
   'super_admin_created' => 'Super admin created successfully',
