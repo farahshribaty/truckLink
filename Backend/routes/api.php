@@ -3,6 +3,8 @@
 use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\Factory\TripController;
 use App\Models\Trip;
+use App\Models\User;
+use App\Notifications\SendPushNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
@@ -57,4 +59,10 @@ Route::post('/custom-broadcasting/auth', function (Request $request) {
     $authData['shared_secret'] = base64_encode(random_bytes(32));
     return response()->json($authData);
 
+});
+
+Route::get('/test-fcm', function () {
+    $user = User::find(1); 
+    $user->notify(new SendPushNotification());
+    return 'Notification sent (check logs)';
 });

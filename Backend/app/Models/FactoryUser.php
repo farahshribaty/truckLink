@@ -55,6 +55,12 @@ class FactoryUser extends Authenticatable
     {
         return $this->morphMany(DeviceToken::class, 'owner');
     }
+
+    public function routeNotificationForFcm()
+    {
+        return $this->deviceTokens->pluck('token')->toArray();
+    }
+
     public function employeeOf(): BelongsTo    
     {
         return $this->belongsTo(Factory::class, 'factory_id');

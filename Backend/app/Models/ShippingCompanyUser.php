@@ -40,11 +40,6 @@ class ShippingCompanyUser extends Authenticatable
         'manager_id'
     ];
 
-    public function deviceTokens()
-    {
-        return $this->morphMany(DeviceToken::class, 'owner');
-    }
-
     protected $hidden = [
         'password',
         'remember_token',
@@ -59,6 +54,16 @@ class ShippingCompanyUser extends Authenticatable
         'password' => 'hashed',
 
     ];
+
+    public function deviceTokens()
+    {
+        return $this->morphMany(DeviceToken::class, 'owner');
+    }
+
+    public function routeNotificationForFcm()
+    {
+        return $this->deviceTokens->pluck('token')->toArray();
+    }
 
     //when using broker->sendResetLink(...) will use this custom notification
     public function sendPasswordResetNotification($token)
