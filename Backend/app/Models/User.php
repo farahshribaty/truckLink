@@ -59,6 +59,11 @@ class User extends Authenticatable
     {
         return $this->morphMany(DeviceToken::class, 'owner');
     }
+    
+    public function routeNotificationForFcm()
+    {
+        return $this->deviceTokens->pluck('token')->toArray();
+    }
 
     /**
      * Scope a query to only include super admins.
