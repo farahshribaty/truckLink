@@ -10,7 +10,9 @@ use App\Models\deviceToken;
 use App\Models\ShippingCompany;
 use Illuminate\Support\Str;
 use App\Models\ShippingCompanyUser;
+use App\Models\User;
 use App\Models\VerificationRequest;
+use App\Notifications\Auth\VerificationRequested;
 use DomainException;
 use Exception;
 use Illuminate\Auth\AuthenticationException;
@@ -126,9 +128,9 @@ class AuthService{
         try {
             $existingRequest = VerificationRequest::where('company_id', $company->id)->latest()->first();
 
-            if ($existingRequest && !in_array($existingRequest->status, [RequestStatus::Rejected->value])) {
-                throw new DomainException(__('messages.verification_failed'));
-            }
+            // if ($existingRequest && !in_array($existingRequest->status, [RequestStatus::Rejected->value])) {
+            //     throw new DomainException(__('messages.verification_failed'));
+            // }
 
             $this->fileService->uploadFile($file1, FileType::Commercial_Register->value, $company->id);
             $this->fileService->uploadFile($file2, FileType::License->value, $company->id);
@@ -140,8 +142,9 @@ class AuthService{
             ]);
             $user->update(['account_status' => AccountStatus::ACTIVE->value]);
 
-            // (Optional) Event or Notification here
-            // event(new NewVerificationRequestSubmitted($newRequest));
+            User::all()->each(function ($user) use ($company) {
+                $user->notify(new VerificationRequested($company->company_name , "/admin/verifications/"));
+            });
 
             DB::commit();
 
