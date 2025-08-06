@@ -204,6 +204,7 @@ return [
   'complaint_status_in_progress'   => 'Complaint is in progress',
   'complaint_status_escalated'     => 'Complaint has been escalated',
   'complaint_status_solved'        => 'Complaint has been resolved',
+  'complaint_status_update_waiting_response' => 'You cannot update the complaint status until the defendant responds to the initial message.',
   
   // Admin Management
   'super_admin_created' => 'Super admin created successfully',

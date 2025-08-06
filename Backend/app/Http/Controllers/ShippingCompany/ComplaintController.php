@@ -39,7 +39,7 @@ class ComplaintController extends Controller
     {
         try{
             $this->authorize('interact', $complaint);
-            return ResponseHelper::success('messages.complaint_fetched',ComplaintResource::make($complaint->load('messages.round' , 'type', 'complainant', 'defendant')));
+            return ResponseHelper::success('messages.complaint_fetched',ComplaintResource::make($complaint->load('rounds.messages', 'type', 'complainant', 'defendant')));
         }catch(Exception $e){
             return ResponseHelper::error('messages.complaint_fetch_failed' ,errors: $e->getMessage());
         }
