@@ -12,7 +12,8 @@ class ComplaintRoundResource extends JsonResource
         return [
             'round_number' => $this->round_number,
             'start_date'   => $this->start_date?->format('Y-m-d H:m:s'),
-            'end_date'   => $this->end_date?->format('Y-m-d H:m:s'),
+            'end_date'     => $this->end_date?->format('Y-m-d H:m:s'),
+            'messages'     => ComplaintMessageResource::collection($this->whenLoaded('messages')),
         ];
     }
 }

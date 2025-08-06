@@ -109,13 +109,16 @@ class ComplaintService
             'sender_id' => $user->id,
             'sender_type' => get_class($user),
             'message' => $data['message'] ?? null,
-            'image' => $data['image'] ?? null,
+            'image' => isset($data['image']) ? $data['image']->store('complaint_messages', 'public') : null,
             'is_complainant' => $isComplainant,
         ]);
     }
 
     public function updateStatus(Complaint $complaint, ComplaintStatus $status): void
     {
+        if($complaint->status === ComplaintStatus::Pending){
+            throw ValidationException::withMessages([ 'status' => __('messages.complaint_status_update_waiting_response')]);
+        }
         if (in_array($status, [ComplaintStatus::Solved, ComplaintStatus::Escalated])) {
             $complaint->rounds()->latest('round_number')->first()?->update([
                 'end_date' => now()
