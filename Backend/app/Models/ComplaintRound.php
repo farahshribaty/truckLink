@@ -16,8 +16,9 @@ class ComplaintRound extends Model
         return $this->belongsTo(Complaint::class); 
     }
 
-    public function messages() 
+    public function messages()
     {
-        return $this->hasMany(ComplaintMessage::class, 'round_id'); 
+        return $this->hasMany(ComplaintMessage::class, 'round_id');
     }
+
 }

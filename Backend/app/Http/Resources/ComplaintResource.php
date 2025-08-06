@@ -26,14 +26,14 @@ class ComplaintResource extends JsonResource
             'isImComplainant' => $this->isComplainant(auth()->user()),
             'complainant_id' => $this->complainant_id,
             'complainant_name' => $this->complainant_name,
-            'complainant_type_text' => class_basename($this->complainant_type),
+            'complainant_type_text' => class_basename(str_replace('\\\\', '\\', $this->complainant_type)),
             'defendant_id' => $this->defendant_id,
             'defendant_name' => $this->defendant_name,
             'defendant_type_text' => class_basename($this->defendant_type),
             'from_city' => CityResource::make($this->fromCity()) ,
             'to_city' => CityResource::make($this->toCity()) ,
             'expected_delivery_order' => $this->expectedTime()?->format('Y-m-d H:i:s') ?? null,
-            'messages' => ComplaintMessageResource::collection($this->whenLoaded('messages')) 
+            'rounds' => ComplaintRoundResource::collection($this->whenLoaded('rounds')),
         ];
     }
     public function isComplainant($user): bool

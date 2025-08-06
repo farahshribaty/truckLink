@@ -180,6 +180,7 @@ return [
     'complaint_status_in_progress'     => 'الشكوى قيد المعالجة',
     'complaint_status_pending'         => 'الشكوى قيد الانتظار',
     'complaint_status_in_progress'     => 'الشكوى قيد المعالجة',
+    'complaint_status_update_waiting_response' => 'لا يمكنك تغيير حالة الشكوى قبل أن يقوم الطرف الآخر بالرد على الرسالة الأولى',
 
     // المصادقة
     'login_success' => 'تم تسجيل الدخول بنجاح',

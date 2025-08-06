@@ -33,7 +33,7 @@ class EmployeeService{
         $data ['manager_id'] = $manager->id;
         $data ['account_status'] = AccountStatus::VERIFIED->value;
         $employee = ShippingCompanyUser::create($data);
-        $manager->notify(new \App\Notifications\SendPushNotification());
+        // $manager->notify(new \App\Notifications\SendPushNotification());
         return $employee;
     }
 
