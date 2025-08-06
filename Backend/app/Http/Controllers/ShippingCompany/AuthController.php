@@ -11,8 +11,10 @@ use App\Http\Requests\ShippingCompany\LoginRequest;
 use App\Http\Requests\ShippingCompany\RegisterRequest;
 use App\Http\Requests\ShippingCompany\ResetPasswordRequest;
 use App\Http\Requests\ShippingCompany\UpdateProfileRequest;
+use App\Http\Resources\NotificationResource;
 use App\Http\Resources\ShippingCompany\CompanyInfoResource;
 use App\Http\Resources\ShippingCompany\UserResource;
+use App\Models\Notification;
 use App\Models\ShippingCompanyUser;
 use App\Services\ShippingCompany\AuthService;
 use App\Services\ShippingCompany\FileService;
@@ -129,6 +131,12 @@ class AuthController extends Controller
         $deviceToken = $this->authService->save($user,$request->token,$request->platform,$request->device_id);
 
         return ResponseHelper::success('messages.device_token_saved' , $deviceToken);
+    }
+
+    public function getAllNotifications()
+    {
+        $notifications = Notification::all();
+        return NotificationResource::collection($notifications);
     }
 
 }

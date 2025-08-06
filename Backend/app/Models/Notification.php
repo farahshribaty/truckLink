@@ -11,7 +11,7 @@ class Notification extends Model
      *
      * @var string
      */
-    protected $table = 'Notifications';
+    protected $table = 'notifications';
     
     /**
      * The attributes that are mass assignable.
