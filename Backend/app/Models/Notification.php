@@ -6,28 +6,16 @@ use Illuminate\Database\Eloquent\Model;
 
 class Notification extends Model
 {
-    /**
-     * The table associated with the model.
-     *
-     * @var string
-     */
+
     protected $table = 'notifications';
-    
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array
-     */
+  
     protected $fillable = [
         'title', 
         'body', 
         'created_at'
     ];
-    
-    /**
-     * Indicates if the model should be timestamped.
-     *
-     * @var bool
-     */
-    public $timestamps = false;
+
+    protected $primaryKey = 'id';
+    public $incrementing = false;
+    protected $keyType = 'string';
 }
