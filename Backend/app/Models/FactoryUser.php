@@ -32,7 +32,8 @@ class FactoryUser extends Authenticatable
         'block_reason',
         'is_admin',
         'is_factory',
-        'factory_id'
+        'factory_id',
+        'previous_account_status'
     ];
 
     protected $hidden = [
@@ -50,6 +51,7 @@ class FactoryUser extends Authenticatable
         'is_admin' => 'boolean',
         'is_factory' => 'boolean',
         'account_status' => 'integer',
+        'blocked_until' => 'datetime'
     ];
 
     public function deviceTokens()

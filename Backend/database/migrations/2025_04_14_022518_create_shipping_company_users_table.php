@@ -21,6 +21,7 @@ return new class extends Migration
             $table->string('user_name', 45)->unique();
             $table->string('password');
             $table->unsignedTinyInteger('account_status')->default(0);
+            $table->tinyInteger('previous_account_status')->nullable();
             $table->timestamp('blocked_until')->nullable();
             $table->boolean('is_company')->default(false);
             $table->foreignId('manager_id')->nullable()->default(null)->constrained('shipping_company_users')->cascadeOnDelete();

@@ -252,6 +252,8 @@ return [
   'verification_accept_failed' => 'Failed to accept verification request',
   'invalid_verification_status' => 'This request is either accepted or rejected before',
   'verification_reject_failed' =>  'Failed to reject verification request',
+  'factory_account_suspended' => 'تم إيقاف حساب المصنع مؤقتاً.',
+  'factory_account_suspended_until' => 'تم إيقاف حساب المصنع مؤقتاً حتى تاريخ :date.',
 
   // Users/Employees
   'user_blocked_success' => 'User blocked successfully',
