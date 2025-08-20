@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\ShippingOfferController;
 use App\Http\Controllers\Admin\TripController;
 use App\Http\Controllers\Admin\ShipmentController;
+use App\Http\Controllers\NotificationController;
 
 Route::prefix('admin/factories')->middleware(['smart.auth:api'])->group(function () {
     // Get all factories with filtering
@@ -25,6 +26,7 @@ Route::prefix('admin/factories')->middleware(['smart.auth:api'])->group(function
     Route::get('/pending-verification', [FactoryVerificationController::class, 'getPendingVerifications']);
     Route::get('/{factoryId}', [AdminFactoryManagementController::class, 'getFactoryDetails']);
     Route::post('/{factoryId}/verify', [FactoryVerificationController::class, 'verifyFactory']);
+    Route::post('change-accounts-status' , [AdminFactoryManagementController::class , 'changeStatus']);
     
     Route::post('/users/{userId}/block', [AdminFactoryManagementController::class, 'blockUser']);
     Route::post('/users/{userId}/unblock', [AdminFactoryManagementController::class, 'unblockUser']);
@@ -65,6 +67,8 @@ Route::prefix('admin/companies')->middleware(['smart.auth:api'])->group(function
     Route::post('verification-requests/{id}/accept', [CompanyManagementController::class, 'acceptVerificationRequest']);
     Route::post('verification-requests/{id}/reject', [CompanyManagementController::class, 'rejectVerificationRequest']);
     Route::get('/documents/{fileId}/view', [CompanyManagementController::class, 'viewCompanyDocument']);
+    Route::post('change-accounts-status' , [CompanyManagementController::class , 'changeStatus']);
+    
     Route::prefix('invoice')->group(function() {
         Route::post('change-status/{invoiceId}' , [ShipmentController::class , 'changeInvoiceStatus']);
     });
@@ -120,6 +124,8 @@ Route::prefix('/admin')->middleware(['smart.auth:api'])->group(function () {
     Route::delete('/cities/{id}', [AdminCityController::class, 'destroy']);
     Route::get('/all-cities', [AdminCityController::class, 'allCities']);
     Route::get('dashboard' , [DashboardController::class , 'index']);
+    Route::get('notification' , [NotificationController::class , 'getAllForAdmin']);
+
 
     Route::prefix('complaint-types')->group(function () {
         Route::get('/', [ComplaintController::class, 'complaintTypes']);

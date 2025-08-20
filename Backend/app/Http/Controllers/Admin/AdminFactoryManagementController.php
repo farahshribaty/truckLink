@@ -15,6 +15,7 @@ use App\Http\Resources\Admin\StatisticsResource;
 use App\Http\Requests\Admin\SendFactoryNotificationRequest;
 use App\Http\Requests\Admin\SendEmployeeNotificationRequest;
 use App\Http\Requests\Admin\UpdateFactoryStatusRequest;
+use App\Http\Requests\Factory\ChangeStatusRequest;
 use App\Http\Resources\Admin\FactoryDetailsResource;
 use App\Services\Admin\FactoriesManagementService;
 use App\Http\Resources\Admin\FactoryResource;
@@ -331,6 +332,17 @@ class AdminFactoryManagementController extends Controller
             return ResponseHelper::success('messages.factories_fetched', FactoryResource::collection($factories)->resource);
         } catch (\Exception $e) {
             return ResponseHelper::error('messages.factories_fetch_failed', errors: $e->getMessage());
+        }
+    }
+
+    public function changeStatus(ChangeStatusRequest $request)
+    {
+        try{
+            $data = $this->factoriesManagementService->changeAccountStatus($request->validated());
+            return ResponseHelper::success('messages.success' , FactoryResource::make($data));
+
+        }catch(Exception $e){
+            return ResponseHelper::error('messages.default_error' , $e->getMessage());
         }
     }
 }

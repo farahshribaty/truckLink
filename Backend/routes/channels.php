@@ -25,14 +25,7 @@ Broadcast::channel('shipment.{trip_code}', function ($user, $tripId) {
 // ]);
 // Log::info('User inside broadcast route', ['user' => auth()->guard('shipping')->user()]);
 
-Broadcast::channel('market-place.shipping.{companyId}', function ($user, $companyId) {
-    // Log::info('farah', [
-    //     'user_id' => $user?->id,
-    //     'company_id' => $user?->shipping_company_id,
-    //     'route_param' => $companyId
-    // ]);
-
-    // $user = auth()->guard('shipping')->user();
+Broadcast::channel('marketPlace.shipping.{companyId}', function ($user, $companyId) {
     return $user instanceof \App\Models\ShippingCompanyUser
         && $user->shippingCompany->id === (int) $companyId;
 });

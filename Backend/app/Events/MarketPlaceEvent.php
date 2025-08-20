@@ -37,7 +37,7 @@ class MarketPlaceEvent implements ShouldBroadcastNow
     public function broadcastOn(): array
     {
         return [
-            new PrivateChannel("market-place.shipping.{$this->shippingCompanyId}"),
+            new PrivateChannel('marketPlace.shipping.'.$this->shippingCompanyId),
             new Channel('market-place.factory'), 
             new Channel('market-place.admin'),
         ];
