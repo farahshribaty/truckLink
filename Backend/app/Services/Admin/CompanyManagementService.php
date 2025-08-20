@@ -210,6 +210,7 @@ class CompanyManagementService
 
         if ($data['type_id'] == 1) {
             $user->update([
+                'previous_account_status' => $user->account_status,
                 'account_status' => AccountStatus::BLOCKED->value, 
             ]);
 
@@ -220,12 +221,14 @@ class CompanyManagementService
             }
 
             $user->update([
+                'previous_account_status' => $user->account_status,
                 'account_status' => AccountStatus::SUSPENDED->value,
                 'blocked_until' => Carbon::now()->addDays((int)$duration),
             ]);
         } elseif ($data['type_id'] == 3) {
             $user->update([
-                'account_status' => AccountStatus::VERIFIED->value,
+                'previous_account_status' => $user->account_status,
+                'account_status' => $user->previous_account_status,
                 'blocked_until' =>null,
             ]);
         }

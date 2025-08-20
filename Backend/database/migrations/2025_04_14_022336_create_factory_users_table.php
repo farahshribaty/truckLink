@@ -22,6 +22,7 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->string('password');
             $table->integer('account_status')->default(AccountStatus::PENDING->value);
+            $table->tinyInteger('previous_account_status')->nullable();
             $table->timestamp('blocked_until')->nullable();
             $table->string('block_reason')->nullable();
             $table->boolean('is_admin')->default(false);
