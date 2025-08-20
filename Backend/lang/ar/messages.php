@@ -247,6 +247,8 @@ return [
     'verification_accept_failed' => 'فشل في قبول طلب التحقق',
     'invalid_verification_status' => 'هذا الطلب تم قبوله او رفضه مسبقا',
     'verification_reject_failed' =>  'فشل في رفض طلب التحقق',
+    'factory_account_suspended' => 'تم إيقاف حساب المصنع مؤقتاً.',
+    'factory_account_suspended_until' => 'تم إيقاف حساب المصنع مؤقتاً حتى تاريخ :date.',
     
     // Users/Employees
     'user_blocked_success' => 'تم حظر المستخدم بنجاح',

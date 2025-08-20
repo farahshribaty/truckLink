@@ -10,8 +10,7 @@ class FactoryDetailsResource extends JsonResource
 {   
     public function toArray(Request $request): array
     {
-        $user = $this->user;
-
+        $user = $this->user ?? $this;
         return [
         'user' => [
             'id' => $this->id,
@@ -42,12 +41,19 @@ class FactoryDetailsResource extends JsonResource
             return __('messages.upload_commercial_record_required');
         }
     
-        $isActivated = $this->active_status;
+        $isActivated = $this->active_status ?? $user->factory?->active_status;
         $isVerified = $user->account_status === AccountStatus::VERIFIED->value;
-    
+        $isSuspended = $user->account_status === AccountStatus::SUSPENDED->value;
+        if ($isSuspended) {
+            return __('messages.factory_account_suspended_until', [
+                'date' => $user->blocked_until->format('Y-m-d H:i:s'),
+            ]);
+        }
+
         return __(
             match (true) {
                 $isActivated && $isVerified => 'messages.factory_and_account_verified',
+                $isSuspended => 'messages.factory_account_suspended',
                 $user->files->isEmpty() => 'messages.upload_commercial_record_required',
                 default => 'messages.commercial_record_under_review',
             }

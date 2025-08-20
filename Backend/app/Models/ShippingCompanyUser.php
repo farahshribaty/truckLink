@@ -38,7 +38,8 @@ class ShippingCompanyUser extends Authenticatable
         'account_status',
         'is_company',
         'manager_id',
-        'blocked_until'
+        'blocked_until',
+        'previous_account_status'
     ];
 
     protected $hidden = [
@@ -53,7 +54,7 @@ class ShippingCompanyUser extends Authenticatable
     protected $casts = [
         'is_company' => 'boolean',
         'password' => 'hashed',
-
+        'blocked_until' => 'datetime'
     ];
 
     public function deviceTokens()

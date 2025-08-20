@@ -19,6 +19,7 @@ use App\Http\Requests\Factory\ChangeStatusRequest;
 use App\Http\Resources\Admin\FactoryDetailsResource;
 use App\Services\Admin\FactoriesManagementService;
 use App\Http\Resources\Admin\FactoryResource;
+use App\Http\Resources\Factory\FactoryUserResource;
 use App\Http\Resources\Factory\ShipmentRequestResource;
 use App\Http\Resources\ShippingCompany\ShipmentResource;
 use App\Services\Factory\ShipmentRequestService;
@@ -339,7 +340,7 @@ class AdminFactoryManagementController extends Controller
     {
         try{
             $data = $this->factoriesManagementService->changeAccountStatus($request->validated());
-            return ResponseHelper::success('messages.success' , FactoryResource::make($data));
+            return ResponseHelper::success('messages.success' , FactoryDetailsResource::make($data));
 
         }catch(Exception $e){
             return ResponseHelper::error('messages.default_error' , $e->getMessage());
