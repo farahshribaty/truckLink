@@ -42,7 +42,7 @@ Route::prefix('shipping-company')->group(function () {
         Route::get('market-place/{id}', [ShippingOfferController::class, 'showRequestDetails'])->name('shipment.details');
         Route::post('/send/driver-link', [WhatsappController::class, 'sendToDriver']);
         Route::get('dashboard' , [DashboardController::class , 'index']);
-        Route::get('noti' , [AuthController::class , 'getAllNotifications']);
+        Route::get('notification' , [NotificationController::class , 'getAllForCompany']);
 
         
         Route::prefix('offers')->group(function () {

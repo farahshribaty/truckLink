@@ -23,6 +23,7 @@ class UserResource extends JsonResource
             'user_name' => $this->user_name,
             'account_status' => $this->account_status,
             'account_status_text' => AccountStatus::getLabel((int)$this->account_status),
+            'blocked_until' => $this->blocked_until?->format('Y-m-d H:m:s') ?? null,
             'verification_message' => $this->getVerificationMessage(),
             'shipping_company' => new CompanyInfoResource($company),
         ];
@@ -30,10 +31,13 @@ class UserResource extends JsonResource
     public function getVerificationMessage(): string
     {
         $isVerified = $this->account_status === AccountStatus::VERIFIED->value;
-
+        $isSuspended = $this->account_status === AccountStatus::SUSPENDED->value;
         return __(
             match (true) {
                 $isVerified => 'messages.company_account_verified',
+                $isSuspended => $this->blocked_until
+                ? __('messages.company_account_suspended_until', [
+                    'date' => $this->blocked_until->format('Y-m-d H:i:s')]): __('messages.company_account_suspended'),
                 $this->shippingCompany?->files->isEmpty() => 'messages.company_upload_commercial_record_required',
                 $this->shippingCompany?->files && $this->shippingCompany?->verificationRequest?->status === RequestStatus::Rejected->value 
                 => 'messages.company_verificationRequest_rejected',

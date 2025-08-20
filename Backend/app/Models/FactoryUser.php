@@ -28,6 +28,7 @@ class FactoryUser extends Authenticatable
         'email',
         'password',
         'account_status',
+        'blocked_until',
         'block_reason',
         'is_admin',
         'is_factory',

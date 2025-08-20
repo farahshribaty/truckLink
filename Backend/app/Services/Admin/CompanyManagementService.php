@@ -10,7 +10,9 @@ use App\Filters\CompanyFilter;
 use App\Filters\GeneralFilter;
 use App\Models\ShippingCompany;
 use App\Models\ShippingCompanyFile;
+use App\Models\ShippingCompanyUser;
 use App\Models\VerificationRequest;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Crypt;
@@ -200,5 +202,34 @@ class CompanyManagementService
             DB::rollBack();
             throw $e;
         }
+    }
+    
+    public function changeAccountStatus(array $data)
+    {
+        $user = ShippingCompanyUser::findOrFail($data['user_id']);
+
+        if ($data['type_id'] == 1) {
+            $user->update([
+                'account_status' => AccountStatus::BLOCKED->value, 
+            ]);
+
+        } elseif ($data['type_id'] == 2) {
+            $duration = $data['duration'] ?? null;
+            if (!$duration) {
+                throw new Exception('Duration is required for temporary block.');
+            }
+
+            $user->update([
+                'account_status' => AccountStatus::SUSPENDED->value,
+                'blocked_until' => Carbon::now()->addDays((int)$duration),
+            ]);
+        } elseif ($data['type_id'] == 3) {
+            $user->update([
+                'account_status' => AccountStatus::VERIFIED->value,
+                'blocked_until' =>null,
+            ]);
+        }
+
+        return $user;
     }
 }

@@ -8,12 +8,14 @@ use App\Filters\OfferFilter;
 use App\Filters\ShipmentsFilter;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ShippingCompany\ChangeStatusRequest;
 use App\Http\Requests\ShippingCompany\UpdateProfileRequest;
 use App\Http\Resources\Admin\CompanyResource;
 use App\Http\Resources\Admin\VerificationRequestsResource;
 use App\Http\Resources\ShippingCompany\CompanyInfoResource;
 use App\Http\Resources\ShippingCompany\ShipmentResource;
 use App\Http\Resources\ShippingCompany\ShippingOfferResource;
+use App\Http\Resources\ShippingCompany\UserResource;
 use App\Services\Admin\CompanyManagementService;
 use App\Services\ShippingCompany\ShipmentService;
 use App\Services\ShippingCompany\ShippingOfferService;
@@ -146,6 +148,17 @@ class CompanyManagementController extends Controller
             $shipments = $this->shipmentService->getOneForShippingCompany($shipmentId , $companyId);            
             return ResponseHelper::success('messages.success', ShipmentResource::make($shipments)->withDetails(true));
         } catch (\Exception $e) {
+            return ResponseHelper::error('messages.default_error' , $e->getMessage());
+        }
+    }
+
+    public function changeStatus(ChangeStatusRequest $request)
+    {
+        try{
+            $data = $this->service->changeAccountStatus($request->validated());
+            return ResponseHelper::success('messages.success' , UserResource::make($data));
+
+        }catch(Exception $e){
             return ResponseHelper::error('messages.default_error' , $e->getMessage());
         }
     }

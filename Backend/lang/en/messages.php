@@ -488,7 +488,8 @@ return [
   'company_upload_commercial_record_required' => 'Please upload your company commercial record to verify your account',
   'company_commercial_record_under_review' => 'Commercial record has been uploaded and your account is under review by administration',
   'company_verificationRequest_rejected' => 'Verification request was rejected , please reupload your commercial record to verify your account',
-
+  'company_account_suspended' => 'Your account is suspended.',
+  'company_account_suspended_until' => 'Your account is suspended until :date.',
   // Transferred Materials
   'materials_fetched' => 'Material categories fetched successfully.',
   'material_fetched' => 'Material category details fetched successfully.',
