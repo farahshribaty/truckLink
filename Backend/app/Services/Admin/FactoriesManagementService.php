@@ -831,4 +831,33 @@ class FactoriesManagementService
         $extension = strtolower($extension);
         return $contentTypes[$extension] ?? 'application/octet-stream';
     }
+
+    public function changeAccountStatus(array $data)
+    {
+        $user = FactoryUser::findOrFail($data['user_id']);
+
+        if ($data['type_id'] == 1) {
+            $user->update([
+                'account_status' => AccountStatus::BLOCKED, 
+            ]);
+
+        } elseif ($data['type_id'] == 2) {
+            $duration = $data['duration'] ?? null;
+            if (!$duration) {
+                throw new Exception('Duration is required for temporary block.');
+            }
+
+            $user->update([
+                'account_status' => AccountStatus::SUSPENDED->value,
+                'blocked_until' => Carbon::now()->addDays($duration),
+            ]);
+        }elseif ($data['type_id'] == 3) {
+            $user->update([
+                'account_status' => AccountStatus::VERIFIED->value,
+                'blocked_until' => null,
+            ]);
+        }
+
+        return $user;
+    }
 }

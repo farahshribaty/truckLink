@@ -61,7 +61,13 @@ class AuthController extends Controller
                 $q->with(['branches.city','materials','files' => function($qu){
                     $qu->orderByDesc('uploaded_at')->limit(2);
                 }])->withCount(['shipments as orders_number','offers as offers_number']);
+            },
+            'manager.shippingCompany' => function ($q) {
+                $q->with(['branches.city','materials','files' => function($qu){
+                    $qu->orderByDesc('uploaded_at')->limit(2);
+                }])->withCount(['shipments as orders_number','offers as offers_number']);
             }])->find(auth('shipping')->id());
+
         return ResponseHelper::success(data: new UserResource($user));
     }
 

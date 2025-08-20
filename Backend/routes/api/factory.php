@@ -14,6 +14,7 @@ use App\Http\Controllers\Factory\ComplaintController;
 use App\Http\Controllers\Factory\DashboardController;
 use App\Http\Controllers\Factory\ShipmentController;
 use App\Http\Controllers\Factory\TripController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ShippingCompany\AuthController;
 use App\Http\Controllers\ShippingCompany\ClarificationController;
 use App\Http\Controllers\WhatsappController;
@@ -40,6 +41,7 @@ Route::prefix('factory')->group(function () {
 Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () {
     Route::post('/logout', [FactoryAuthController::class, 'logout']);
     Route::get('dashboard' , [DashboardController::class , 'index']);
+    Route::get('notification' , [NotificationController::class , 'getAllForFactory']);
     
     Route::get('/profile', [FactoryAuthController::class, 'getProfile']);
     Route::post('/profile', [FactoryAuthController::class, 'updateProfile']);

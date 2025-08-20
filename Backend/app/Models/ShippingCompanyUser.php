@@ -37,7 +37,8 @@ class ShippingCompanyUser extends Authenticatable
         'password',
         'account_status',
         'is_company',
-        'manager_id'
+        'manager_id',
+        'blocked_until'
     ];
 
     protected $hidden = [

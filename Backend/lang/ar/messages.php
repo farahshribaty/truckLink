@@ -427,7 +427,8 @@ return [
     'company_upload_commercial_record_required' => 'يرجى رفع السجل التجاري لتفعيل حسابك',
     'company_commercial_record_under_review' => 'تم رفع السجل التجاري وحسابك قيد المراجعة من قبل الإدارة',
     'company_verificationRequest_rejected' => ' تم رفض طلب التحقق , يرجى اعادة رفع السجل التجاري لتفعيل حسابك',
-
+    'company_account_suspended' => 'تم إيقاف حسابك مؤقتاً.',
+    'company_account_suspended_until' => 'تم إيقاف حسابك مؤقتاً حتى تاريخ :date.',
 
     // Transferred Materials
     'materials_fetched' => 'تم جلب فئات المواد بنجاح',
