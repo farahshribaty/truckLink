@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\AccountStatus;
 use App\Enums\FileType;
+use App\Notifications\FactoryResetPassword;
+use Illuminate\Auth\Passwords\CanResetPassword;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -16,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 class FactoryUser extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable, CanResetPassword;
 
     protected $table = 'factory_users';
     
@@ -62,6 +64,12 @@ class FactoryUser extends Authenticatable
     public function routeNotificationForFcm()
     {
         return $this->deviceTokens->pluck('token')->toArray();
+    }
+
+    //when using broker->sendResetLink(...) will use this custom notification
+    public function sendPasswordResetNotification($token)
+    {
+        $this->notify(new FactoryResetPassword($token));
     }
 
     public function employeeOf(): BelongsTo    

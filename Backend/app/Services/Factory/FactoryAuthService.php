@@ -23,6 +23,7 @@ use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -33,9 +34,6 @@ use Illuminate\Support\Facades\Password;
 
 class FactoryAuthService
 {
-    public function __construct(private PasswordResetService $passwordResetService)
-    {
-    }
 
     public function register(array $userData, array $factoryData, ?UploadedFile $commercialRecord = null): array
     {
@@ -354,74 +352,40 @@ class FactoryAuthService
         }
     }
 
-    public function forgotPassword(array $credentials): array
+    public function forgetPassword(array $data): void
     {
-        try {
-            $status = Password::broker('factory_users')->sendResetLink([
-                'email' => $credentials['email']
-            ]);
+        $status = Password::broker('factory_users')->sendResetLink(
+            ['email' => $data['email']]
+        );
 
-            if ($status === Password::RESET_LINK_SENT) {
-                return [
-                    'success' => true,
-                    'message' => 'messages.password_reset_link_sent',
-                    'data' => ['email' => $credentials['email']]
-                ];
-            } else {
-                return [
-                    'success' => false,
-                    'message' => 'messages.password_reset_link_failed',
-                    'error_type' => 'email_send_failed',
-                    'data' => ['email' => $credentials['email']]
-                ];
-            }
-        } catch (\Exception $e) {
-            return [
-                'success' => false,
-                'message' => 'messages.password_reset_request_failed',
-                'error_type' => 'password_reset_request_failed',
-                'error' => $e->getMessage()
-            ];
+        if ($status !== Password::RESET_LINK_SENT) {
+            throw ValidationException::withMessages([
+                'email' => [trans($status)],
+            ]);
         }
     }
     
-    public function resetPassword(array $data): array
+    public function resetPassword(array $data): void
     {
-        try {
-            $status = Password::broker('factory_users')->reset(
-                [
-                    'email' => $data['email'],
-                    'password' => $data['password'],
-                    'token' => $data['token'],
-                ],
-                function ($user, $password) {
-                    $user->forceFill([
-                        'password' => Hash::make($password)
-                    ])->setRememberToken(\Illuminate\Support\Str::random(60));
-                    $user->save();
-                    event(new \Illuminate\Auth\Events\PasswordReset($user));
-                }
-            );
+        $status = Password::broker('factory_users')->reset(
+            [
+                'email' => $data['email'],
+                'password' => $data['password'],
+                'token' => $data['token'],
+            ],    
+            function (FactoryUser $user, string $password) {
+                $user->forceFill([
+                    'password' => Hash::make($password)
+                ])->setRememberToken(Str::random(60));
 
-            if ($status === Password::PASSWORD_RESET) {
-                return [
-                    'success' => true,
-                    'message' => 'messages.password_reset_success',
-                ];
-            } else {
-                return [
-                    'success' => false,
-                    'message' => 'messages.password_reset_failed',
-                    'error_type' => 'password_reset_failed',
-                ];
+                $user->save();
+                event(new PasswordReset($user));
             }
-        } catch (\Exception $e) {
-            return [
-                'success' => false,
-                'message' => 'messages.password_reset_failed',
-                'error_type' => 'password_reset_failed',
-                'error' => $e->getMessage()
-            ];
+        );
+        if ($status !== Password::PASSWORD_RESET) {
+            throw ValidationException::withMessages([
+                'email' => [__($status)],
+            ]);
         }
     }
 

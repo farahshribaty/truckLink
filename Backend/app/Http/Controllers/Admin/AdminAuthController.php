@@ -49,16 +49,14 @@ class AdminAuthController extends Controller
     
     public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
     {
-        return $this->adminAuthService->forgotPassword($request->email);
+        $this->adminAuthService->forgetPassword($request->validated());
+        return ResponseHelper::success('passwords.sent');
     }
     
     public function resetPassword(ResetPasswordRequest $request): JsonResponse
     {
-        return $this->adminAuthService->resetPassword(
-            $request->email,
-            $request->token,
-            $request->password
-        );
+        $this->adminAuthService->resetPassword($request->validated());
+        return ResponseHelper::success('passwords.reset');
     }
 
     public function createAdmin(AdminRequest $request)
