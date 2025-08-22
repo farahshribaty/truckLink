@@ -21,7 +21,7 @@ class BroadcastServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Broadcast::routes(['middleware' => ['api', 'auth:shipping']]);
+        Broadcast::routes(['middleware' => ['auth:shipping']]);
         require base_path('routes/channels.php');
     }
 }

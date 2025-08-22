@@ -62,7 +62,7 @@ class AuthService{
         if (!$user || !Hash::check($credentials['password'], $user->password)) {
             throw new AuthenticationException(__('messages.invalid_credentials'));
         }
-        if ($user->account_status === AccountStatus::BLOCKED) {
+        if ($user->account_status === AccountStatus::BLOCKED->value) {
             throw new Exception(__('messages.blocked_account'));
         }
 
