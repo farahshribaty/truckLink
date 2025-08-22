@@ -18,9 +18,9 @@ use App\Models\Notification;
 use App\Models\ShippingCompanyUser;
 use App\Services\ShippingCompany\AuthService;
 use App\Services\ShippingCompany\FileService;
-use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Exception;
 
 class AuthController extends Controller
 {
@@ -44,11 +44,13 @@ class AuthController extends Controller
         }
     }
 
-    public function logout()
+    public function logout(Request $request)
     {
         $user = auth('shipping')->user();
         if ($user) {
-            // Revoke only shipping tokens, not all tokens
+            $user->deviceTokens()
+            ->where('device_id', $request->header('X-Device-ID'))->delete();
+
             $user->tokens()->where('name', 'shipping')->delete();
         }
         return ResponseHelper::success('messages.logged_out');

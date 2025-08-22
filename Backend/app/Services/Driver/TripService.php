@@ -4,6 +4,7 @@ namespace App\Services\Driver;
 
 use App\Enums\CheckPointStatus;
 use App\Enums\ShipmentStatus;
+use App\Enums\ShippingType;
 use App\Enums\TripStatus;
 use App\Events\DriverLocationUpdated;
 use App\Events\ShipmentStatusChanged;
@@ -37,8 +38,18 @@ class TripService
             }
             if ($newStatus === TripStatus::FINISHED) {
                 $trip->end_time = now();
+                if ($trip->driver) {
+                    $trip->driver->update(['is_available' => true]);
+                }
+    
+                if ($trip->truck) {
+                    $trip->truck->update(['is_available' => true]);
+                }
             }
             $trip->save();
+
+            $checkpoint = null;
+            $checkpointStatus = null;
 
             if ($checkpointId) {
                 $checkpoint = $trip->checkpoints()->where('id', $checkpointId)->first();
@@ -53,11 +64,15 @@ class TripService
             }    
     
             foreach ($trip->shipments as $shipment) {
+                if (in_array($shipment->shipment_status, [ShipmentStatus::DELIVERED,ShipmentStatus::CANCELLED])) {
+                    continue;
+                }
+
                 $orderStatus = $this->mapTripStatusToOrderStatus($newStatus, $oldStatus , $trip, $shipment , $checkpoint);
-                if ($orderStatus) {
+                if ($orderStatus && $shipment->shipment_status !== $orderStatus) {
                     $shipment->shipment_status = $orderStatus;
 
-                    if ($orderStatus === ShipmentStatus::DELIVERED || $orderStatus === ShipmentStatus::READY_TO_DELIVER) {
+                    if (in_array($orderStatus, [ShipmentStatus::DELIVERED,ShipmentStatus::READY_TO_DELIVER]) && $shipment->delivered_at === null) {
                         $shipment->delivered_at = now();
                     }
                     $shipment->save();
@@ -80,8 +95,8 @@ class TripService
             },
 
             TripStatus::AT_CHECKPOINT => (
-                $shipment->shipmentRequest->receiver_city_id === $checkpoint->city_id
-                    ? ShipmentStatus::REACHED_DESTINATION
+                $checkpoint && $shipment->shipmentRequest->receiver_city_id === $checkpoint->city_id
+                    ? ShipmentStatus::REACHED_DESTINATION   
                     : (
                         $this->isFirstCheckpoint($trip, $checkpoint->city_id)
                             ? ShipmentStatus::ASSIGNED_TO_TRIP //keep the shipment status the same at the first checkpoint
@@ -89,7 +104,8 @@ class TripService
                     )
             ),
 
-            TripStatus::FINISHED => ShipmentStatus::REACHED_DESTINATION,
+            TripStatus::FINISHED => ( $shipment?->shipmentRequest?->shipping_type === ShippingType::DOOR_TO_DOOR->value 
+            ? ShipmentStatus::DELIVERED : ShipmentStatus::REACHED_DESTINATION ),
             TripStatus::CANCELLED => ShipmentStatus::CANCELLED,
             TripStatus::SUSPENDED => ShipmentStatus::SUSPENDED,
 

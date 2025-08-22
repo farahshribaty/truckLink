@@ -11,6 +11,8 @@ use App\Models\ShippingCompany;
 use App\Http\Resources\Admin\CompanyResource;
 use App\Http\Resources\ShippingCompany\ShipmentResource;
 use App\Http\Resources\ShippingCompany\MarketPlaceResource;
+use App\Models\Complaint;
+use App\Models\Factory;
 
 class DashboardService
 {
@@ -33,13 +35,21 @@ class DashboardService
         
         $paymentsPaid = (float) Invoice::where('factory_id', $factory->id)->where('status', InvoiceStatus::Paid->value)->sum('amount');
         $paymentsUnpaid = (float) Invoice::where('factory_id', $factory->id)->where('status', InvoiceStatus::Unpaid->value)->sum('amount');
-        $complaints = 0; 
+        $complaints = Complaint::query()->where(function ($query) use ($factory) {
+            $query->where(function ($q) use ($factory) {
+                $q->where('complainant_type', Factory::class)
+                  ->where('complainant_id', $factory->id);
+            })->orWhere(function ($q) use ($factory) {
+                $q->where('defendant_type', Factory::class)
+                  ->where('defendant_id', $factory->id);
+            });
+        })->count(); 
 
         $marketplaceRequests = ShipmentRequest::whereNull('accepted_offer_id')->whereNull('shipping_company_id')->latest()->take(7)->orderBy('id' , 'desc')->get();
-        $recentOrders = Shipment::with(['invoice','shipmentRequest.factoryAddress.city', 'shipmentRequest.receiverCity'
+        $recentOrders = Shipment::with(['invoice','shipmentRequest.factoryAddress.city', 'shipmentRequest.receiverCity' ,'acceptedOffer'
         ])->whereHas('shipmentRequest', function ($q) use ($factory) {
             $q->where('factory_id', $factory->id);
-        })->latest()->take(5)->get();
+        })->latest()->take(5)->orderBy('id' , 'desc')->get();
 
         $companies = ShippingCompany::with('materials')->whereHas('shipments.shipmentRequest', function ($q) use ($factory) {
             $q->where('factory_id', $factory->id);

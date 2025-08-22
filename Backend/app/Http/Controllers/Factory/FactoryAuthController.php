@@ -70,10 +70,10 @@ class FactoryAuthController extends Controller
     /**
      * Logout the authenticated user.
      */
-    public function logout(): JsonResponse
+    public function logout(Request $request): JsonResponse
     {
         $user = Auth::guard('factory')->user();
-        $result = $this->factoryAuthService->logout($user);
+        $result = $this->factoryAuthService->logout($user , $request);
         
         return $result['success'] 
             ? ResponseHelper::success($result['message'])

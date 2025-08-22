@@ -27,11 +27,10 @@ class ShipmentController
         }
     }
 
-    // جلب تفاصيل شحنة معينة
     public function show($id)
     {
         try {
-            $shipment = Shipment::with(['shipmentRequest', 'acceptedOffer', 'invoice'])->find($id);
+            $shipment = Shipment::with(['shipmentRequest.items', 'acceptedOffer', 'invoice'])->find($id);
             if (!$shipment) {
                 return ResponseHelper::error('messages.shipment_not_found', errors: 'Shipment not found');
             }
