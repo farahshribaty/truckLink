@@ -85,13 +85,8 @@ class FactoryAuthController extends Controller
      */
     public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
     {
-        $result = $this->factoryAuthService->forgotPassword([
-            'email' => $request->email
-        ]);
-        
-        return $result['success'] 
-            ? ResponseHelper::success($result['message'], $result['data'] ?? null)
-            : ResponseHelper::error($result['message'], $result['data'] ?? null, ['error_type' => $result['error_type']]);
+        $this->factoryAuthService->forgetPassword($request->validated());
+        return ResponseHelper::success('passwords.sent');
     }
     
     /**
@@ -99,15 +94,8 @@ class FactoryAuthController extends Controller
      */
     public function resetPassword(ResetPasswordRequest $request): JsonResponse
     {
-        $result = $this->factoryAuthService->resetPassword([
-            'token' => $request->token,
-            'email' => $request->email,
-            'password' => $request->password,
-        ]);
-        
-        return $result['success'] 
-            ? ResponseHelper::success($result['message'])
-            : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type'] ?? null]);
+        $this->factoryAuthService->resetPassword($request->validated());
+        return ResponseHelper::success('passwords.reset');
     }
     
     /**

@@ -5,11 +5,14 @@ namespace App\Services\Admin;
 use App\Enums\AccountStatus;
 use App\Models\User;
 use App\Helpers\ResponseHelper;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use App\Notifications\AdminPasswordResetNotification;
 use Illuminate\Http\JsonResponse;
 use App\Http\Resources\Admin\AdminResource;
@@ -86,118 +89,40 @@ class AdminAuthService
         }
     }
     
-    public function forgotPassword(string $email): JsonResponse
+    public function forgetPassword(array $data): void
     {
-        try {
-            $user = User::where('email', $email)
-                ->where('is_super_admin', true)
-                ->first();
-                
-            if (!$user) {
-                return ResponseHelper::error(__('messages.user_not_found'));
-            }
-            
-            $token = Str::random(60);
-            
-            DB::table('password_reset_tokens')->updateOrInsert(
-                ['email' => $user->email],
-                [
-                    'token' => Hash::make($token),
-                    'created_at' => now()
-                ]
-            );
-            
-            // إرسال بريد إلكتروني مع رابط إعادة تعيين كلمة المرور
-            try {
-                $user->notify(new AdminPasswordResetNotification($token));
-                
-                Log::info("Admin password reset link sent successfully to: {$email}");
-                
-                return ResponseHelper::success(
-                    __('messages.password_reset_link_sent'),
-                    ['email' => $user->email]
-                );
-            } catch (Exception $e) {
-                Log::error("Failed to send admin password reset email: " . $e->getMessage(), [
-                    'email' => $email,
-                    'trace' => $e->getTraceAsString()
-                ]);
-                
-                return ResponseHelper::error(
-                    __('messages.password_reset_link_failed'),
-                    ['email' => $user->email]
-                );
-            }
-        } catch (Exception $e) {
-            Log::error('Admin password reset request error: ' . $e->getMessage(), [
-                'email' => $email,
-                'trace' => $e->getTraceAsString()
+        $status = Password::broker('users')->sendResetLink(
+            ['email' => $data['email']]
+        );
+
+        if ($status !== Password::RESET_LINK_SENT) {
+            throw ValidationException::withMessages([
+                'email' => [trans($status)],
             ]);
-            
-            return ResponseHelper::error(
-                __('messages.password_reset_request_error'),
-                config('app.debug') ? ['debug' => $e->getMessage()] : null
-            );
         }
     }
     
-    public function resetPassword(string $email, string $token, string $password): JsonResponse
+    public function resetPassword(array $data): void
     {
-        try {
-            // التحقق من وجود الرمز
-            $tokenRecord = DB::table('password_reset_tokens')
-                ->where('email', $email)
-                ->first();
-                
-            if (!$tokenRecord) {
-                return ResponseHelper::error(__('messages.token_invalid_or_expired'));
+        $status = Password::broker('users')->reset(
+            [
+                'email' => $data['email'],
+                'password' => $data['password'],
+                'token' => $data['token'],
+            ],    
+            function (User $user, string $password) {
+                $user->forceFill([
+                    'password' => Hash::make($password)
+                ])->setRememberToken(Str::random(60));
+
+                $user->save();
+                event(new PasswordReset($user));
             }
-            
-            // التحقق من صحة الرمز
-            $validToken = Hash::check($token, $tokenRecord->token);
-            if (!$validToken) {
-                Log::info("Invalid token for admin email: {$email}");
-                
-                return ResponseHelper::error(__('messages.token_invalid'));
-            }
-            
-            // التحقق من صلاحية الرمز (1 ساعة)
-            if (Carbon::parse($tokenRecord->created_at)->addHour()->isPast()) {
-                DB::table('password_reset_tokens')->where('email', $email)->delete();
-                
-                return ResponseHelper::error(__('messages.token_expired'));
-            }
-            
-            // البحث عن المستخدم
-            $user = User::where('email', $email)
-                ->where('is_super_admin', true)
-                ->first();
-                
-            if (!$user) {
-                return ResponseHelper::error(__('messages.user_not_found'));
-            }
-            
-            // تحديث كلمة المرور
-            $user->password = Hash::make($password);
-            $user->save();
-            
-            // حذف الرمز
-            DB::table('password_reset_tokens')->where('email', $email)->delete();
-            
-            // إلغاء جميع الرموز المميزة
-            $user->tokens()->delete();
-            
-            return ResponseHelper::success(__('messages.password_reset_success'));
-        } catch (Exception $e) {
-            Log::error('Admin password reset error: ' . $e->getMessage(), [
-                'email' => $email,
-                'trace' => $e->getTraceAsString()
+        );
+        if ($status !== Password::PASSWORD_RESET) {
+            throw ValidationException::withMessages([
+                'email' => [__($status)],
             ]);
-            
-            return ResponseHelper::error(
-                __('messages.password_reset_error'),
-                config('app.debug') ? ['debug' => $e->getMessage()] : null
-            );
         }
     }
 

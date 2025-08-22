@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Notifications\AdminPasswordResetNotification;
+use Illuminate\Auth\Passwords\CanResetPassword;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -10,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable, CanResetPassword;
 
     /**
      * The table associated with the model.
@@ -63,6 +65,12 @@ class User extends Authenticatable
     public function routeNotificationForFcm()
     {
         return $this->deviceTokens->pluck('token')->toArray();
+    }
+
+    //when using broker->sendResetLink(...) will use this custom notification
+    public function sendPasswordResetNotification($token)
+    {
+        $this->notify(new AdminPasswordResetNotification($token));
     }
 
     /**
