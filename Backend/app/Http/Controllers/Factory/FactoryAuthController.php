@@ -19,6 +19,7 @@ use App\Filters\VerificationRequestFilter;
 use App\Filters\EmployeeFilter;
 use App\Filters\FactoryAddressFilter;
 use App\Filters\FactoryFileFilter;
+use App\Http\Requests\SaveDeviceTokenRequest;
 use App\Http\Resources\Admin\FactoryResource;
 use App\Http\Resources\Factory\FactoryProfileResource;
 use App\Http\Resources\Factory\FactoryUserResource;
@@ -528,5 +529,13 @@ class FactoryAuthController extends Controller
         return $result['success'] 
             ? ResponseHelper::success($result['message'], $result['data'])
             : ResponseHelper::error($result['message'], null, ['error_type' => $result['error_type']]);
+    }
+
+    public function saveToken(SaveDeviceTokenRequest $request)
+    {
+        $user = auth('factory')->user(); 
+        $deviceToken = $this->factoryAuthService->save($user,$request->token,$request->platform,$request->device_id);
+
+        return ResponseHelper::success('messages.device_token_saved' , $deviceToken);
     }
 }
