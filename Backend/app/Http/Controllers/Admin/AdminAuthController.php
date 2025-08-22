@@ -32,10 +32,10 @@ class AdminAuthController extends Controller
         }
     }
     
-    public function logout(): JsonResponse
+    public function logout(Request $request): JsonResponse
     {
         $user = Auth::guard('api')->user();
-        return $this->adminAuthService->logout($user);
+        return $this->adminAuthService->logout($user ,$request);
     }
     
     public function changePassword(ChangePasswordRequest $request): JsonResponse

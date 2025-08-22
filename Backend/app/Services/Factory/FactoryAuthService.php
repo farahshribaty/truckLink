@@ -20,17 +20,16 @@ use App\Models\FactoryAddress;
 use App\Models\FactoryFile;
 use App\Models\FactoryUser;
 use App\Models\VerificationRequest;
-use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 
 class FactoryAuthService
@@ -91,12 +90,14 @@ class FactoryAuthService
 
     }
 
-    public function logout(FactoryUser $user): array
+    public function logout(FactoryUser $user , Request $request): array
     {
         try {
             // Revoke only factory tokens, not all tokens
             $user->tokens()->where('name', 'FactoryUserToken')->delete();
-            
+            $user->deviceTokens()
+            ->where('device_id', $request->header('X-Device-ID'))->delete();
+
             return [
                 'success' => true,
                 'message' => 'messages.logout_success'

@@ -63,9 +63,9 @@ class ShipmentResource extends JsonResource
         return [
             'id' => $this->id,
             'status' => ShipmentStatus::getLabel($this->shipment_status->value),
-            'paymentStatus' => isset($this->payment_status) ? InvoiceStatus::getLabel($this->payment_status) : null,
+            'paymentStatus' => InvoiceStatus::getLabel($this->invoice?->status) ,
             'createdAt' => optional($this->created_at)->format('Y-m-d H:m:s'),
-            'estimatedDelivery' => optional($this->delivered_at)->format('Y-m-d H:m:s'),
+            'estimatedDelivery' => optional($this->acceptedOffer?->estimated_time)->format('Y-m-d H:m:s'),
             'instantDelivery' => (bool)($shipmentRequest?->is_express),
             'shipmentType' => ShippingType::getLabel($shipmentRequest?->shipping_type),
             'fromCity' => CityResource::make($fromCity),
