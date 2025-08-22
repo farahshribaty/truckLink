@@ -212,7 +212,11 @@ class TripService
 
             TripStatus::AT_CHECKPOINT => (
                 $checkpoint && $shipment->shipmentRequest->receiver_city_id === $checkpoint->city_id
-                    ? ShipmentStatus::REACHED_DESTINATION
+                    ?(
+                    $shipment->shipmentRequest->shipping_type === ShippingType::DOOR_TO_DOOR->value
+                        ? ShipmentStatus::DELIVERED
+                        : ShipmentStatus::REACHED_DESTINATION
+                    )
                     : (
                         $this->isFirstCheckpoint($trip, $checkpoint->city_id)
                             ? ShipmentStatus::ASSIGNED_TO_TRIP //keep the shipment status the same at the first checkpoint

@@ -21,11 +21,11 @@ class VerifyTripAccess
         }
 
         $trip = Trip::where('private_code', $tripCode)
-        // ->whereIn('status', [
-        //     TripStatus::PENDING->value,
-        //     TripStatus::ON_THE_WAY->value,
-        //     TripStatus::AT_CHECKPOINT->value
-        // ])
+        ->whereIn('status', [
+            TripStatus::PENDING->value,
+            TripStatus::ON_THE_WAY->value,
+            TripStatus::AT_CHECKPOINT->value
+        ])
         ->first();
 
         if (!$trip) {

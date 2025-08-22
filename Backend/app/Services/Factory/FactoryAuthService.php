@@ -14,6 +14,7 @@ use App\Http\Resources\Admin\FactoryResource;
 use App\Http\Resources\Factory\FactoryAddressResource;
 use App\Http\Resources\Factory\FactoryFileResource;
 use App\Http\Resources\Factory\FactoryUserResource;
+use App\Models\DeviceToken;
 use App\Models\Factory;
 use App\Models\FactoryAddress;
 use App\Models\FactoryFile;
@@ -1706,5 +1707,16 @@ class FactoryAuthService
                 'messages.factory_verified' : 
                 'messages.wait_for_verification'
         ];
+    }
+
+    public function save(FactoryUser $user, string $token, string $platform , string $device_id): DeviceToken
+    {
+        return $user->deviceTokens()->updateOrCreate(['device_id' => $device_id], 
+            [
+                'token' => $token,
+                'platform' => $platform,
+                'device_id' => $device_id
+            ]
+        );
     }
 }

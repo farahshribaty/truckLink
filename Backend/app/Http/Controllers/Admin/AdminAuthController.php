@@ -14,6 +14,7 @@ use App\Http\Requests\Admin\LoginRequest;
 use App\Http\Requests\Admin\ChangePasswordRequest;
 use App\Http\Requests\Admin\ForgotPasswordRequest;
 use App\Http\Requests\Admin\ResetPasswordRequest;
+use App\Http\Requests\SaveDeviceTokenRequest;
 use App\Http\Resources\Admin\AdminResource;
 use Illuminate\Http\Request;
 
@@ -126,6 +127,14 @@ class AdminAuthController extends Controller
             return 
             ResponseHelper::error('messages.profile_update_failed', errors: $e->getMessage());
         }
+    }
+
+    public function saveToken(SaveDeviceTokenRequest $request)
+    {
+        $user = auth('api')->user(); 
+        $deviceToken = $this->adminAuthService->save($user,$request->token,$request->platform,$request->device_id);
+
+        return ResponseHelper::success('messages.device_token_saved' , $deviceToken);
     }
 }
 
