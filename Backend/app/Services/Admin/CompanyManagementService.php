@@ -214,6 +214,13 @@ class CompanyManagementService
                 'account_status' => AccountStatus::BLOCKED->value, 
             ]);
 
+            if($user->manager_id === null){
+                ShippingCompanyUser::where('manager_id' , $user->id)->update([
+                    'previous_account_status' => DB::raw('account_status'),
+                    'account_status' => AccountStatus::BLOCKED->value, 
+                ]);
+            }
+
         } elseif ($data['type_id'] == 2) {
             $duration = $data['duration'] ?? null;
             if (!$duration) {

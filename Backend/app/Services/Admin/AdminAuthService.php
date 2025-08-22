@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Log;
 use App\Notifications\AdminPasswordResetNotification;
 use Illuminate\Http\JsonResponse;
 use App\Http\Resources\Admin\AdminResource;
+use App\Models\DeviceToken;
 use Exception;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -258,5 +259,16 @@ class AdminAuthService
         $admin->fill($data);
         $admin->save();
         return new \App\Http\Resources\Admin\AdminResource($admin);
+    }
+    
+    public function save(User $user, string $token, string $platform , string $device_id): DeviceToken
+    {
+        return $user->deviceTokens()->updateOrCreate(['device_id' => $device_id], 
+            [
+                'token' => $token,
+                'platform' => $platform,
+                'device_id' => $device_id
+            ]
+        );
     }
 }
