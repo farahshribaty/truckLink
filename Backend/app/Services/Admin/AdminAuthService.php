@@ -20,6 +20,7 @@ use App\Models\DeviceToken;
 use Exception;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
 
 class AdminAuthService
 {
@@ -37,12 +38,14 @@ class AdminAuthService
        return [$user , $accessToken];
     }
 
-    public function logout(User $user): JsonResponse
+    public function logout(User $user ,Request $request): JsonResponse
     {
         try {
             // Revoke only admin tokens, not all tokens
             $user->tokens()->where('name', 'AdminToken')->delete();
-            
+            $user->deviceTokens()
+            ->where('device_id', $request->header('X-Device-ID'))->delete();
+
             return ResponseHelper::success(__('messages.logout_success'));
         } catch (Exception $e) {
             Log::error('Admin logout error: ' . $e->getMessage(), [

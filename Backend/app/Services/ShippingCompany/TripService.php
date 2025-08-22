@@ -199,10 +199,6 @@ class TripService
 
     private function mapTripStatusToOrderStatus(TripStatus $tripStatus,TripStatus $oldStatus , Trip $trip, $shipment ,?TripCheckpoint $checkpoint): ?ShipmentStatus
     {
-        if ($shipment->status === ShipmentStatus::REACHED_DESTINATION ||$shipment->status === ShipmentStatus::DELIVERED) {
-            return null; 
-        }
-    
         return match ($tripStatus) {
             TripStatus::PENDING => ShipmentStatus::ASSIGNED_TO_TRIP,
             TripStatus::ON_THE_WAY => match($oldStatus) {
@@ -212,11 +208,7 @@ class TripService
 
             TripStatus::AT_CHECKPOINT => (
                 $checkpoint && $shipment->shipmentRequest->receiver_city_id === $checkpoint->city_id
-                    ?(
-                    $shipment->shipmentRequest->shipping_type === ShippingType::DOOR_TO_DOOR->value
-                        ? ShipmentStatus::DELIVERED
-                        : ShipmentStatus::REACHED_DESTINATION
-                    )
+                    ? ShipmentStatus::REACHED_DESTINATION
                     : (
                         $this->isFirstCheckpoint($trip, $checkpoint->city_id)
                             ? ShipmentStatus::ASSIGNED_TO_TRIP //keep the shipment status the same at the first checkpoint
@@ -224,7 +216,7 @@ class TripService
                     )
             ),
 
-            TripStatus::FINISHED => ( $shipment->shipmentRequest->shipping_type === ShippingType::DOOR_TO_DOOR->value 
+            TripStatus::FINISHED => ( $shipment?->shipmentRequest?->shipping_type === ShippingType::DOOR_TO_DOOR->value 
             ? ShipmentStatus::DELIVERED : ShipmentStatus::REACHED_DESTINATION ),
             TripStatus::CANCELLED => ShipmentStatus::CANCELLED,
             TripStatus::SUSPENDED => ShipmentStatus::SUSPENDED,

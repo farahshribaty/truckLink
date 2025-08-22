@@ -90,6 +90,7 @@ class ShipmentRequestResource extends JsonResource
             'receiver_latitude' => $this->receiver_latitude,
             'receiver_longitude' => $this->receiver_longitude,
 
+            'items' => ShipmentRequestItemResource::collection($this->whenLoaded('items')),
             'offers_count' => $this->offers_count,
             'totalWeight' => round($this->items->sum('weight') ,2),
             'totalVolume' => round($this->items->sum('volume') ,2),

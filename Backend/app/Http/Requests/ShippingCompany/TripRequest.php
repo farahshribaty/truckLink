@@ -29,8 +29,8 @@ class TripRequest extends FormRequest
         $companyId = auth('shipping')->user()->shippingCompany->id;
         if ($this->isUpdateRoute()) {
             return [
-                'truck_id' => 'sometimes|exists:trucks,id',new AvailableTruck(),
-                'driver_id' => 'sometimes|exists:drivers,id',new AvailableDriver(),
+                'truck_id' => ['sometimes', 'exists:trucks,id', new AvailableTruck()],
+                'driver_id' => ['sometimes', 'exists:drivers,id', new AvailableDriver()],
                 'start_time' => 'sometimes|date',
                 'end_time' => 'sometimes|date|after_or_equal:start_time',
                 'total_distance' => 'sometimes|numeric',
@@ -43,8 +43,8 @@ class TripRequest extends FormRequest
         }
     
         return [
-            'truck_id' => 'required|exists:trucks,id',new AvailableTruck(),
-            'driver_id' => 'required|exists:drivers,id',new AvailableDriver(),
+            'truck_id' => ['required', 'exists:trucks,id', new AvailableTruck()],
+            'driver_id' => ['required', 'exists:drivers,id', new AvailableDriver()],
             'start_time' => 'nullable|date',
             'end_time' => 'nullable|date|after_or_equal:start_time',
             'total_distance' => 'required|numeric',

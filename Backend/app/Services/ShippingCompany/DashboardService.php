@@ -17,6 +17,7 @@ use App\Models\ShipmentRequest;
 use App\Models\ShippingCompanyUser;
 use App\Http\Resources\Admin\CityResource;
 use App\Models\Branch;
+use App\Models\Complaint;
 use App\Models\ShippingCompany;
 
 class DashboardService
@@ -34,7 +35,15 @@ class DashboardService
         $drivers = Driver::where('shipping_company_id' , $company_id)->count();
         $trucks = Truck::where('shipping_company_id', $company_id)->count();
         $employees = ShippingCompanyUser::where('manager_id' , $company_id)->count();
-        $complaints = 10; 
+        $complaints = Complaint::query()->where(function ($query) use ($company_id) {
+            $query->where(function ($q) use ($company_id) {
+                $q->where('complainant_type', ShippingCompany::class)
+                  ->where('complainant_id', $company_id);
+            })->orWhere(function ($q) use ($company_id) {
+                $q->where('defendant_type', ShippingCompany::class)
+                  ->where('defendant_id', $company_id);
+            });
+        })->count(); 
 
         $totalFactoryPaymentsPaid = (float)Invoice::whereHas('shipment', function($q) use($company_id) {
             $q->where('shipping_company_id', $company_id);

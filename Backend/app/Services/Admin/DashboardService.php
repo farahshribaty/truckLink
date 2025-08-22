@@ -8,6 +8,7 @@ use App\Http\Resources\Admin\CityResource;
 use App\Http\Resources\Admin\CompanyResource;
 use App\Models\Branch;
 use App\Models\City;
+use App\Models\Complaint;
 use App\Models\Driver;
 use App\Models\Factory;
 use App\Models\FactoryAddress;
@@ -29,7 +30,7 @@ class DashboardService
         $drivers = Driver::count();
         $companies = ShippingCompany::count();
         $trips = Trip::count();
-        $complaints = 10;
+        $complaints = Complaint::count();
 
         $marketplaceRequests = ShipmentRequest::whereNull('accepted_offer_id')->whereNull('shipping_company_id')->latest()->orderBy('id' , 'desc')->take(7)->get();
         $recentTrips = Trip::latest()->orderBy('id' , 'desc')->take(5)->get();
