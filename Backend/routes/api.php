@@ -6,7 +6,9 @@ use App\Models\Trip;
 use App\Models\User;
 use App\Notifications\SendPushNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Pusher\Pusher;
 
@@ -65,4 +67,24 @@ Route::get('/test-fcm', function () {
     $user = User::find(1); 
     $user->notify(new SendPushNotification());
     return 'Notification sent (check logs)';
+});
+
+Route::post('/custom-broadcasting-auth', function (Illuminate\Http\Request $request) {
+    $user = Auth::guard('shipping')->user();
+    $channelName = $request->channel_name;
+
+    if (!$user || $channelName !== "private-marketPlace.shipping.{$user->shippingCompany->id}") {
+        return response()->json(['message' => 'Forbidden'], 403);
+    }
+
+    $pusher = new Pusher(
+        env('PUSHER_APP_KEY'),
+        env('PUSHER_APP_SECRET'),
+        env('PUSHER_APP_ID'),
+        [
+            'cluster' => env('PUSHER_APP_CLUSTER'),
+            'useTLS' => true
+        ]
+    );
+    return response()->json($pusher->socket_auth($channelName, $request->socket_id));
 });
