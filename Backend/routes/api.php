@@ -86,5 +86,7 @@ Route::post('/custom-broadcasting-auth', function (Illuminate\Http\Request $requ
             'useTLS' => true
         ]
     );
-    return response()->json($pusher->socket_auth($channelName, $request->socket_id));
+    return response($pusher->socket_auth($channelName, $request->socket_id), 200)
+
+    ->header('Content-Type', 'application/json');
 });
