@@ -25,8 +25,8 @@ class MarketPlaceEvent implements ShouldBroadcastNow
             'factoryName' => $shipment->factory->factory_name,
             'factoryImage' => $shipment->factory->factory_image,
             'createdAt' => $shipment->created_at->format('Y-m-d H:i:s'),
-            'fromCity' => $shipment->factoryAddress->city->name,
-            'toCity' => $shipment->receiverCity->name,
+            'fromCity' => CityResource::make($shipment?->factoryAddress?->city),
+            'toCity' => CityResource::make($shipment?->receiverCity),
             'shippingType' => ShippingType::getLabel($shipment->shipping_type),
             'instantDelivery' => $shipment->is_express,
         ];
