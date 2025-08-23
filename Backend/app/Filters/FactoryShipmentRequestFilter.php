@@ -2,8 +2,6 @@
 
 namespace App\Filters;
 
-use App\Enums\ShipmentRequestEnum;
-use App\Enums\ShippingType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -126,23 +124,18 @@ class FactoryShipmentRequestFilter
 
     protected function applySortFilter(Builder $query): Builder
     {
-        $sort = $this->request->query('sort');
-        
-        return match($sort) {
-            'date_asc' => $query->orderBy('created_at', 'asc'),
-            'date_desc' => $query->orderBy('created_at', 'desc'),
-            'status_asc' => $query->orderBy('status', 'asc'),
-            'status_desc' => $query->orderBy('status', 'desc'),
-            'type_asc' => $query->orderBy('shipping_type', 'asc'),
-            'type_desc' => $query->orderBy('shipping_type', 'desc'),
-            'receiver_asc' => $query->orderBy('receiver_name', 'asc'),
-            'receiver_desc' => $query->orderBy('receiver_name', 'desc'),
-            'weight_asc' => $query->withSum('items', 'weight')->orderBy('items_sum_weight', 'asc'),
-            'weight_desc' => $query->withSum('items', 'weight')->orderBy('items_sum_weight', 'desc'),
-            'volume_asc' => $query->withSum('items', 'volume')->orderBy('items_sum_volume', 'asc'),
-            'volume_desc' => $query->withSum('items', 'volume')->orderBy('items_sum_volume', 'desc'),
-            default => $query->orderBy('created_at', 'desc'),
-        };
+        $sortBy = $this->request->query('sort');
+        $order = strtolower($this->request->query('order', 'desc'));
+    
+        $sortableFields = [
+            'created_at' => 'created_at',
+        ];
+    
+        if (isset($sortableFields[$sortBy])) {
+            return $query->orderBy($sortableFields[$sortBy], in_array($order, ['asc', 'desc']) ? $order : 'desc');
+        }
+    
+        return $query->latest();
     }
 
     public function perPage(): int

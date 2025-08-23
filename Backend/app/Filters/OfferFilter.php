@@ -2,7 +2,6 @@
 
 namespace App\Filters;
 
-use App\Enums\RequestStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -26,14 +25,8 @@ class OfferFilter
     {
         $status = $this->request->query('status');
 
-        if ($status && in_array($status, ['Pending', 'Accepted', 'Rejected'])) {
-            $statusValue = match($status) {
-                'Pending' => RequestStatus::Pending->value,
-                'Accepted' => RequestStatus::Accepted->value,
-                'Rejected' => RequestStatus::Rejected->value,
-            };
-
-            $query->where('status', $statusValue);
+        if ($status !== null && is_numeric($status)) {
+            $query->where('status', (int)$status);
         }
 
         return $query;
