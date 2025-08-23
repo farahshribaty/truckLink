@@ -104,7 +104,6 @@ Route::prefix('admin/auth')->group(function () {
         Route::post('/change-password', [AdminAuthController::class, 'changePassword']);
         Route::post('/logout', [AdminAuthController::class, 'logout']);
         Route::get('/check', [AdminAuthController::class, 'checkAuth']);
-        Route::post('device-token', [AdminAuthController::class, 'saveToken']);
 
         // Super admin management (only for super admins) --//impotent maybe I will delete this section
         // Route::middleware('super.admin')->group(function () {
@@ -126,6 +125,7 @@ Route::prefix('/admin')->middleware(['smart.auth:api'])->group(function () {
     Route::get('/all-cities', [AdminCityController::class, 'allCities']);
     Route::get('dashboard' , [DashboardController::class , 'index']);
     Route::get('notification' , [NotificationController::class , 'getAllForAdmin']);
+    Route::post('device-token', [AdminAuthController::class, 'saveToken']);
 
 
     Route::prefix('complaint-types')->group(function () {
