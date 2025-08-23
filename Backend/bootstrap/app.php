@@ -21,6 +21,7 @@ return Application::configure()
             'smart.auth' => \App\Http\Middleware\SmartAuth::class,
             'verify.trip' => \App\Http\Middleware\VerifyTripAccess::class,
             'factory.verified' => \App\Http\Middleware\FactoryVerificationMiddleware::class,
+            'shipping.verified' => \App\Http\Middleware\ShippingCompanyVerificationMiddleware::class,
         ]);
     })
     ->withExceptions(

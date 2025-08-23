@@ -141,4 +141,8 @@ class ShippingCompanyUser extends Authenticatable
         return $this->belongsTo(ShippingCompanyUser::class, 'manager_id');
     }
 
+    public function isVerified(): bool
+    {
+        return $this->account_status === AccountStatus::VERIFIED->value;
+    }
 }
