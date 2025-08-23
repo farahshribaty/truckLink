@@ -26,6 +26,10 @@ class ShipmentRequestFilter
             $query->where('status' , $this->request->input('status'));
         }
 
+        if($this->request->filled('type')){
+            $query->where('shipping_type' , $this->request->input('type'));
+        }
+
         if($this->request->filled('is_express')){
             $query->where('is_express' , filter_var($this->request->input('is_express') , FILTER_VALIDATE_BOOLEAN));
         }

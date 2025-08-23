@@ -2,9 +2,6 @@
 
 namespace App\Filters;
 
-use App\Enums\ShipmentRequestEnum;
-use App\Enums\ShippingType;
-use App\Enums\AccountStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -74,17 +71,19 @@ class FactoryMarketplaceFilter
 
     protected function applySortFilter(Builder $query): Builder
     {
-        $sort = $this->request->query('sort');
-        
-        return match($sort) {
-            'date_asc' => $query->orderBy('created_at', 'asc'),
-            'date_desc' => $query->orderBy('created_at', 'desc'),
-            'type_asc' => $query->orderBy('shipping_type', 'asc'),
-            'type_desc' => $query->orderBy('shipping_type', 'desc'),
-            'express_first' => $query->orderBy('is_express', 'desc')->orderBy('created_at', 'desc'),
-            'regular_first' => $query->orderBy('is_express', 'asc')->orderBy('created_at', 'desc'),
-            default => $query->orderBy('created_at', 'desc'),
-        };
+        $sortBy = $this->request->query('sort');
+        $order = strtolower($this->request->query('order', 'desc'));
+
+        $sortableFields = [
+            'created_at' => 'created_at',
+        ];
+
+        if (isset($sortableFields[$sortBy])) {
+            return $query->orderBy($sortableFields[$sortBy], in_array($order, ['asc', 'desc']) ? $order : 'desc');
+        }
+
+        return $query->latest();
+
     }
 
     public function perPage(): int
