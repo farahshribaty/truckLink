@@ -108,7 +108,7 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
     // Authentication required operations
     Route::post('/logout', [FactoryAuthController::class, 'logout']);
     Route::get('dashboard', [DashboardController::class, 'index']);
-    Route::get('notification', [NotificationController::class, 'getAllForFactory']);
+    Route::get('notifications', [NotificationController::class, 'getAllForFactory']);
     Route::post('device-token', [FactoryAuthController::class, 'saveToken']);
     
     // Profile management (requires authentication)

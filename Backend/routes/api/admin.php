@@ -124,7 +124,7 @@ Route::prefix('/admin')->middleware(['smart.auth:api'])->group(function () {
     Route::delete('/cities/{id}', [AdminCityController::class, 'destroy']);
     Route::get('/all-cities', [AdminCityController::class, 'allCities']);
     Route::get('dashboard' , [DashboardController::class , 'index']);
-    Route::get('notification' , [NotificationController::class , 'getAllForAdmin']);
+    Route::get('notifications' , [NotificationController::class , 'getAllForAdmin']);
     Route::post('device-token', [AdminAuthController::class, 'saveToken']);
 
 
