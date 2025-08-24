@@ -262,8 +262,12 @@ class ShipmentRequestService
                 'receiverCity', 
                 'factory',
             ]);
-            $query->where('factory_id', $factoryId);
-            $shipmentRequest = $query->find($id);
+            
+            // Search for shipment request from marketplace (available requests)
+            $shipmentRequest = $query->whereNull('accepted_offer_id')
+                                   ->whereNull('shipping_company_id')
+                                   ->find($id);
+            
             if (!$shipmentRequest) {
                 return [
                     'success' => false,
@@ -271,6 +275,7 @@ class ShipmentRequestService
                     'error_type' => 'shipment_request_not_found'
                 ];
             }
+            
             return [
                 'success' => true,
                 'message' => 'messages.shipment_request_fetched_successfully',
