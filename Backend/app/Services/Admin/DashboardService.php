@@ -71,32 +71,71 @@ class DashboardService
                 'branch_count' => $city->branches_count,
                 'value' => $totalBranches? round(($city->branches_count / $totalBranches) * 100, 2): 0,
             ];
-        });
+        })
+        ->sortByDesc('value')
+        ->values();
+
+        $topFive = $dashboardCompaniesCities->take(5);
+        $others = $dashboardCompaniesCities->skip(5);
+        $othersCount = $others->sum('branch_count');
+        $othersValue = $others->sum('value');
+
+        if ($othersCount > 0) {
+            $topFive->push([
+                'city' => [
+                    'id' => null,
+                    'name' => 'Others'
+                ],
+                'address_count' => $othersCount,
+                'value' => round($othersValue, 2),
+            ]);
+        }
+
+        $dashboardCompaniesCities = $topFive->values();
 
         $totalAdresses = FactoryAddress::count();
-        $dashboardFactoriesCities = City::withCount('addresses')->get()->filter(fn($city) => $city->addresses_count > 0)
+        $dashboardFactoriesCities = City::withCount('addresses')
+        ->get()
+        ->filter(fn($city) => $city->addresses_count > 0)
         ->map(function ($city) use ($totalAdresses) {
             return [
                 'city' => CityResource::make($city),
                 'address_count' => $city->addresses_count,
-                'value' => $totalAdresses? round(($city->addresses_count / $totalAdresses) * 100, 2): 0,
+                'value' => $totalAdresses ? round(($city->addresses_count / $totalAdresses) * 100, 2) : 0,
             ];
-        })->values();   
+        })
+        ->sortByDesc('value')
+        ->values();
+    
+        $topFive = $dashboardFactoriesCities->take(5);
         
-        $dashboardComplaintsStats = collect([
-            ['month' => 'Jan', 'solved' => 12, 'pending' => 8],
-            ['month' => 'Feb', 'solved' => 15, 'pending' => 6],
-            ['month' => 'Mar', 'solved' => 18, 'pending' => 9],
-            ['month' => 'Apr', 'solved' => 22, 'pending' => 7],
-            ['month' => 'May', 'solved' => 19, 'pending' => 11],
-            ['month' => 'Jun', 'solved' => 25, 'pending' => 5],
-            ['month' => 'Jul', 'solved' => 28, 'pending' => 8],
-            ['month' => 'Aug', 'solved' => 24, 'pending' => 12],
-            ['month' => 'Sep', 'solved' => 31, 'pending' => 6],
-            ['month' => 'Oct', 'solved' => 35, 'pending' => 4],
-            ['month' => 'Nov', 'solved' => 29, 'pending' => 9],
-            ['month' => 'Dec', 'solved' => 42, 'pending' => 3],
-        ]);
+        $others = $dashboardFactoriesCities->skip(5);
+        $othersCount = $others->sum('address_count');
+        $othersValue = $others->sum('value');
+        
+        if ($othersCount > 0) {
+            $topFive->push([
+                'city' => [
+                    'id' => null,
+                    'name' => 'Others'
+                ],
+                'address_count' => $othersCount,
+                'value' => round($othersValue, 2),
+            ]);
+        }
+        
+        $dashboardFactoriesCities = $topFive->values();
+        
+        $dashboardComplaintsStats = $complaints = Complaint::query()
+        ->whereYear('created_at', now()->year)
+        ->get()
+        ->groupBy(fn($complaint) => $complaint->created_at->format('M'))
+        ->map(fn($group) => [
+            'month'   => $group->first()->created_at->format('M'),
+            'solved'  => $group->where('status', 'solved')->count(),
+            'pending' => $group->where('status', 'pending')->count(),
+        ])
+        ->values();
         
         return [
             'dashboardStats' => [
