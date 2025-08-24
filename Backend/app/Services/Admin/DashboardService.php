@@ -30,7 +30,7 @@ class DashboardService
         $drivers = Driver::count();
         $companies = ShippingCompany::count();
         $trips = Trip::count();
-        $complaints = Complaint::count();
+        $complaintsCount = Complaint::count();
 
         $marketplaceRequests = ShipmentRequest::whereNull('accepted_offer_id')->whereNull('shipping_company_id')->latest()->orderBy('id' , 'desc')->take(7)->get();
         $recentTrips = Trip::latest()->orderBy('id' , 'desc')->take(5)->get();
@@ -126,16 +126,31 @@ class DashboardService
         
         $dashboardFactoriesCities = $topFive->values();
         
-        $dashboardComplaintsStats = $complaints = Complaint::query()
-        ->whereYear('created_at', now()->year)
-        ->get()
-        ->groupBy(fn($complaint) => $complaint->created_at->format('M'))
-        ->map(fn($group) => [
-            'month'   => $group->first()->created_at->format('M'),
-            'solved'  => $group->where('status', 'solved')->count(),
-            'pending' => $group->where('status', 'pending')->count(),
-        ])
-        ->values();
+        $months = collect(range(1, 12))->map(fn ($month) => [
+            'month'   => Carbon::create()->month($month)->format('M'),
+            'solved'  => 0,
+            'pending' => 0,
+        ]);
+
+        $complaints = Complaint::query()
+            ->selectRaw("MONTH(created_at) as month_number")
+            ->selectRaw("COUNT(CASE WHEN status = 'solved' THEN 1 END) as solved")
+            ->selectRaw("COUNT(CASE WHEN status = 'pending' THEN 1 END) as pending")
+            ->whereYear('created_at', now()->year)
+            ->groupBy('month_number')
+            ->get();
+
+        $dashboardComplaintsStats = $months->map(function ($monthData) use ($complaints) {
+            $monthNumber = Carbon::parse($monthData['month'])->month;
+            $data = $complaints->firstWhere('month_number', $monthNumber);
+
+            return [
+                'month'   => $monthData['month'],
+                'solved'  => $data->solved ?? 0,
+                'pending' => $data->pending ?? 0,
+            ];
+        });
+
         
         return [
             'dashboardStats' => [
@@ -146,7 +161,7 @@ class DashboardService
                 'drivers'                   => $drivers,
                 'companies'                 => $companies,
                 'trips'                     => $trips,
-                'complaints'                => $complaints,
+                'complaints'                => $complaintsCount,
             ],
             'dashboardEarnings'             => $dashboardEarnings,
             'dashboardCompaniesCities'      => $dashboardCompaniesCities,
