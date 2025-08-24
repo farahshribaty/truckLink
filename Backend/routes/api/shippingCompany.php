@@ -133,7 +133,7 @@ Route::prefix('shipping-company')->middleware(['smart.auth:shipping'])->group(fu
     // Authentication required operations
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('dashboard', [DashboardController::class, 'index']);
-    Route::get('notification', [NotificationController::class, 'getAllForCompany']);
+    Route::get('notifications', [NotificationController::class, 'getAllForCompany']);
     Route::post('device-token', [AuthController::class, 'saveToken']);
     
     // Profile management (requires authentication)

@@ -675,12 +675,11 @@ class FactoriesManagementService
                 'full_storage_path' => storage_path('app/' . $file->file_path)
             ]);
             
-            // Determine the disk for the file
-            $disk = $this->determineDiskForFile($file);
+            // Find the correct disk where the file exists
+            $disk = $this->findFileInDisks($file);
             
-            // Check if file exists in storage
-            if (!Storage::disk($disk)->exists($file->file_path)) {
-                Log::warning("File not found in storage: {$file->file_path} on disk {$disk}");
+            if (!$disk) {
+                Log::warning("File not found in any storage disk: {$file->file_path}");
                 
                 return [
                     'success' => false,
@@ -690,6 +689,8 @@ class FactoriesManagementService
                     'file_url' => $file->file_url ?? null
                 ];
             }
+            
+            Log::info("File found in disk: {$disk}");
             
             // فك التشفير مثل طريقة المصنع
             $decrypted = \App\Traits\HasFiles::decryptFile($file->file_path, $disk);
@@ -736,12 +737,11 @@ class FactoriesManagementService
                 'full_storage_path' => storage_path('app/' . $file->file_path)
             ]);
             
-            // Determine the disk for the file
-            $disk = $this->determineDiskForFile($file);
+            // Find the correct disk where the file exists
+            $disk = $this->findFileInDisks($file);
             
-            // Check if file exists in storage
-            if (!Storage::disk($disk)->exists($file->file_path)) {
-                Log::warning("File not found in storage: {$file->file_path} on disk {$disk}");
+            if (!$disk) {
+                Log::warning("File not found in any storage disk: {$file->file_path}");
                 
                 return [
                     'success' => false,
@@ -751,6 +751,8 @@ class FactoriesManagementService
                     'file_url' => $file->file_url ?? null
                 ];
             }
+            
+            Log::info("File found in disk: {$disk}");
             
             // فك التشفير مثل طريقة المصنع
             $decrypted = \App\Traits\HasFiles::decryptFile($file->file_path, $disk);
@@ -804,6 +806,32 @@ class FactoriesManagementService
         
         // Default to local disk for greater security
         return 'local';
+    }
+
+    /**
+     * Check if file exists in any available disk and return the correct disk.
+     *
+     * @param FactoryFile $file
+     * @return string|null
+     */
+    private function findFileInDisks(FactoryFile $file): ?string
+    {
+        // Try local disk first
+        if (Storage::disk('local')->exists($file->file_path)) {
+            return 'local';
+        }
+        
+        // Try public disk
+        if (Storage::disk('public')->exists($file->file_path)) {
+            return 'public';
+        }
+        
+        // Try default storage
+        if (Storage::exists($file->file_path)) {
+            return 'default';
+        }
+        
+        return null;
     }
 
     /**
