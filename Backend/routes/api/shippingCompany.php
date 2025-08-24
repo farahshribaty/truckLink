@@ -119,6 +119,12 @@ Route::prefix('shipping-company')->group(function () {
             Route::get('/{id}', [TripController::class, 'show']);
             Route::get('shipments/{tripId}', [TripController::class, 'tripShipments']);
         });
+
+        // OFFERS - READ ACCESS (for unverified)
+        Route::prefix('offers')->group(function () {
+            Route::get('/', [ShippingOfferController::class, 'index']);
+            Route::get('{shippingOffer}', [ShippingOfferController::class, 'show']);
+        });
     });
 });
 
@@ -147,10 +153,8 @@ Route::prefix('shipping-company')->middleware(['smart.auth:shipping'])->group(fu
 
     // Verified shipping company operations
     Route::middleware(['shipping.verified'])->group(function () {
-            // OFFERS - PROTECTED (requires verification)
+            // OFFERS - ACTIONS (requires verification)
             Route::prefix('offers')->group(function () {
-                Route::get('/', [ShippingOfferController::class, 'index']);
-                Route::get('{shippingOffer}', [ShippingOfferController::class, 'show']);
                 Route::post('store', [ShippingOfferController::class, 'store']);
                 Route::post('{shippingOffer}', [ShippingOfferController::class, 'update']);
                 Route::delete('{shippingOffer}', [ShippingOfferController::class, 'destroy']);

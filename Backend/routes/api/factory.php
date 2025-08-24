@@ -180,9 +180,7 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
             Route::post('{shipmentId}/rate', [ShipmentController::class, 'rateShipment']);
         });
 
-        // OFFERS - PROTECTED (requires verification)
-        Route::get('/offers', [FactoryOfferController::class, 'getReceivedOffers']);
-        Route::get('/shipment-requests/{requestId}/offers', [FactoryOfferController::class, 'getOffersForRequest']);
+        // OFFERS - ACTIONS (requires verification)
         Route::post('/offers/{offerId}/accept', [FactoryOfferController::class, 'acceptOffer']);
         Route::post('/offers/{offerId}/reject', [FactoryOfferController::class, 'rejectOffer']);
     });
