@@ -12,6 +12,7 @@ use App\Models\FactoryFile;
 use App\Filters\FactoryShipmentRequestFilter;
 use App\Filters\FactoryMarketplaceFilter;
 use App\Models\ShippingCompany;
+use App\Notifications\ShipmentRequest\ShipmentRequestCreatedNotification;
 use App\Traits\HasFiles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -60,6 +61,13 @@ class ShipmentRequestService
             $shipmentRequest = ShipmentRequest::create($requestData);
             // Process shipment items
             $this->processShipmentItems($shipmentRequest, $data['shipments']);
+            if ($shipmentRequest->shipping_company_id) {
+                $companyUser = $shipmentRequest->shippingCompany?->user;
+                if ($companyUser) {
+                    $companyUser->notify(new ShipmentRequestCreatedNotification($shipmentRequest));
+                }
+            }
+    
             DB::commit();
             $shipmentRequest = $shipmentRequest->fresh([
                 'items.category', 
