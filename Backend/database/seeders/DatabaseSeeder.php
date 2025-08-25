@@ -27,7 +27,7 @@ class DatabaseSeeder extends Seeder
             // TruckSeeder::class,
             // TripSeeder::class,
             SettingsSeeder::class,
-            // ComplaintSeeder::class,
+            ComplaintTypeSeeder::class,
         ]);
     }
 }

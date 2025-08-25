@@ -12,7 +12,7 @@ class MaterialResource extends JsonResource
     {
         $route = $request->route();
         $isShow = $route && str_contains($route->getName() ?? '', 'show');
-        $isAdminRequest = $request->is('admin/*') || str_contains($request->path(), 'admin/');
+        $isAdminRequest = $request->is('admin/materials') || str_contains($request->path(), 'admin/materials');
         
         if ($isShow || $isAdminRequest) {
             return [
