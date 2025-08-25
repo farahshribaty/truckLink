@@ -22,3 +22,10 @@ Schedule::call(function () {
 Schedule::call(function () {
     app(NotificationService::class)->releaseExpiredSuspensions();
 })->hourly();
+
+Schedule::call(function () {
+    $backupService = app(\App\Services\BackupService::class);
+    $backupService->backupDatabase();
+    // $backupService->cleanupOldBackups(30);
+})->everyMinute();
+// ->weeklyOn(1, '02:30')
