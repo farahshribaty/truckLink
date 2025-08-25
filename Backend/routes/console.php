@@ -27,5 +27,4 @@ Schedule::call(function () {
     $backupService = app(\App\Services\BackupService::class);
     $backupService->backupDatabase();
     // $backupService->cleanupOldBackups(30);
-})->everyMinute();
-// ->weeklyOn(1, '02:30')
+})->weeklyOn(1, '02:30');
