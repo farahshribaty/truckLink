@@ -36,7 +36,7 @@ class ShipmentResource extends JsonResource
             'trip_id' => $this->trip_id,
             'created_at' => $this->created_at?->format('Y-m-d H:m:s'),
             'shipment_request' => ShipmentRequestResource::make($this->whenLoaded('shipmentRequest'))->additional(['withDetails' => $this->withDetails]),
-            'offer' => ShippingOfferResource::make($this->whenLoaded('acceptedOffer'))->additional(['withDetails' => $this->withDetails]),
+            'offer' => ShippingOfferResource::make($this->whenLoaded('acceptedOffer'))->additional(['withDetails' => true]),
             'invoice' => InvoiceResource::make($this->whenLoaded('invoice'))->additional(['withDetails' => $this->withDetails]),
             'average_rating' => $this->averageRating(),
         ];

@@ -10,6 +10,7 @@ use App\Models\Branch;
 use App\Models\ShipmentRequest;
 use App\Models\ShippingCompany;
 use App\Models\ShippingOffer;
+use App\Notifications\Offer\NewOfferNotification;
 use Exception;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -51,6 +52,14 @@ class ShippingOfferService
         try {
             $data['shipping_company_id'] = $companyID;
             $offer = ShippingOffer::create($data);  
+
+            $shipmentRequest = $offer->shipmentRequest; 
+            $factory = $shipmentRequest?->factory;
+
+            if ($factory && $factory->user) { 
+                $factory->user->notify(new NewOfferNotification($offer->id));
+            }
+
             DB::commit();
             return $offer;
         } catch (\Exception $e) {
