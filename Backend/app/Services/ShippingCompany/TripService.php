@@ -18,6 +18,7 @@ use App\Models\ShippingCompany;
 use App\Models\Trip;
 use App\Models\TripCheckpoint;
 use App\Models\Truck;
+use App\Notifications\Shipment\ShipmentDeliveredNotification;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -186,6 +187,10 @@ class TripService
                         $shipment->delivered_at = now();
                     }
                     $shipment->save();
+
+                    if ($orderStatus === ShipmentStatus::DELIVERED) {
+                        $shipment->shipmentRequest?->factory?->user?->notify(new ShipmentDeliveredNotification($shipment));
+                    }
                 }
             }
 

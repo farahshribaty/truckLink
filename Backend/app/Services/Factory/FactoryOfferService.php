@@ -7,6 +7,8 @@ use App\Enums\RequestStatus;
 use App\Filters\OfferFilter;
 use App\Models\ShippingOffer;
 use App\Models\ShipmentRequest;
+use App\Notifications\Offer\OfferAcceptedNotification;
+use App\Notifications\Offer\OfferRejectedNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -63,9 +65,9 @@ class FactoryOfferService
 
             ShipmentRequest::where('id' , $offer->shipment_request_id)->update(['status' => RequestStatus::Accepted->value,'accepted_offer_id' => $offer->id]);
 
-            // $offer->shippingCompany->user->notify(
-            //     new OfferAcceptedNotification($offer, $shipment)
-            // );
+            $offer->shippingCompany?->user?->notify(
+                new OfferAcceptedNotification($offer)
+            );
 
             DB::commit();
             return $offer;
@@ -89,6 +91,10 @@ class FactoryOfferService
         $offer->status = RequestStatus::Rejected->value;
         $offer->save();
 
+        $offer->shippingCompany?->user?->notify(
+            new OfferRejectedNotification($offer)
+        );
+        
         return $offer;
     }
 
