@@ -262,12 +262,7 @@ class ShipmentRequestService
                 'receiverCity', 
                 'factory',
             ]);
-            
-            // Search for shipment request from marketplace (available requests)
-            $shipmentRequest = $query->whereNull('accepted_offer_id')
-                                   ->whereNull('shipping_company_id')
-                                   ->find($id);
-            
+            $shipmentRequest = $query->find($id);
             if (!$shipmentRequest) {
                 return [
                     'success' => false,
@@ -305,7 +300,6 @@ class ShipmentRequestService
                 'receiverCity',
                 'items',
             ]);
-            $query->where('factory_id', $factoryId);
             return $filter->apply($query)->paginate($filter->perPage());
         } catch (Exception $e) {
             throw new Exception('messages.shipment_requests_fetch_failed: ' . $e->getMessage());
