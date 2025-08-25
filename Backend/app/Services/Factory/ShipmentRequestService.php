@@ -308,6 +308,8 @@ class ShipmentRequestService
                 'receiverCity',
                 'items',
             ]);
+            // Filter by factory_id to show only requests created by this factory
+            $query->where('factory_id', $factoryId);
             return $filter->apply($query)->paginate($filter->perPage());
         } catch (Exception $e) {
             throw new Exception('messages.shipment_requests_fetch_failed: ' . $e->getMessage());
