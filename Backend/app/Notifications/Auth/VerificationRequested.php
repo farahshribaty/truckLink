@@ -8,12 +8,13 @@ class VerificationRequested extends BaseNotification
 {
     public function __construct(string $name, string $link, string $type = 'Shipping Company')
     {
-        $title = __('notifications.verification_title');
-        $body = __('notifications.verification_body', [
-            'type' => $type,
-            'company' => $name,
-        ]);
-
-        parent::__construct($title, $body, 'alert', $link);
+        parent::__construct(
+            'notifications.verification_title', 
+            [],                                  
+            'notifications.verification_body',   
+            ['type' => $type, 'company' => $name], 
+            'alert',
+            $link
+        );
     }
 }

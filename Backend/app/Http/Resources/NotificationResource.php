@@ -13,10 +13,14 @@ class NotificationResource extends JsonResource
 
         return [
             'id' => $this->id,
-            'title' => $data['title'] ?? '',
-            'body' => $data['body'] ?? '',
+            'title' => isset($data['title_key']) 
+                ? __($data['title_key'], $data['title_data'] ?? []) 
+                : ($data['title'] ?? ''),
+            'body' => isset($data['body_key']) 
+                ? __($data['body_key'], $data['body_data'] ?? []) 
+                : ($data['body'] ?? ''),
             'type' => $data['type'] ?? 'message',
-            'timestamp' => $this->created_at,
+            'timestamp' => $this->created_at->format('Y-m-d H:m:s'),
             'link' => $data['link'] ?? null,
         ];
     }
