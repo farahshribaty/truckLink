@@ -12,6 +12,8 @@ use App\Models\ShippingCompany;
 use App\Models\ShippingCompanyFile;
 use App\Models\ShippingCompanyUser;
 use App\Models\VerificationRequest;
+use App\Notifications\Auth\AccountStatusChangedNotification;
+use App\Notifications\Auth\VerificationRequestStatusNotification;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Response;
@@ -95,10 +97,9 @@ class CompanyManagementService
             $company = $request->shippingCompany;
             $company->user->update(['account_status' => AccountStatus::VERIFIED->value]);
             $company->update(['is_available' => true]);
-            // Optional: event or notification
-            // event(new VerificationApproved($request));
+           
+            $company->user->notify(new VerificationRequestStatusNotification($company, 'company', RequestStatus::Accepted));
 
-            // Delete all rejection records for this company
             DB::table('shipping_company_rejections')->where('shipping_company_id', $company->id)->delete();
 
             DB::commit();
@@ -132,7 +133,8 @@ class CompanyManagementService
             $company = $request->shippingCompany;
             $company->user->update(['account_status' => AccountStatus::PENDING->value]);
 
-            // إضافة سجل رفض جديد
+            $company->user->notify(new VerificationRequestStatusNotification($company, 'company', RequestStatus::Rejected));
+            
             DB::table('shipping_company_rejections')->insert([
                 'shipping_company_id' => $company->id,
                 'notes' => $notes,
@@ -232,12 +234,23 @@ class CompanyManagementService
                 'account_status' => AccountStatus::SUSPENDED->value,
                 'blocked_until' => Carbon::now()->addDays((int)$duration),
             ]);
+
+            $user->notify(new AccountStatusChangedNotification([
+                'new_status' => 'Suspended',
+                'message' => __('notifications.account_status_suspended', ['duration' => $duration])
+            ]));
+            
         } elseif ($data['type_id'] == 3) {
             $user->update([
                 'previous_account_status' => $user->account_status,
                 'account_status' => $user->previous_account_status,
                 'blocked_until' =>null,
             ]);
+
+            $user->notify(new AccountStatusChangedNotification([
+                'new_status' => 'Active',
+                'message' => __('notifications.account_status_reactivated')
+            ]));
         }
 
         return $user;

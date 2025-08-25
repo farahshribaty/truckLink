@@ -13,6 +13,8 @@ use Carbon\Carbon;
 use Exception;
 use App\Enums\AccountStatus;
 use App\Enums\FileType;
+use App\Enums\RequestStatus;
+use App\Notifications\Auth\VerificationRequestStatusNotification;
 
 class FactoryVerificationService
 {
@@ -87,7 +89,8 @@ class FactoryVerificationService
                 FactoryUser::where('factory_id', $factoryId)->update([
                     'account_status' => AccountStatus::VERIFIED->value
                 ]);
-                
+
+                $factory->notify(new VerificationRequestStatusNotification($factory, 'factory', RequestStatus::Accepted));
                 // Delete all rejection records for this factory
                 DB::table('factory_rejections')->where('factory_id', $factoryId)->delete();
                 
@@ -101,6 +104,7 @@ class FactoryVerificationService
                 ];
                 
                 DB::table('factory_rejections')->insert($rejectionData);
+                $factory->notify(new VerificationRequestStatusNotification($factory, 'factory', RequestStatus::Rejected));
                 $this->sendRejectionNotification($admin, $notes, $isUpdate);
                 
                 // Set account status to pending
