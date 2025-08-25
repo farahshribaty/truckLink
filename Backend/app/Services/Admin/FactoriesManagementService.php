@@ -22,6 +22,7 @@ use App\Filters\FactoryShipmentRequestFilter;
 use App\Filters\ShipmentRequestFilter;
 use App\Models\Shipment;
 use App\Models\ShipmentRequest;
+use App\Notifications\Auth\AccountStatusChangedNotification;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class FactoriesManagementService
@@ -881,12 +882,23 @@ class FactoriesManagementService
                 'account_status' => AccountStatus::SUSPENDED->value,
                 'blocked_until' => Carbon::now()->addDays((int)$duration),
             ]);
+
+            $user->notify(new AccountStatusChangedNotification([
+                'new_status' => 'Suspended',
+                'message' => __('notifications.account_status_suspended', ['duration' => $duration])
+            ]));
+            
         }elseif ($data['type_id'] == 3) {
             $user->update([
                 'previous_account_status' => $user->account_status,
                 'account_status' => $user->previous_account_status,
                 'blocked_until' => null,
             ]);
+
+            $user->notify(new AccountStatusChangedNotification([
+                'new_status' => 'Suspended',
+                'message' => __('notifications.account_status_suspended', ['duration' => $duration])
+            ]));
         }
 
         return $user;
