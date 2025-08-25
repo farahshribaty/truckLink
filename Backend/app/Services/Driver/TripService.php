@@ -13,6 +13,7 @@ use App\Events\TripStatusUpdated;
 use App\Models\Shipment;
 use App\Models\Trip;
 use App\Models\TripCheckpoint;
+use App\Notifications\Shipment\ShipmentDeliveredNotification;
 use Illuminate\Support\Facades\DB;
 
 class TripService
@@ -76,6 +77,10 @@ class TripService
                         $shipment->delivered_at = now();
                     }
                     $shipment->save();
+
+                    if ($orderStatus === ShipmentStatus::DELIVERED) {
+                        $shipment->shipmentRequest?->factory?->user?->notify(new ShipmentDeliveredNotification($shipment));
+                    }
                 }
             }
             TripStatusChanged::dispatch($trip, $oldStatus, $newStatus , $checkpoint?->id);
