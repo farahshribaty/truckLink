@@ -77,7 +77,7 @@ Route::prefix('admin/companies')->middleware(['smart.auth:api'])->group(function
 Route::prefix('admin/shipment-requests')->middleware(['smart.auth:api'])->group(function () {
     Route::get('/', [ShipmentRequestController::class, 'index']);
     Route::get('/details/{id}', [ShipmentRequestController::class, 'show']);
-    Route::get('/marketplace', [ShipmentRequestController::class, 'index']);
+    Route::get('/marketplace', [ShipmentRequestController::class, 'marketPlace']);
 
 });
 Route::prefix('admin/customs-declaration')->middleware(['smart.auth:api'])->group(function () {

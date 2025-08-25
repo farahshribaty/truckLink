@@ -16,5 +16,5 @@ Schedule::call(function () {
     $reminderService->sendUnassignedOrderReminders();
     $reminderService->sendPendingComplaintReminders();
     $reminderService->escalateUnansweredComplaints();
-})->everyFiveMinutes();
+})->dailyAt('14:30');
 

@@ -7,9 +7,6 @@ use App\Helpers\ResponseHelper;
 use App\Http\Resources\Factory\ShipmentRequestResource;
 use App\Services\Factory\ShipmentRequestService;
 use Illuminate\Http\Request;
-use App\Http\Requests\Factory\StoreShipmentRequestRequest;
-use App\Http\Requests\Factory\UpdateShipmentRequestRequest;
-use App\Models\FactoryUser;
 use Exception;
 
 class ShipmentRequestController
@@ -17,6 +14,17 @@ class ShipmentRequestController
     public function __construct(protected ShipmentRequestService $shipmentRequestService) {}
     
     public function index(Request $request)
+    {
+        try {
+            $filter = new FactoryMarketplaceFilter($request);
+            $shipmentRequests = $this->shipmentRequestService->getAllRequest($filter);
+            return ResponseHelper::success('messages.shipment_requests_fetched_successfully', ShipmentRequestResource::collection($shipmentRequests)->resource);
+        } catch (\Exception $e) {
+            return ResponseHelper::error('messages.shipment_requests_fetch_failed', errors: $e->getMessage());
+        }
+    }
+
+    public function marketPlace(Request $request)
     {
         try {
             $filter = new FactoryMarketplaceFilter($request);

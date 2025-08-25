@@ -26,7 +26,7 @@ class ReminderService
         })->get();
 
         foreach ($factories as $factory) {
-            $factory->notify(new UploadDocumentsReminder($factory->first_name));
+            $factory->notify(new UploadDocumentsReminder($factory->first_name .''. $factory->last_name));
         }
 
         $shippings = ShippingCompanyUser::whereHas('shippingCompany' , function($query){
