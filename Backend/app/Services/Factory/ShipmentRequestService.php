@@ -313,6 +313,13 @@ class ShipmentRequestService
             return $filter->apply($query)->paginate($filter->perPage());
     }
 
+    public function getAllRequest(FactoryMarketplaceFilter $filter)
+    {
+            $query = ShipmentRequest::whereNull('shipping_company_id')
+                ->with('factory', 'factoryAddress.city', 'receiverCity' , 'shipment');
+            return $filter->apply($query)->paginate($filter->perPage());
+    }
+
     public function showRequestDetails(int $shipmentRequestId)
     {
         $shipment_request = ShipmentRequest::with(
