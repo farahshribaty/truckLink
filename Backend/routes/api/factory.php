@@ -181,6 +181,8 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
         });
 
         // OFFERS - ACTIONS (requires verification)
+        Route::get('/offers', [FactoryOfferController::class, 'getReceivedOffers']);
+        Route::get('/shipment-requests/{requestId}/offers', [FactoryOfferController::class, 'getOffersForRequest']);
         Route::post('/offers/{offerId}/accept', [FactoryOfferController::class, 'acceptOffer']);
         Route::post('/offers/{offerId}/reject', [FactoryOfferController::class, 'rejectOffer']);
     });
