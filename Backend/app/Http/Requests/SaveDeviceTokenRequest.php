@@ -14,7 +14,7 @@ class SaveDeviceTokenRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'token' => ['required', 'string', 'max:255','unique:device_tokens,token'],
+            'token' => ['required', 'string', 'max:255'],
             'platform' => ['required', 'in:android,ios,web'],
             'device_id' => ['required', 'string'],
         ];
