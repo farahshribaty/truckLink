@@ -141,7 +141,8 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
         Route::delete('/{employeeId}', [FactoryAuthController::class, 'deleteEmployee']);
         Route::post('/{employeeId}/status', [FactoryAuthController::class, 'setEmployeeActiveStatus']);
     });
-    
+        Route::get('/offers', [FactoryOfferController::class, 'getReceivedOffers']);
+        Route::get('/shipment-requests/{requestId}/offers', [FactoryOfferController::class, 'getOffersForRequest']);
     // Complaint management (requires authentication)
     Route::prefix('complaints')->group(function () {
         Route::post('/', [ComplaintController::class, 'store']);
@@ -181,8 +182,7 @@ Route::prefix('factory')->middleware(['smart.auth:factory'])->group(function () 
         });
 
         // OFFERS - ACTIONS (requires verification)
-        Route::get('/offers', [FactoryOfferController::class, 'getReceivedOffers']);
-        Route::get('/shipment-requests/{requestId}/offers', [FactoryOfferController::class, 'getOffersForRequest']);
+
         Route::post('/offers/{offerId}/accept', [FactoryOfferController::class, 'acceptOffer']);
         Route::post('/offers/{offerId}/reject', [FactoryOfferController::class, 'rejectOffer']);
     });
