@@ -11,24 +11,31 @@ class NotificationService
 {
     public function getForCompany($company, NotificationFilter $filter)
     {
-        $user = $company->user;
-        $query = $user->notifications()->getQuery(); 
-        return $filter->apply($query)->paginate($filter->perPage());
+        return $filter->apply(
+            $this->notificationsForUser($company->user)
+        )->paginate(request('per_page', 10));
     }
 
     public function getForFactory($factory, NotificationFilter $filter)
     {
-        $user = $factory->user;
-        $query = $user->notifications()->getQuery();
-        return $filter->apply($query)->paginate($filter->perPage());
+        return $filter->apply(
+            $this->notificationsForUser($factory->user)
+        )->paginate(request('per_page', 10));
     }
 
     public function getForAdmin($admin, NotificationFilter $filter)
     {
-        $query = $admin->notifications()->getQuery();
-        return $filter->apply($query)->paginate($filter->perPage());
+        return $filter->apply(
+            $this->notificationsForUser($admin)
+        )->paginate(request('per_page', 10));
     }
 
+    protected function notificationsForUser($user): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Models\Notification::query()
+            ->where('notifiable_id', $user->id)
+            ->where('notifiable_type', get_class($user));
+    }
 
     public function releaseExpiredSuspensions()
     {

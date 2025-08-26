@@ -2,86 +2,91 @@
 
 namespace App\Filters;
 
-use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 class NotificationFilter
 {
     protected Request $request;
+    protected Builder $query;
+
+    // أسماء الفلاتر = أسماء الميثودات تحت
+    protected array $filters = [
+        'is_read',
+        'type',
+        'date_from',
+        'date_to',
+        'search',
+        'sort',
+    ];
 
     public function __construct(Request $request)
     {
         $this->request = $request;
     }
 
-    public function apply($query)
+    public function apply(Builder $query): Builder
     {
-        return $this->applyReadStatusFilter(
-            $this->applyTypeFilter(
-                $this->applyDateFilter(
-                    $this->applySearchFilter(
-                        $this->applySortFilter($query)
-                    )
-                )
-            )
-        );
-    }
+        $this->query = $query;
 
-    protected function applyReadStatusFilter($query)
-    {
-        $isRead = $this->request->query('is_read');
-        if ($isRead !== null && $isRead !== '') {
-            $query->where('read', filter_var($isRead, FILTER_VALIDATE_BOOLEAN));
-        }
-        return $query;
-    }
-
-    protected function applyTypeFilter($query)
-    {
-        $type = $this->request->query('type');
-        if ($type) {
-            $query->where('type', $type);
-        }
-        return $query;
-    }
-
-    protected function applyDateFilter($query)
-    {
-        $dateFrom = $this->request->query('date_from');
-        $dateTo = $this->request->query('date_to');
-
-        if ($dateFrom) {
-            $query->whereDate('created_at', '>=', $dateFrom);
-        }
-        if ($dateTo) {
-            $query->whereDate('created_at', '<=', $dateTo);
+        foreach ($this->filters as $filter) {
+            if (method_exists($this, $filter) && $this->request->filled($filter)) {
+                $this->$filter($this->request->get($filter));
+            }
         }
 
-        return $query;
+        return $this->query;
     }
 
-    protected function applySearchFilter($query)
+    protected function is_read($value)
     {
-        $search = $this->request->query('search');
-        if ($search) {
-            $query->where(function($q) use ($search) {
-                $q->where('title', 'LIKE', "%{$search}%")
-                  ->orWhere('body', 'LIKE', "%{$search}%");
-            });
+        $isRead = filter_var($value, FILTER_VALIDATE_BOOLEAN);
+
+        if ($isRead) {
+            $this->query->whereNotNull('read_at');
+        } else {
+            $this->query->whereNull('read_at');
         }
-        return $query;
     }
 
-    protected function applySortFilter($query)
+    protected function type($value)
     {
-        $sortField = $this->request->query('sort', 'created_at');
-        $sortOrder = strtolower($this->request->query('order', 'desc')) === 'asc' ? 'asc' : 'desc';
+        $this->query->where('data->type', $value);
+        // أو:
+        // $this->query->whereJsonContains('data->type', $value);
+    }
 
-        return $query->orderBy($sortField, $sortOrder);
+    protected function date_from($value)
+    {
+        $this->query->whereDate('created_at', '>=', $value);
+    }
+
+    protected function date_to($value)
+    {
+        $this->query->whereDate('created_at', '<=', $value);
+    }
+
+    protected function search($value)
+    {
+        $this->query->where('data', 'LIKE', "%$value%");
+    }
+
+    protected function sort($value)
+    {
+        $sortOrder = strtolower($this->request->get('order', 'desc'));
+        if (!in_array($sortOrder, ['asc', 'desc'])) {
+            $sortOrder = 'desc';
+        }
+    
+        $sortable = ['created_at', 'updated_at','id'];
+        $sortBy = in_array($value, $sortable) ? $value : 'created_at';
+    
+        $this->query->orderBy($sortBy, $sortOrder)
+                    ->orderBy('id', $sortOrder);
     }
 
     public function perPage(): int
     {
         return (int) $this->request->query('per_page', 10);
-    }
+    }   
 }
