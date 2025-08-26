@@ -13,7 +13,7 @@ class NewOfferNotification extends BaseNotification
 
         $bodyKey = 'notifications.new_offer_body';
         $bodyData = [
-            'offer_id' => $offerId,
+            'offer_id' => (string)$offerId,
         ];
 
         $type = 'alert';

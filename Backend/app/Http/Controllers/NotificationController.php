@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Filters\NotificationFilter;
 use App\Helpers\ResponseHelper;
 use App\Http\Resources\NotificationResource;
 use App\Notifications\SendPushNotification;
@@ -21,7 +22,8 @@ class NotificationController extends Controller
     public function getAllForCompany()
     {
         $company = auth('shipping')->user()->shippingCompany;
-        $notifications = $this->notificationService->getForCompany($company);
+        $filter = new NotificationFilter(request());
+        $notifications = $this->notificationService->getForCompany($company , $filter);
 
         return ResponseHelper::success('company notifications', NotificationResource::collection($notifications));
     }
@@ -29,7 +31,8 @@ class NotificationController extends Controller
     public function getAllForFactory()
     {
         $factory = auth('factory')->user()->factory;
-        $notifications = $this->notificationService->getForFactory($factory);
+        $filter = new NotificationFilter(request());
+        $notifications = $this->notificationService->getForFactory($factory , $filter);
 
         return ResponseHelper::success('factory notifications', NotificationResource::collection($notifications));
     }
@@ -37,7 +40,8 @@ class NotificationController extends Controller
     public function getAllForAdmin()
     {
         $admin = auth('user')->user();
-        $notifications = $this->notificationService->getForAdmin($admin);
+        $filter = new NotificationFilter(request());
+        $notifications = $this->notificationService->getForAdmin($admin , $filter);
         return ResponseHelper::success('admin notification', NotificationResource::collection($notifications));
     }
 }

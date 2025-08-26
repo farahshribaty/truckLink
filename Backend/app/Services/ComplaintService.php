@@ -11,6 +11,8 @@ use App\Models\ComplaintMessage;
 use App\Models\Factory;
 use App\Models\Shipment;
 use App\Models\ShippingCompany;
+use App\Models\User;
+use App\Notifications\Complaint\ComplaintStatusChangedNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use ParagonIE\Sodium\Compat;
@@ -126,7 +128,27 @@ class ComplaintService
         }
 
         $complaint->update(['status' => $status]);
+        $this->notifyComplaintParties($complaint, $status);
     }
+
+    private function notifyComplaintParties(Complaint $complaint): void
+    {
+        $notification = new ComplaintStatusChangedNotification($complaint);
+
+        if ($complaint->complainant?->user) {
+            $complaint->complainant->user->notify($notification);
+        }
+
+        if ($complaint->defendant?->user) {
+            $complaint->defendant->user->notify($notification);
+        }
+
+        $admins = User::get();
+        foreach ($admins as $admin) {
+            $admin->notify($notification);
+        }
+    }
+
 
     private function resolveDefendant($user,$shipmentId)
     {

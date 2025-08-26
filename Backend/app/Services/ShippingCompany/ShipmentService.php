@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use App\Enums\ShipmentStatus;
 use App\Models\Setting;
 use App\Models\ShipmentRequest;
+use App\Notifications\Shipment\ShipmentDeliveredNotification;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class ShipmentService
@@ -147,6 +148,9 @@ class ShipmentService
             throw new ModelNotFoundException(__('messages.shipment_not_found',['id' => $shipmentId]));
         }
         $shipment->update(['shipment_status' => $status]);
+        if ($status == ShipmentStatus::DELIVERED->value) {
+            $shipment->shipmentRequest?->factory?->user?->notify(new ShipmentDeliveredNotification($shipment));
+        }
         return $shipment;
     }
 }

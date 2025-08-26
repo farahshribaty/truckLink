@@ -79,23 +79,25 @@ class FactoryOfferService
 
     public function rejectOffer(int $offerId, int $factoryId)
     {
-        $offer = $this->getFactoryOffer($offerId, $factoryId);
-        if ($offer->status == RequestStatus::Rejected->value) {
-            throw new Exception(__('messages.offer_cannot_be_accepted_after_rejection'));
-        }
-        
-        if ($offer->status == RequestStatus::Accepted->value) {
-            throw new Exception(__('messages.offer_already_accepted'));
-        }
-        
-        $offer->status = RequestStatus::Rejected->value;
-        $offer->save();
+        return DB::transaction(function () use ($offerId, $factoryId) { 
+            $offer = $this->getFactoryOffer($offerId, $factoryId);
+            if ($offer->status == RequestStatus::Rejected->value) {
+                throw new Exception(__('messages.offer_cannot_be_accepted_after_rejection'));
+            }
+            
+            if ($offer->status == RequestStatus::Accepted->value) {
+                throw new Exception(__('messages.offer_already_accepted'));
+            }
+            
+            $offer->status = RequestStatus::Rejected->value;
+            $offer->save();
 
-        $offer->shippingCompany?->user?->notify(
-            new OfferRejectedNotification($offer)
-        );
-        
-        return $offer;
+            $offer->shippingCompany?->user?->notify(
+                new OfferRejectedNotification($offer)
+            );
+            
+            return $offer;
+        });
     }
 
     private function getFactoryOffer(int $offerId, int $factoryId): ShippingOffer

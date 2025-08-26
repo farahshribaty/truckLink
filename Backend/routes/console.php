@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\NotificationService;
 use Illuminate\Foundation\Console\ClosureCommand;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -18,3 +19,12 @@ Schedule::call(function () {
     $reminderService->escalateUnansweredComplaints();
 })->dailyAt('14:30');
 
+Schedule::call(function () {
+    app(NotificationService::class)->releaseExpiredSuspensions();
+})->hourly();
+
+Schedule::call(function () {
+    $backupService = app(\App\Services\BackupService::class);
+    $backupService->backupDatabase();
+    // $backupService->cleanupOldBackups(30);
+})->weeklyOn(1, '02:30');

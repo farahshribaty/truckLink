@@ -17,7 +17,12 @@ class NotificationResource extends JsonResource
                 ? __($data['title_key'], $data['title_data'] ?? []) 
                 : ($data['title'] ?? ''),
             'body' => isset($data['body_key']) 
-                ? __($data['body_key'], $data['body_data'] ?? []) 
+                ? __($data['body_key'], [
+                    ...($data['body_data'] ?? []),
+                    'status' => isset($data['body_data']['status'])
+                        ? __($data['body_data']['status'])
+                        : null,
+                ])
                 : ($data['body'] ?? ''),
             'type' => $data['type'] ?? 'message',
             'timestamp' => $this->created_at->format('Y-m-d H:m:s'),
