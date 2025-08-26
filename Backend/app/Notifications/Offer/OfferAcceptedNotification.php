@@ -13,13 +13,13 @@ class OfferAcceptedNotification extends BaseNotification
             'notifications.offer_accepted_title',       
             [],                                        
             'notifications.offer_accepted_body',       
-            ['shipment' => $offer->shipment_request_id], 
+            ['shipment' => (string) $offer->shipment_request_id],
             'alert',                                  
             "/offers/{$offer->id}/accept",            
             [
-                'offer_id' => $offer->id,
-                'shipment_request_id' => $offer->shipment_request_id,
-            ]
+                'offer_id' => (string) $offer->id,
+                'shipment_request_id' => (string) $offer->shipment_request_id,
+            ]            
         );
     }
 }

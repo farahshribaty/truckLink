@@ -3,29 +3,32 @@
 namespace App\Services;
 
 use App\Enums\AccountStatus;
-use App\Http\Resources\NotificationResource;
+use App\Filters\NotificationFilter;
 use App\Models\ShippingCompanyUser;
 use App\Notifications\Auth\AccountStatusChangedNotification;
-use Illuminate\Support\Facades\Auth;
 
 class NotificationService
 {
-    public function getForCompany($company)
+    public function getForCompany($company, NotificationFilter $filter)
     {
-        $user = $company->user; 
-        return $user->notifications()->latest()->get();
+        $user = $company->user;
+        $query = $user->notifications()->getQuery(); 
+        return $filter->apply($query)->paginate($filter->perPage());
     }
 
-    public function getForFactory($factory)
+    public function getForFactory($factory, NotificationFilter $filter)
     {
-        $user = $factory->user; 
-        return $user->notifications()->latest()->get();
+        $user = $factory->user;
+        $query = $user->notifications()->getQuery();
+        return $filter->apply($query)->paginate($filter->perPage());
     }
 
-    public function getForAdmin($admin)
+    public function getForAdmin($admin, NotificationFilter $filter)
     {
-        return $admin->notifications()->latest()->get();
+        $query = $admin->notifications()->getQuery();
+        return $filter->apply($query)->paginate($filter->perPage());
     }
+
 
     public function releaseExpiredSuspensions()
     {
