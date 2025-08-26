@@ -13,13 +13,13 @@ class OfferRejectedNotification extends BaseNotification
             'notifications.offer_rejected_title',       
             [],                                        
             'notifications.offer_rejected_title',       
-            ['shipment' => $offer->shipment_request_id], 
+            ['shipment' => (string) $offer->shipment_request_id],
             'alert',                                  
             "/offers/{$offer->id}/reject",            
             [
-                'offer_id' => $offer->id,
-                'shipment_request_id' => $offer->shipment_request_id,
-            ]
+                'offer_id' => (string) $offer->id,
+                'shipment_request_id' => (string) $offer->shipment_request_id,
+            ] 
         );
     }
 }
