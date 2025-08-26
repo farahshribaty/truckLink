@@ -17,9 +17,10 @@ use App\Http\Controllers\Admin\ShippingOfferController;
 use App\Http\Controllers\Admin\TripController;
 use App\Http\Controllers\Admin\ShipmentController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ShippingCompany\ClarificationController;
 
 Route::prefix('admin/factories')->middleware(['smart.auth:api'])->group(function () {
-    // Get all factories with filtering
+
     Route::get('/', [AdminFactoryManagementController::class, 'getAllFactoriesNoFileFilter'])->name('admin.factories');
     Route::get('all-shipment-request/{factoryId}', [AdminFactoryManagementController::class, 'getFactoryRequests']);
     Route::get('all-shipments/{factoryId}', [AdminFactoryManagementController::class, 'getFactoryShipments']);
@@ -87,11 +88,14 @@ Route::prefix('admin/customs-declaration')->middleware(['smart.auth:api'])->grou
         ->name('admin.customs-declaration.download');
 });
 
+Route::prefix('admin/clarifications')->middleware(['smart.auth:api'])->group(function () {
+    Route::get('/shipment-request/{id}', [ClarificationController::class, 'showByShipmentRequest']);
+});
+
 Route::prefix('admin/product-images')->middleware(['smart.auth:api'])->group(function () {
     Route::get('/{itemId}/view', [AdminProductImageController::class, 'viewProductImage']);
     Route::get('/{itemId}/download', [AdminProductImageController::class, 'downloadProductImage']);
 });
-
 
 Route::prefix('admin/auth')->group(function () {
     Route::post('/login', [AdminAuthController::class, 'login']);
