@@ -896,8 +896,8 @@ class FactoriesManagementService
             ]);
 
             $user->notify(new AccountStatusChangedNotification([
-                'new_status' => 'Suspended',
-                'message' => __('notifications.account_status_suspended', ['duration' => $duration])
+                'new_status' => 'Active',
+                'message' => __('notifications.account_status_reactivated')
             ]));
         }
 

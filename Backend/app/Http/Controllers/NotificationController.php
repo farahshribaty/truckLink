@@ -2,13 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Filters\NotificationFilter;
 use App\Helpers\ResponseHelper;
-use App\Http\Resources\NotificationResource;
-use App\Notifications\SendPushNotification;
+use App\Filters\NotificationFilter;
 use App\Services\NotificationService;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
+use App\Http\Resources\NotificationResource;
 
 class NotificationController extends Controller
 {
@@ -23,16 +20,16 @@ class NotificationController extends Controller
     {
         $company = auth('shipping')->user()->shippingCompany;
         $filter = new NotificationFilter(request());
-        $notifications = $this->notificationService->getForCompany($company , $filter);
+        $notifications = $this->notificationService->getForCompany($company, $filter);
 
-        return ResponseHelper::success('company notifications', NotificationResource::collection($notifications));
+        return ResponseHelper::success('company notifications', NotificationResource::collection($notifications)->resource);
     }
 
     public function getAllForFactory()
     {
         $factory = auth('factory')->user()->factory;
         $filter = new NotificationFilter(request());
-        $notifications = $this->notificationService->getForFactory($factory , $filter);
+        $notifications = $this->notificationService->getForFactory($factory, $filter);
 
         return ResponseHelper::success('factory notifications', NotificationResource::collection($notifications));
     }
@@ -41,7 +38,8 @@ class NotificationController extends Controller
     {
         $admin = auth('user')->user();
         $filter = new NotificationFilter(request());
-        $notifications = $this->notificationService->getForAdmin($admin , $filter);
-        return ResponseHelper::success('admin notification', NotificationResource::collection($notifications));
+        $notifications = $this->notificationService->getForAdmin($admin, $filter);
+
+        return ResponseHelper::success('admin notifications', NotificationResource::collection($notifications));
     }
 }
