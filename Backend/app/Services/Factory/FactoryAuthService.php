@@ -19,7 +19,9 @@ use App\Models\Factory;
 use App\Models\FactoryAddress;
 use App\Models\FactoryFile;
 use App\Models\FactoryUser;
+use App\Models\User;
 use App\Models\VerificationRequest;
+use App\Notifications\Auth\VerificationRequested;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
@@ -200,6 +202,10 @@ class FactoryAuthService
             'submitted_at' => now(),
             'is_update' => false,
         ]);
+        $factory = $user->factory;
+        User::all()->each(function ($user) use ($factory) {
+            $user->notify(new VerificationRequested($factory->factory_name , "/admin/verifications/" , 'factory'));
+        });
 
             $user->update(['account_status' => AccountStatus::ACTIVE->value]);
             DB::commit();
