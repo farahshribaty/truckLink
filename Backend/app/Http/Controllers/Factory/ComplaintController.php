@@ -62,9 +62,9 @@ class ComplaintController extends Controller
             $this->authorize('interact', $complaint);
             $isComplainant = auth('factory')->user()->factory->id === $complaint->complainant_id;
             $message = $this->service->sendMessage($complaint, $request->validated(), auth('factory')->user()->factory, $isComplainant);
-            return ResponseHelper::success('messages.complaint_message_created' , ComplaintMessageResource::make($message));
+            return ResponseHelper::success(data: ComplaintMessageResource::make($message));
         }catch(Exception $e){
-            return ResponseHelper::error('messages.complaint_message_creation_failed' ,errors: $e->getMessage());
+            return ResponseHelper::error(errors: $e->getMessage());
         }
     }
 
