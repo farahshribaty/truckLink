@@ -34,13 +34,22 @@ class DashboardService
 
         $marketplaceRequests = ShipmentRequest::whereNull('accepted_offer_id')->whereNull('shipping_company_id')->latest()->orderBy('id' , 'desc')->take(7)->get();
         $recentTrips = Trip::latest()->orderBy('id' , 'desc')->take(5)->get();
+        // $dashboardEarnings = collect(range(1, 12))->map(function ($month) {
+        //     $total = Invoice::where('status' , InvoiceStatus::Paid->value)->whereMonth('issue_date', $month)
+        //         ->whereYear('issue_date', now()->year) ->sum('commission_value');
+        
+        //     return [
+        //         'month' => Carbon::create()->month($month)->format('M'), 
+        //         'earnings' => round($total, 2),
+        //     ];
+        // });
+
         $dashboardEarnings = collect(range(1, 12))->map(function ($month) {
-            $total = Invoice::where('status' , InvoiceStatus::Paid->value)->whereMonth('issue_date', $month)
-                ->whereYear('issue_date', now()->year) ->sum('commission_value');
+            $earnings = round(rand(1000, 10000) + ($month * 100), 2);
         
             return [
-                'month' => Carbon::create()->month($month)->format('M'), 
-                'earnings' => round($total, 2),
+                'month' => Carbon::create()->month($month)->format('M'),
+                'earnings' => $earnings,
             ];
         });
             
