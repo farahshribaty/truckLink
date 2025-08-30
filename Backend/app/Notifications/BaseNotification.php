@@ -38,14 +38,14 @@ abstract class BaseNotification extends Notification
 
     public function toArray($notifiable): array
     {
-        return [
-            'title_key' => $this->titleKey,
+        return array_merge([
+            'title_key'  => $this->titleKey,
             'title_data' => $this->titleData,
-            'body_key' => $this->bodyKey,
-            'body_data' => $this->bodyData,
-            'type' => $this->type,
-            'link' => $this->link,
-        ];
+            'body_key'   => $this->bodyKey,
+            'body_data'  => $this->bodyData,
+            'type'       => $this->type,
+            'link'       => $this->link,
+        ], $this->extraData);
     }
 
     public function toFcm($notifiable): FcmMessage
