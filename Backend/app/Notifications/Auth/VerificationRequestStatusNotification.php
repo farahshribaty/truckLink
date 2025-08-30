@@ -39,7 +39,7 @@ class VerificationRequestStatusNotification extends BaseNotification
             : "/factories/{$entity->id}";
 
         parent::__construct($titleKey,$titleData,$bodyKey,$bodyData,$type,$link,
-            ['request_id' => $entity->id]
+            ['request_id' => (string)$entity->id]
         );
     }
 }
