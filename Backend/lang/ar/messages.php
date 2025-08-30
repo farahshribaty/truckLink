@@ -431,6 +431,10 @@ return [
     'company_verificationRequest_rejected' => ' تم رفض طلب التحقق , يرجى اعادة رفع السجل التجاري لتفعيل حسابك',
     'company_account_suspended' => 'تم إيقاف حسابك مؤقتاً.',
     'company_account_suspended_until' => 'تم إيقاف حسابك مؤقتاً حتى تاريخ :date.',
+    'verification_accepted' => 'تم توثيق الشركة بنجاح',
+    'verification_accept_failed' => 'فشل في قبول طلب التحقق',
+    'verification_rejected' => 'تم رفض الشركة بنجاح',
+    'verification_reject_failed' => 'فشل في رفض طلب التحقق',
 
     // Transferred Materials
     'materials_fetched' => 'تم جلب فئات المواد بنجاح',
