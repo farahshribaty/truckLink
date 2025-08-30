@@ -17,10 +17,27 @@ class TruckFilter
     public function apply(Builder $query): Builder
     {
         return $this->applySearchFilter(
+            $this->applyAvailabilityFilter(
                     $this->applyStatusFilter(
                         $this->applySortFilter($query)
                     )
-                );
+                )
+            );
+    }
+
+    protected function applyAvailabilityFilter(Builder $query): Builder
+    {
+        $available = $this->request->query('is_available');
+
+        if (!is_null($available)) {
+            if (!in_array($available, ['0', '1', 0, 1, true, false], true)) {
+                abort(422, __('messages.truck_account_status_invalid'));
+            }
+    
+        $query->where('is_available', filter_var($available, FILTER_VALIDATE_BOOLEAN));
+        }
+
+        return $query;
     }
 
     protected function applySearchFilter(Builder $query): Builder
