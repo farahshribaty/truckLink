@@ -15,6 +15,8 @@ return [
     'complaint_escalated_body'          => 'Complaint #:complaint_id submitted by :submitted_by has been escalated due to no response.',
     'complaint_reminder_title'          => 'Complaint Reminder',
     'complaint_reminder_body'           => 'Complaint #:complaint_id submitted by :submitted_by has not been responded to. Please reply soon.',
+    'complaint_status_changed_title'    => 'Complaint Status Updated',
+    'complaint_status_changed_body'     => 'The status of complaint #:complaint_id has been changed to :status.',
     'new_offer_title'                   => 'New Offer Received',
     'new_offer_body'                    => 'You have received a new offer with ID #:offer_id. Check it now!',
     'shipment_delivered_title'          => 'Shipment Delivered',
