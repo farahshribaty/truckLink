@@ -104,7 +104,7 @@ class FactoryVerificationService
                 ];
                 
                 DB::table('factory_rejections')->insert($rejectionData);
-                $factory->notify(new VerificationRequestStatusNotification($factory, 'factory', RequestStatus::Rejected));
+                $factory->user->notify(new VerificationRequestStatusNotification($factory, 'factory', RequestStatus::Rejected));
                 $this->sendRejectionNotification($admin, $notes, $isUpdate);
                 
                 // Set account status to pending
