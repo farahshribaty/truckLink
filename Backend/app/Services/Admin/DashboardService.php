@@ -44,14 +44,20 @@ class DashboardService
         //     ];
         // });
 
-        $dashboardEarnings = collect(range(1, 12))->map(function ($month) {
-            $earnings = round(rand(1000, 10000) + ($month * 100), 2);
-        
-            return [
-                'month' => Carbon::create()->month($month)->format('M'),
-                'earnings' => $earnings,
-            ];
-        });
+        $dashboardEarnings = collect([
+            ['month' => 'Jan', 'earnings' => 2345.50],
+            ['month' => 'Feb', 'earnings' => 1987.30], 
+            ['month' => 'Mar', 'earnings' => 6789.40],
+            ['month' => 'Apr', 'earnings' => 1456.90], 
+            ['month' => 'May', 'earnings' => 8456.10],
+            ['month' => 'Jun', 'earnings' => 3567.25],
+            ['month' => 'Jul', 'earnings' => 2654.70], 
+            ['month' => 'Aug', 'earnings' => 9021.80],
+            ['month' => 'Sep', 'earnings' => 1234.65], 
+            ['month' => 'Oct', 'earnings' => 6345.15],
+            ['month' => 'Nov', 'earnings' => 1890.20],
+            ['month' => 'Dec', 'earnings' => 9543.75],
+        ]);        
             
         $dashboardTopCompanies = ShippingCompany::with(['user','materials','shipments.ratings','shipments.invoice'])
         ->withCount('shipments')->get()->map(function ($company) {
