@@ -42,7 +42,7 @@ class BranchService
 
     public function update(array $data , $id)
     {
-        $companyId = auth()->user()->shippingCompany->id;
+        $companyId = auth('shipping')->user()->shippingCompany->id;
 
         $branch = Branch::where('id', $id)
             ->where('shipping_company_id', $companyId)
@@ -62,7 +62,7 @@ class BranchService
 
     public function delete($id)
     {
-        $companyId = auth()->user()->shippingCompany->id;
+        $companyId = auth('shipping')->user()->shippingCompany->id;
 
         $branch = Branch::where('id', $id)
             ->where('shipping_company_id', $companyId)

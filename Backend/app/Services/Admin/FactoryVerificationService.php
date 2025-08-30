@@ -90,7 +90,7 @@ class FactoryVerificationService
                     'account_status' => AccountStatus::VERIFIED->value
                 ]);
 
-                $factory->notify(new VerificationRequestStatusNotification($factory, 'factory', RequestStatus::Accepted));
+                $factory->user->notify(new VerificationRequestStatusNotification($factory, 'factory', RequestStatus::Accepted));
                 // Delete all rejection records for this factory
                 DB::table('factory_rejections')->where('factory_id', $factoryId)->delete();
                 

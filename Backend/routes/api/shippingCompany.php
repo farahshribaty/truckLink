@@ -93,6 +93,8 @@ Route::prefix('shipping-company')->group(function () {
             Route::get('with-cities', [BranchesController::class , 'getMainBranchesWithCities']);
             Route::get('', [BranchesController::class , 'index']);
             Route::get('{id}', [BranchesController::class , 'show']);
+            Route::post('update/{id}', [BranchesController::class , 'update'])->name('branches.update');
+            Route::delete('{id}', [BranchesController::class , 'destroy']);
         });
 
         // Employee (read access)
@@ -180,12 +182,6 @@ Route::prefix('shipping-company')->middleware(['smart.auth:shipping'])->group(fu
 
             Route::prefix('invoice')->group(function() {
                 Route::post('change-status/{invoiceId}' , [ShipmentController::class , 'changeInvoiceStatus']);
-            });
-
-            // Branches (update, delete - requires verification)
-            Route::prefix('branches')->group(function () {
-                Route::post('update/{id}', [BranchesController::class , 'update'])->name('branches.update');
-                Route::delete('{id}', [BranchesController::class , 'destroy']);
             });
 
             // Employee (create, update, delete - requires verification)
