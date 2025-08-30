@@ -21,7 +21,7 @@ class ShipmentRequestCreatedNotification extends BaseNotification
         $type = 'alert';
 
         parent::__construct($titleKey, [], $bodyKey, $bodyData, $type, $link, [
-            'shipment_request_id' => $shipmentRequest->id
+            'shipment_request_id' => (string)$shipmentRequest->id
         ]);
     }
 }

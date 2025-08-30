@@ -39,7 +39,7 @@ class ComplaintStatusChangedNotification extends BaseNotification
         $link = "/complaints/{$complaint->id}";
 
         parent::__construct($titleKey, $titleData, $bodyKey, $bodyData, $type, $link, [
-            'complaint_id' => $complaint->id,
+            'complaint_id' => (string)$complaint->id,
         ]);
     }
 }
