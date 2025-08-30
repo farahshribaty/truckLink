@@ -252,8 +252,8 @@ return [
   'verification_accept_failed' => 'Failed to accept verification request',
   'invalid_verification_status' => 'This request is either accepted or rejected before',
   'verification_reject_failed' =>  'Failed to reject verification request',
-  'factory_account_suspended' => 'تم إيقاف حساب المصنع مؤقتاً.',
-  'factory_account_suspended_until' => 'تم إيقاف حساب المصنع مؤقتاً حتى تاريخ :date.',
+  'factory_account_suspended' => 'Your account is suspended.',
+  'factory_account_suspended_until' => 'Your account is suspended until :date.',
 
   // Users/Employees
   'user_blocked_success' => 'User blocked successfully',
@@ -492,6 +492,11 @@ return [
   'company_verificationRequest_rejected' => 'Verification request was rejected , please reupload your commercial record to verify your account',
   'company_account_suspended' => 'Your account is suspended.',
   'company_account_suspended_until' => 'Your account is suspended until :date.',
+  'verification_accepted' => 'Company verified successfully',
+  'verification_accept_failed' => 'Failed to accept verification request',
+  'verification_rejected' => 'Company rejected successfully',
+  'verification_reject_failed' => 'Failed to reject verification request',
+
   // Transferred Materials
   'materials_fetched' => 'Material categories fetched successfully.',
   'material_fetched' => 'Material category details fetched successfully.',
