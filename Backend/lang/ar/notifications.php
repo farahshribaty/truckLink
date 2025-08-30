@@ -15,6 +15,8 @@ return [
     'complaint_escalated_body'          => 'الشكوى #:complaint_id المقدمة من :submitted_by تم تصعيدها بسبب عدم الرد.',
     'complaint_reminder_title'          => 'تذكير بالشكوى',
     'complaint_reminder_body'           => 'الشكوى #:complaint_id المقدمة من :submitted_by لم يتم الرد عليها بعد. الرجاء الرد في أقرب وقت.',
+    'complaint_status_changed_title'    => 'تم تحديث حالة الشكوى',
+    'complaint_status_changed_body'     => 'تم تغيير حالة الشكوى رقم :complaint_id إلى :status.',
     'new_offer_title'                   => 'وصل عرض جديد',
     'new_offer_body'                    => 'لقد وصل إليك عرض جديد بالرقم #:offer_id. تحقق منه الآن!',
     'shipment_delivered_title'          => 'تم تسليم الشحنة',
